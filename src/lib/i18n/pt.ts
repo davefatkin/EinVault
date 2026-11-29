@@ -781,7 +781,7 @@ const messages: Record<keyof Messages, string> = {
 	'page.journal.videoAlt': 'Vídeo do diário',
 	'page.journal.videoUnsupported': 'Não é possível reproduzir este vídeo no seu navegador.',
 	'page.journal.videoProcessing': 'A converter vídeo…',
-	'page.journal.mediaLightboxLabel': 'Visualizador de mídia',
+	'page.journal.mediaLightboxLabel': 'Visualizador multimédia',
 
 	// Page: Journal day (app)
 	'page.journal.day.mood': 'Humor',
@@ -1278,11 +1278,11 @@ const messages: Record<keyof Messages, string> = {
 	'aria.mainNav': 'Navegação principal',
 	'aria.deleteEntry': 'Eliminar entrada',
 	'aria.deleteMedia': 'Eliminar mídia',
-	'aria.downloadMedia': 'Baixar mídia',
+	'aria.downloadMedia': 'Transferir ficheiro multimédia',
 	'aria.closeDialog': 'Fechar diálogo',
 	'aria.close': 'Fechar',
-	'aria.previousMedia': 'Mídia anterior',
-	'aria.nextMedia': 'Próxima mídia',
+	'aria.previousMedia': 'Ficheiro anterior',
+	'aria.nextMedia': 'Ficheiro seguinte',
 	'aria.previousPage': 'Página anterior',
 	'aria.nextPage': 'Próxima página',
 	'aria.previousDay': 'Dia anterior',
