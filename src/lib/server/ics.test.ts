@@ -1,5 +1,15 @@
 import { describe, it, expect } from 'vitest';
-import { icsDate, icsEscape, foldLine, icsLocal, icsDateOnly, vtimezoneBlock } from './ics';
+import {
+	icsDate,
+	icsEscape,
+	foldLine,
+	icsLocal,
+	icsDateOnly,
+	vtimezoneBlock,
+	isMidnightInZone,
+	nextIcsDay,
+	timezoneProblem
+} from './ics';
 
 describe('icsDate', () => {
 	it('formats a Date as UTC basic format', () => {
@@ -53,4 +63,37 @@ describe('vtimezoneBlock', () => {
 	it('returns null for an unknown zone', () => {
 		expect(vtimezoneBlock('Not/AZone')).toBeNull();
 	});
+});
+
+describe('isMidnightInZone', () => {
+	it('is true at 00:00 New York', () =>
+		expect(isMidnightInZone(new Date('2026-06-10T04:00:00Z'), 'America/New_York')).toBe(true));
+	it('is false at 14:30 New York', () =>
+		expect(isMidnightInZone(new Date('2026-06-10T18:30:00Z'), 'America/New_York')).toBe(false));
+	it('is false one second after midnight', () =>
+		expect(isMidnightInZone(new Date('2026-06-10T04:00:01Z'), 'America/New_York')).toBe(false));
+	it('is true at midnight on fall-back day', () =>
+		expect(isMidnightInZone(new Date('2026-11-01T04:00:00Z'), 'America/New_York')).toBe(true));
+});
+
+describe('nextIcsDay', () => {
+	it.each([
+		['20261101', '20261102'],
+		['20260308', '20260309'],
+		['20261231', '20270101'],
+		['20280228', '20280229'],
+		['20280229', '20280301']
+	])('%s -> %s', (a, b) => expect(nextIcsDay(a)).toBe(b));
+});
+
+describe('timezoneProblem', () => {
+	it.each([
+		[undefined, 'unset'],
+		['', 'unset'],
+		['   ', 'unset'],
+		['America/NewYork', 'invalid'],
+		['America/New_York', null],
+		['UTC', null],
+		[' Europe/Berlin ', null]
+	])('%j -> %j', (raw, want) => expect(timezoneProblem(raw)).toBe(want));
 });

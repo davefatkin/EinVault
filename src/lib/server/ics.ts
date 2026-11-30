@@ -61,6 +61,36 @@ export function icsDateOnly(d: Date, tz: string): string {
 	return `${p.year}${p.month}${p.day}`;
 }
 
+// True when the wall clock in `tz` is exactly 00:00:00.
+export function isMidnightInZone(d: Date, tz: string): boolean {
+	const p = partsInZone(d, tz, true);
+	return p.hour === '00' && p.minute === '00' && p.second === '00';
+}
+
+// The calendar day after a YYYYMMDD string (pure calendar arithmetic).
+export function nextIcsDay(day: string): string {
+	const t = new Date(
+		Date.UTC(Number(day.slice(0, 4)), Number(day.slice(4, 6)) - 1, Number(day.slice(6, 8)) + 1)
+	);
+	const mm = String(t.getUTCMonth() + 1).padStart(2, '0');
+	const dd = String(t.getUTCDate()).padStart(2, '0');
+	return `${t.getUTCFullYear()}${mm}${dd}`;
+}
+
+export type TimezoneProblem = 'unset' | 'invalid' | null;
+
+// Why a configured TZ value cannot be used, or null when it is fine.
+export function timezoneProblem(raw: string | undefined): TimezoneProblem {
+	const trimmed = raw?.trim();
+	if (!trimmed) return 'unset';
+	try {
+		new Intl.DateTimeFormat('en', { timeZone: trimmed });
+		return null;
+	} catch {
+		return 'invalid';
+	}
+}
+
 // A complete VTIMEZONE component for an IANA zone, or null if unknown.
 export function vtimezoneBlock(tz: string): string | null {
 	try {
