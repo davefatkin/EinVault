@@ -213,14 +213,24 @@ describe('given action', () => {
 			doses: [{ doseId, medicationId: m, companionId: comp, completedReminderId: null }],
 			skipped: []
 		};
-		const fd = new FormData();
-		fd.set('run', JSON.stringify(run));
-		const res = await (actions.undoQuickLog as unknown as (e: never) => Promise<unknown>)({
-			request: new Request('http://localhost/', { method: 'POST', body: fd }),
-			params: { companionId: comp },
-			locals: { user: { id: user, role: 'caretaker' }, locale: 'en' }
-		} as never);
-		expect(res).toEqual({ quickLogUndone: 1 });
+		const undoRun = (companionId: string) => {
+			const fd = new FormData();
+			fd.set('run', JSON.stringify(run));
+			return (actions.undoQuickLog as unknown as (e: never) => Promise<unknown>)({
+				request: new Request('http://localhost/', { method: 'POST', body: fd }),
+				params: { companionId },
+				locals: { user: { id: user, role: 'caretaker' }, locale: 'en' }
+			} as never);
+		};
+		// Same gate as Given and undoDose: on shift, assigned, active companion.
+		expect(await undoRun(comp)).toMatchObject({ status: 403, data: { error: 'No active shift.' } });
+		await onShift();
+		expect(await undoRun(unassigned)).toMatchObject({ status: 403 });
+		expect(await undoRun(archived)).toMatchObject({ status: 404 });
+		expect(
+			await db.query.dailyEvents.findFirst({ where: eq(schema.dailyEvents.id, eventId) })
+		).toBeDefined();
+		expect(await undoRun(comp)).toEqual({ quickLogUndone: 1 });
 		expect(
 			await db.query.dailyEvents.findFirst({ where: eq(schema.dailyEvents.id, eventId) })
 		).toBeUndefined();

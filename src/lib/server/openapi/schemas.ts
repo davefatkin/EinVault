@@ -143,9 +143,15 @@ export const JournalRequest = z
 	.strict()
 	.openapi('JournalRequest');
 
+const quickLogItemBase = {
+	id: z.string().openapi({ description: 'Matches skipped[].itemId in an execute response.' }),
+	position: z.number().int()
+};
+
 export const QuickLogItem = z
 	.discriminatedUnion('kind', [
 		z.object({
+			...quickLogItemBase,
 			kind: z.literal('activity'),
 			type: DailyEventType,
 			subtypes: z.array(z.string()),
@@ -153,6 +159,7 @@ export const QuickLogItem = z
 			note: z.string().nullable()
 		}),
 		z.object({
+			...quickLogItemBase,
 			kind: z.literal('dose'),
 			medicationId: z.string(),
 			medicationName: z.string(),

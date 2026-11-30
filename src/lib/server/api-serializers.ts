@@ -43,6 +43,8 @@ export function toApiQuickLog(b: QuickLogButton) {
 		items: b.items.map((i) =>
 			i.kind === 'activity'
 				? {
+						id: i.id,
+						position: i.position,
 						kind: 'activity' as const,
 						type: i.type,
 						subtypes: i.subtypes,
@@ -50,6 +52,8 @@ export function toApiQuickLog(b: QuickLogButton) {
 						note: i.note
 					}
 				: {
+						id: i.id,
+						position: i.position,
 						kind: 'dose' as const,
 						medicationId: i.medicationId,
 						medicationName: i.medicationName,

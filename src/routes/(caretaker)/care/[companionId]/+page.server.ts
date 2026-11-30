@@ -227,8 +227,18 @@ export const actions: Actions = {
 		return handleQuickLogExecute(locals.user, request, locals.locale);
 	},
 
-	undoQuickLog: async ({ request, locals }) => {
+	// Same gate as undoDose; the run's own ids are scoped by handleQuickLogUndo.
+	undoQuickLog: async ({ request, params, locals }) => {
 		if (!locals.user) return fail(401, { error: t(locals.locale, 'error.unauthorized') });
+
+		const guard = await caretakerActionGuard(
+			locals.user.id,
+			params.companionId,
+			locals.locale,
+			'error.noActiveShift'
+		);
+		if (guard) return guard;
+
 		return handleQuickLogUndo(locals.user, request, locals.locale);
 	}
 };
