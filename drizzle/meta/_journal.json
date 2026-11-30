@@ -344,6 +344,13 @@
       "when": 1796058407473,
       "tag": "0048_foamy_aqueduct",
       "breakpoints": true
+    },
+    {
+      "idx": 49,
+      "version": "6",
+      "when": 1796062957268,
+      "tag": "0049_curly_malcolm_colcord",
+      "breakpoints": true
     }
   ]
 }

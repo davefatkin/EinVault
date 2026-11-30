@@ -1,19 +1,23 @@
 <script lang="ts">
 	import { X, Undo2, CheckCheck, HeartPulse } from '@lucide/svelte';
-	import { pauseToast, resumeToast, removeToast, undoToast, type Toast } from './toastStore.svelte';
+	import {
+		pauseToast,
+		resumeToast,
+		removeToast,
+		undoToast,
+		escapeToast,
+		type Toast
+	} from './toastStore.svelte';
 
 	let { toast }: { toast: Toast } = $props();
 
 	function handleKeydown(e: KeyboardEvent) {
 		if (e.key === 'Escape') {
 			e.stopPropagation();
-			// For pending-action toasts, Esc means "cancel" (Undo). For confirmation
-			// toasts (no onUndo), Esc just dismisses the message.
-			if (toast.onUndo) {
-				undoToast(toast.id);
-			} else {
-				removeToast(toast.id);
-			}
+			// For pending-action toasts, Esc means "cancel" (Undo). Toasts about
+			// work already saved (escapeUndoes false) and confirmations without
+			// Undo just dismiss: reversing a save takes a click on Undo.
+			escapeToast(toast.id);
 		}
 	}
 
@@ -24,6 +28,8 @@
 	}
 
 	const hasActions = $derived(!!toast.onUndo || !!toast.onCommit || !!toast.onLogEvent);
+	// Plain messages and saved-work toasts get an X; pending actions keep only their buttons.
+	const showDismiss = $derived(!hasActions || !toast.escapeUndoes);
 </script>
 
 <!-- svelte-ignore a11y_no_noninteractive_element_interactions -->
@@ -41,10 +47,10 @@
 		<div class="flex-1 min-w-0">
 			<p class="text-sm font-medium text-foreground truncate">{toast.title}</p>
 			{#if toast.description}
-				<p class="text-xs mt-0.5 text-muted-foreground">{toast.description}</p>
+				<p class="text-xs mt-0.5 text-muted-foreground whitespace-pre-line">{toast.description}</p>
 			{/if}
 		</div>
-		{#if !hasActions}
+		{#if showDismiss}
 			<button
 				type="button"
 				onclick={() => removeToast(toast.id)}

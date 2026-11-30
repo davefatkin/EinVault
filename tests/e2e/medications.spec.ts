@@ -5,6 +5,13 @@ import { test, expect, type AppWorker } from '../lib/fixtures';
 import { SEED } from '../lib/seed';
 import { waitForHydration } from '../lib/hydration';
 import { goViaMore, moreButton } from '../lib/more';
+import {
+	insertMedication,
+	insertDoseReminder,
+	deleteMedications,
+	deleteReminders,
+	dosesFor
+} from '../lib/medications';
 
 const EIN = SEED.companions.ein.id;
 const BASE = `/${EIN}/medications`;
@@ -138,6 +145,9 @@ test.describe('medications (owner)', () => {
 			await asMember.goto(detailUrl);
 			await waitForHydration(asMember);
 			await asMember.getByRole('button', { name: 'Given' }).click();
+			// The toast offers Undo for the dose just written.
+			const givenToast = asMember.locator('[data-toast-id]').filter({ hasText: `${name} given` });
+			await expect(givenToast.getByRole('button', { name: 'Undo' })).toBeVisible();
 			const history = asMember.getByRole('region', { name: 'Dose history' });
 			await expect(history.getByText(SEED.member.displayName)).toBeVisible({ timeout: 8_000 });
 			const removeButtons = history.getByRole('button', { name: 'Remove this dose' });
@@ -208,6 +218,50 @@ test.describe('medications (owner)', () => {
 			await expect(asMember.getByText(name)).toHaveCount(0);
 		} finally {
 			cleanup(app, name);
+		}
+	});
+
+	test('Undo on the Given toast removes the dose and reopens its reminder', async ({
+		asMember,
+		app
+	}) => {
+		const name = `e2e-med-undo-${Date.now()}`;
+		const medId = insertMedication(app.dataDir, { companionId: EIN, name });
+		const reminderId = insertDoseReminder(app.dataDir, {
+			companionId: EIN,
+			medicationId: medId,
+			title: `${name} dose`,
+			dueAt: new Date()
+		});
+		const reminderOpen = () => {
+			const sqlite = new Database(path.join(app.dataDir, 'einvault.db'));
+			try {
+				const row = sqlite
+					.prepare('SELECT completed_at AS c FROM reminders WHERE id = ?')
+					.get(reminderId) as { c: number | null };
+				return row.c === null;
+			} finally {
+				sqlite.close();
+			}
+		};
+		try {
+			await asMember.goto(`${BASE}/${medId}`);
+			await waitForHydration(asMember);
+			await asMember.getByRole('button', { name: 'Given' }).click();
+			const toast = asMember.locator('[data-toast-id]').filter({ hasText: `${name} given` });
+			await expect(toast.getByRole('button', { name: 'Undo' })).toBeVisible();
+			// Saved work: the toast can be dismissed without undoing it.
+			await expect(toast.getByRole('button', { name: 'Dismiss' })).toBeVisible();
+			await expect.poll(() => dosesFor(app.dataDir, medId).length).toBe(1);
+			expect(reminderOpen()).toBe(false);
+
+			await toast.getByRole('button', { name: 'Undo' }).click();
+			await expect(asMember.getByText('Undone', { exact: true })).toBeVisible();
+			await expect.poll(() => dosesFor(app.dataDir, medId).length).toBe(0);
+			await expect.poll(reminderOpen).toBe(true);
+		} finally {
+			deleteReminders(app.dataDir, [reminderId]);
+			deleteMedications(app.dataDir, [medId]);
 		}
 	});
 

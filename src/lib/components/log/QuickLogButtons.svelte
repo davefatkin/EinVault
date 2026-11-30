@@ -5,6 +5,8 @@
 	import { t, getLocale } from '#lib/i18n/index.js';
 	import { activityDisplayIcon } from '#lib/i18n/labels.js';
 	import type { Species } from '#lib/activityTypes.js';
+	import type { QuickLogItemView, QuickLogRun } from '#lib/quickLogItems.js';
+	import { toastQuickLogRun } from '#lib/runToasts.js';
 
 	interface QuickLogButton {
 		id: string;
@@ -12,6 +14,7 @@
 		type: string;
 		subtypes: string[] | null;
 		durationMinutes: number | null;
+		items: QuickLogItemView[];
 		rememberAlso: boolean;
 		companionIds: string[];
 		prefillCompanionIds: string[];
@@ -26,6 +29,7 @@
 		companions,
 		primaryCompanionId = null,
 		action = '?/executeQuickLog',
+		undoAction = '?/undoQuickLog',
 		form,
 		species,
 		showEmptyHint = false
@@ -34,7 +38,8 @@
 		companions: CompanionOption[];
 		primaryCompanionId?: string | null;
 		action?: string;
-		form: { quickLogExecuted?: string; quickLogError?: string } | null;
+		undoAction?: string;
+		form: { quickLogError?: string } | null;
 		species?: Species;
 		/** Owners only: with no buttons, point at where to make them. */
 		showEmptyHint?: boolean;
@@ -48,8 +53,13 @@
 	let openId = $state<string | null>(null);
 	let selectedIds = $state<string[]>([]);
 	let remember = $state(true);
-	let executedId = $state<string | null>(null);
 	let submittingId = $state<string | null>(null);
+
+	// The run is saved: say what it did, with Undo (the toast outlives this card).
+	function announce(button: QuickLogButton, data: Record<string, unknown> | undefined) {
+		const run = data?.quickLogRun as QuickLogRun | undefined;
+		if (run) toastQuickLogRun({ locale, name: button.name, items: button.items, run, undoAction });
+	}
 
 	function toggle(button: QuickLogButton) {
 		if (openId === button.id) {
@@ -57,7 +67,6 @@
 			return;
 		}
 		openId = button.id;
-		executedId = null;
 		selectedIds = [...button.prefillCompanionIds];
 		remember = button.rememberAlso;
 	}
@@ -75,13 +84,12 @@
 						class="contents"
 						use:enhance={() => {
 							submittingId = button.id;
-							executedId = null;
 							return async ({ result, update }) => {
 								submittingId = null;
 								await update({ reset: false });
 								if (result.type === 'success') {
-									executedId = button.id;
 									openId = null;
+									announce(button, result.data);
 								}
 							};
 						}}
@@ -119,14 +127,17 @@
 				<form
 					method="POST"
 					{action}
-					use:enhance={() =>
-						async ({ result, update }) => {
+					use:enhance={() => {
+						submittingId = button.id;
+						return async ({ result, update }) => {
+							submittingId = null;
 							await update({ reset: false });
 							if (result.type === 'success') {
-								executedId = button.id;
 								openId = null;
+								announce(button, result.data);
 							}
-						}}
+						};
+					}}
 					class="rounded-xl border bg-card p-3 space-y-3 animate-slide-up"
 				>
 					<input type="hidden" name="quickLogId" value={button.id} />
@@ -185,7 +196,8 @@
 					<Button
 						type="submit"
 						size="sm"
-						disabled={selectedIds.length === 0 && !primaryCompanionId}
+						disabled={(selectedIds.length === 0 && !primaryCompanionId) ||
+							submittingId === button.id}
 					>
 						{t(locale, 'quickLog.execute.logNow', { name: button.name })}
 					</Button>
@@ -193,21 +205,13 @@
 			{/if}
 		{/each}
 
-		<!-- Notices sit below the actions so a result never shifts the buttons (#245). -->
+		<!-- Errors sit below the actions so a result never shifts the buttons (#245). -->
 		{#if form?.quickLogError}
 			<div
 				role="alert"
 				class="rounded-lg border border-coral/30 bg-coral/10 px-3 py-2 text-sm text-coral"
 			>
 				{form.quickLogError}
-			</div>
-		{/if}
-		{#if executedId && form?.quickLogExecuted === executedId}
-			<div
-				role="status"
-				class="rounded-lg border border-teal/30 bg-teal/10 px-3 py-2 text-sm text-teal"
-			>
-				{t(locale, 'page.log.activityLogged')}
 			</div>
 		{/if}
 	</div>

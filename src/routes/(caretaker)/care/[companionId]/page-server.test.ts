@@ -135,10 +135,106 @@ describe('given action', () => {
 	it('logs a dose credited to the caretaker when on shift', async () => {
 		await onShift();
 		const m = await med(comp);
-		expect(await give(comp, m)).toEqual({ doseLogged: 'Carprofen' });
+		const res = await give(comp, m);
 		const rows = await doses(m);
 		expect(rows).toHaveLength(1);
 		expect(rows[0].givenBy).toBe(user);
+		expect(res).toEqual({ doseLogged: 'Carprofen', doseId: rows[0].id, completedReminderId: null });
+	});
+
+	function undo(companionId: string, doseId: string, userId = user) {
+		const fd = new FormData();
+		fd.set('doseId', doseId);
+		return (
+			actions.undoDose as unknown as (
+				e: never
+			) => Promise<{ status?: number; doseUndone?: boolean }>
+		)({
+			request: { formData: async () => fd },
+			params: { companionId },
+			locals: { user: { id: userId, role: 'caretaker' }, locale: 'en' }
+		} as never);
+	}
+
+	it('undoes only its own dose, on shift', async () => {
+		const m = await med(comp);
+		const own = await db
+			.insert(schema.medicationDoses)
+			.values([
+				{
+					id: `cpg-dose-${Math.random()}`,
+					medicationId: m,
+					givenAt: new Date(),
+					givenBy: user,
+					source: 'manual'
+				},
+				{
+					id: `cpg-dose-${Math.random()}`,
+					medicationId: m,
+					givenAt: new Date(),
+					givenBy: null,
+					source: 'manual'
+				}
+			])
+			.returning({ id: schema.medicationDoses.id });
+		const offShift = (await undo(comp, own[0].id)) as {
+			status?: number;
+			data?: { error?: string };
+		};
+		expect(offShift.status).toBe(403);
+		expect(offShift.data?.error).toBe('You need to be on shift to undo this dose.');
+		await onShift();
+		expect(await undo(comp, own[1].id)).toEqual({ doseUndone: false });
+		expect(await undo(otherComp, own[0].id)).toMatchObject({ status: 404 });
+		expect(await undo(comp, own[0].id)).toEqual({ doseUndone: true });
+		expect((await doses(m)).map((d) => d.id)).toEqual([own[1].id]);
+	});
+
+	it('undoQuickLog undoes its own events but never doses', async () => {
+		const m = await med(comp);
+		const doseId = `cpg-dose-${Math.random()}`;
+		const eventId = `cpg-event-${Math.random()}`;
+		await db.insert(schema.medicationDoses).values({
+			id: doseId,
+			medicationId: m,
+			givenAt: new Date(),
+			givenBy: user,
+			source: 'manual'
+		});
+		await db.insert(schema.dailyEvents).values({
+			id: eventId,
+			companionId: comp,
+			type: 'walk',
+			loggedAt: new Date(),
+			loggedBy: user
+		});
+		const run = {
+			eventIds: [eventId],
+			doses: [{ doseId, medicationId: m, companionId: comp, completedReminderId: null }],
+			skipped: []
+		};
+		const undoRun = (companionId: string) => {
+			const fd = new FormData();
+			fd.set('run', JSON.stringify(run));
+			return (actions.undoQuickLog as unknown as (e: never) => Promise<unknown>)({
+				request: new Request('http://localhost/', { method: 'POST', body: fd }),
+				params: { companionId },
+				locals: { user: { id: user, role: 'caretaker' }, locale: 'en' }
+			} as never);
+		};
+		// Same gate as Given and undoDose: on shift, assigned, active companion.
+		expect(await undoRun(comp)).toMatchObject({ status: 403, data: { error: 'No active shift.' } });
+		await onShift();
+		expect(await undoRun(unassigned)).toMatchObject({ status: 403 });
+		expect(await undoRun(archived)).toMatchObject({ status: 404 });
+		expect(
+			await db.query.dailyEvents.findFirst({ where: eq(schema.dailyEvents.id, eventId) })
+		).toBeDefined();
+		expect(await undoRun(comp)).toEqual({ quickLogUndone: 1 });
+		expect(
+			await db.query.dailyEvents.findFirst({ where: eq(schema.dailyEvents.id, eventId) })
+		).toBeUndefined();
+		expect((await doses(m)).map((d) => d.id)).toEqual([doseId]);
 	});
 
 	it('refuses off shift', async () => {

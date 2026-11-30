@@ -7,11 +7,11 @@ import { eq, and, ne, gte, isNull } from 'drizzle-orm';
 import { getShiftStatus } from '#lib/server/shifts.js';
 import { completeReminder, skipReminder } from '#lib/server/reminders.js';
 import { listQuickLogButtons } from '#lib/server/quick-logs.js';
-import { handleQuickLogExecute } from '#lib/server/quick-log-actions.js';
+import { handleQuickLogExecute, handleQuickLogUndo } from '#lib/server/quick-log-actions.js';
 import { listSharedNotes } from '#lib/server/notes.js';
 import { listOpenIncidents } from '#lib/server/incidents.js';
 import { getMedication, listMedicationSummaries, logDose } from '#lib/server/medications.js';
-import { doseRefusal } from '#lib/server/medication-actions.js';
+import { givenResult, handleUndoDose } from '#lib/server/medication-actions.js';
 import { caretakerMedicationCaps } from '#lib/medications.js';
 
 // Actions need their own assignment + shift + active-companion gate: the
@@ -204,13 +204,41 @@ export const actions: Actions = {
 		const medication = id ? await getMedication(params.companionId, id) : undefined;
 		if (!medication) return fail(404, { error: t(locals.locale, 'error.medicationNotFound') });
 
-		const refused = doseRefusal(await logDose(medication.id, locals.user), locals.locale);
-		if (refused) return refused;
-		return { doseLogged: medication.name };
+		return givenResult(medication.name, await logDose(medication.id, locals.user), locals.locale);
+	},
+
+	// Caretakers undo only their own dose, under the same checks as Given.
+	undoDose: async ({ request, params, locals }) => {
+		if (!locals.user) return fail(401, { error: t(locals.locale, 'error.unauthorized') });
+
+		const guard = await caretakerActionGuard(
+			locals.user.id,
+			params.companionId,
+			locals.locale,
+			'error.mustBeOnShiftToUndoDose'
+		);
+		if (guard) return guard;
+
+		return handleUndoDose(locals.user, params.companionId, await request.formData(), locals.locale);
 	},
 
 	executeQuickLog: async ({ request, locals }) => {
 		if (!locals.user) return fail(401, { error: t(locals.locale, 'error.unauthorized') });
 		return handleQuickLogExecute(locals.user, request, locals.locale);
+	},
+
+	// Same gate as undoDose; the run's own ids are scoped by handleQuickLogUndo.
+	undoQuickLog: async ({ request, params, locals }) => {
+		if (!locals.user) return fail(401, { error: t(locals.locale, 'error.unauthorized') });
+
+		const guard = await caretakerActionGuard(
+			locals.user.id,
+			params.companionId,
+			locals.locale,
+			'error.noActiveShift'
+		);
+		if (guard) return guard;
+
+		return handleQuickLogUndo(locals.user, request, locals.locale);
 	}
 };

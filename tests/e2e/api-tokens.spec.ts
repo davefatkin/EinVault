@@ -108,7 +108,9 @@ test.describe('api tokens', () => {
 			{ headers: { Authorization: `Bearer ${raw}` } }
 		);
 		expect(exec.status()).toBe(201);
-		const { ids } = await exec.json();
+		const { ids, doses, skipped } = await exec.json();
+		expect(doses).toEqual([]);
+		expect(skipped).toEqual([]);
 		expect(ids.length).toBeGreaterThan(0);
 
 		// Unknown id → 404 (no existence leak).
