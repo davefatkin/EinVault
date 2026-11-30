@@ -664,6 +664,21 @@ describe('quick log items', () => {
 			await deleteQuickLog(owner.id, id);
 		});
 
+		it("skips a dose of a medication that hasn't started", async () => {
+			const medLater = 'qi-med-later';
+			await db.insert(schema.medications).values({
+				id: medLater,
+				companionId: dog,
+				name: 'Later',
+				startedOn: '2999-01-01'
+			} as typeof schema.medications.$inferInsert);
+			const id = await createQuickLog(owner, input([act('meal'), dose(medLater)]));
+			const run = await runQuickLog(owner.id, id);
+			expect(run.doses).toEqual([]);
+			expect(run.skipped.map((s) => s.reason)).toEqual(['beforeStart']);
+			await deleteQuickLog(owner.id, id);
+		});
+
 		it('skips doses for caretakers', async () => {
 			const id = await createQuickLog(ct, input([act('meal')]));
 			const [first] = await itemsOf(ct.id, id);
