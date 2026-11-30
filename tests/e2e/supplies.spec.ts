@@ -306,7 +306,7 @@ test.describe('medications and supplies', () => {
 			await expect(row.getByTestId('medication-stock')).toHaveCount(0);
 			await expect(row).not.toContainText('tablets');
 			await row.getByRole('button', { name: 'Given' }).click();
-			await expect(asCaretaker.getByText(/Dose of .* logged/).first()).toBeVisible({
+			await expect(asCaretaker.getByText(`${medName} given`).first()).toBeVisible({
 				timeout: 8_000
 			});
 

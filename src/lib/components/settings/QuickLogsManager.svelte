@@ -87,18 +87,18 @@
 
 	const companionName = (id: string) => companions.find((c) => c.id === id)?.name;
 
-	// Saved dose items whose medication has since ended stay selectable.
+	// A dose whose medication has since ended stays selectable, but only in the
+	// editor of the quick log that already uses it.
 	let medicationOptions = $derived.by(() => {
 		const options = [...medications];
-		for (const row of quickLogs) {
-			for (const item of row.items) {
-				if (item.kind === 'dose' && !options.some((m) => m.id === item.medicationId)) {
-					options.push({
-						id: item.medicationId,
-						name: item.medicationName,
-						companionId: item.companionId
-					});
-				}
+		const editing = quickLogs.find((row) => row.id === editorOpen);
+		for (const item of editing?.items ?? []) {
+			if (item.kind === 'dose' && !options.some((m) => m.id === item.medicationId)) {
+				options.push({
+					id: item.medicationId,
+					name: item.medicationName,
+					companionId: item.companionId
+				});
 			}
 		}
 		return options;

@@ -106,7 +106,7 @@ test.describe('activity subtypes', () => {
 			.click();
 
 		await asMember.locator('input[name="name"]').fill('e2e Pee button');
-		await asMember.locator('input[name="type"][value="bathroom"]').click({ force: true });
+		await asMember.locator('input[name="items[0].type"][value="bathroom"]').click({ force: true });
 		await asMember.getByRole('button', { name: /Pee/ }).click();
 
 		// Scope to Ein only so the dashboard button logs directly (single target).
@@ -120,7 +120,7 @@ test.describe('activity subtypes', () => {
 		// Tap it on the companion page; a single-target button logs in one tap.
 		await asMember.goto(`/${EIN}`);
 		await asMember.getByRole('button', { name: /e2e Pee button/ }).click();
-		await expect(asMember.getByText(/Activity logged/)).toBeVisible();
+		await expect(asMember.getByText(/e2e Pee button logged/)).toBeVisible();
 
 		// The recent-activity timeline (still on the companion page) picks up the
 		// new entry via refreshAll and shows the subtype label, not just "Bathroom".
