@@ -3,6 +3,7 @@ import {
 	icsEscape,
 	icsLocal,
 	icsDateOnly,
+	nextIcsDay,
 	foldLine,
 	vtimezoneBlock
 } from '#lib/server/ics.js';
@@ -24,9 +25,11 @@ function pushEvent(lines: string[], ev: EventFields, tz: string, useTzid: boolea
 	lines.push(`DTSTAMP:${icsDate(new Date())}`);
 
 	if (ev.allDay) {
-		lines.push(`DTSTART;VALUE=DATE:${icsDateOnly(ev.start, tz)}`);
-		const nextDay = new Date(ev.start.getTime() + 24 * 60 * 60 * 1000);
-		lines.push(`DTEND;VALUE=DATE:${icsDateOnly(nextDay, tz)}`);
+		const startDay = icsDateOnly(ev.start, tz);
+		const endDay = ev.end ? icsDateOnly(ev.end, tz) : startDay;
+		const lastDay = endDay < startDay ? startDay : endDay;
+		lines.push(`DTSTART;VALUE=DATE:${startDay}`);
+		lines.push(`DTEND;VALUE=DATE:${nextIcsDay(lastDay)}`);
 	} else if (useTzid) {
 		lines.push(`DTSTART;TZID=${tz}:${icsLocal(ev.start, tz)}`);
 		if (ev.end) lines.push(`DTEND;TZID=${tz}:${icsLocal(ev.end, tz)}`);

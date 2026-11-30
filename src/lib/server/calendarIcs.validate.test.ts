@@ -165,4 +165,69 @@ describe('buildCalendar — real-parser validation', () => {
 		expect(ev.startDate.hour).toBe(9); // 13:00Z -> 09:00 EDT
 		expect(ev.endDate.hour).toBe(17); // 21:00Z -> 17:00 EDT
 	});
+
+	function firstEvent(item: CalendarItem): ICAL.Event {
+		const comp = parse(buildCalendar([item], TZ, 'Care shift'));
+		return new ICAL.Event(comp.getFirstSubcomponent('vevent')!);
+	}
+
+	function healthItem(over: Partial<CalendarItem>): CalendarItem {
+		return {
+			kind: 'health',
+			uid: 'health-h2@einvault',
+			companionId: 'c1',
+			companionName: 'Biscuit',
+			title: 'Incident',
+			start: new Date('2026-06-10T18:00:00Z'),
+			allDay: true,
+			...over
+		};
+	}
+
+	it('renders a resolved incident as a multi-day all-day event', () => {
+		const ev = firstEvent(
+			healthItem({
+				start: new Date('2026-06-10T18:00:00Z'),
+				end: new Date('2026-06-12T15:00:00Z')
+			})
+		);
+		expect(ev.startDate.toString()).toBe('2026-06-10');
+		expect(ev.endDate.toString()).toBe('2026-06-13');
+	});
+
+	it('all-day event on spring-forward eve spans one day', () => {
+		const ev = firstEvent(healthItem({ start: new Date('2026-03-08T04:30:00Z') }));
+		expect(ev.startDate.toString()).toBe('2026-03-07');
+		expect(ev.endDate.toString()).toBe('2026-03-08');
+	});
+
+	it('all-day event at midnight on fall-back day spans one day', () => {
+		const ev = firstEvent(healthItem({ start: new Date('2026-11-01T04:00:00Z') }));
+		expect(ev.startDate.toString()).toBe('2026-11-01');
+		expect(ev.endDate.toString()).toBe('2026-11-02');
+	});
+
+	it('end before start falls back to a single day', () => {
+		const ev = firstEvent(
+			healthItem({
+				start: new Date('2026-06-12T15:00:00Z'),
+				end: new Date('2026-06-10T15:00:00Z')
+			})
+		);
+		expect(ev.startDate.toString()).toBe('2026-06-12');
+		expect(ev.endDate.toString()).toBe('2026-06-13');
+	});
+
+	it('renders a timed health event at its local time', () => {
+		const ics = buildCalendar(
+			[healthItem({ start: new Date('2026-06-10T18:30:00Z'), allDay: false })],
+			TZ,
+			'Care shift'
+		);
+		const comp = parse(ics);
+		const ev = new ICAL.Event(comp.getFirstSubcomponent('vevent')!);
+		expect(ev.startDate.isDate).toBe(false);
+		expect(ev.startDate.toString()).toBe('2026-06-10T14:30:00');
+		expect(ics).toContain('DTSTART;TZID=America/New_York:20260610T143000');
+	});
 });

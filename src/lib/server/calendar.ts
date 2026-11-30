@@ -13,6 +13,7 @@ export interface CalendarItem {
 	companionName: string | null;
 	title: string;
 	start: Date;
+	/** On all-day items: the last included day (inclusive). */
 	end?: Date;
 	allDay: boolean;
 	recurrence?: Recurrence;
