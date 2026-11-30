@@ -15,7 +15,12 @@ import {
 	updateMedication
 } from '#lib/server/medications.js';
 import { listCountedSupplyOptions } from '#lib/server/supplies.js';
-import { givenAction, medicationFormValues, ownerOnly } from '#lib/server/medication-actions.js';
+import {
+	givenAction,
+	medicationFormValues,
+	ownerOnly,
+	undoDoseAction
+} from '#lib/server/medication-actions.js';
 import { withCurrentSupply } from '#lib/medications.js';
 
 const DOSE_PAGE = 50;
@@ -116,6 +121,7 @@ export const actions: Actions = {
 	},
 
 	given: givenAction,
+	undoDose: undoDoseAction,
 
 	deleteDose: async ({ request, params, locals }) => {
 		const denied = await ownerOnly(locals, params.companionId);

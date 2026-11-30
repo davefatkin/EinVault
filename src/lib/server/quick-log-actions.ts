@@ -11,7 +11,8 @@ import {
 	exceedsLen,
 	type UserRole
 } from '#lib/server/validation.js';
-import type { QuickLogItemInput } from '#lib/quickLogItems.js';
+import type { QuickLogItemInput, QuickLogRun } from '#lib/quickLogItems.js';
+import { undoQuickLogRun } from '#lib/server/undo.js';
 import { MAX_NOTE_LEN } from '#lib/server/env.js';
 import {
 	createQuickLog,
@@ -199,6 +200,56 @@ export async function handleQuickLogExecute(user: ActionUser, request: Request, 
 	});
 	if (!result.ok) return failCareError(result.code, locale, 'quickLogError');
 	return { quickLogExecuted: id, quickLogRun: result.run };
+}
+
+const isString = (v: unknown): v is string => typeof v === 'string';
+const isRecord = (v: unknown): v is Record<string, unknown> =>
+	typeof v === 'object' && v !== null && !Array.isArray(v);
+
+// A run as handleQuickLogExecute returned it, posted back by the client.
+// Anything not of exactly that shape is refused.
+function parseQuickLogRun(raw: string): QuickLogRun | null {
+	let value: unknown;
+	try {
+		value = JSON.parse(raw);
+	} catch {
+		return null;
+	}
+	if (!isRecord(value)) return null;
+	const { eventIds, doses, skipped } = value;
+	if (!Array.isArray(eventIds) || !eventIds.every(isString)) return null;
+	if (!Array.isArray(doses) || !Array.isArray(skipped)) return null;
+	const doseOk = (d: unknown) =>
+		isRecord(d) &&
+		isString(d.doseId) &&
+		isString(d.medicationId) &&
+		isString(d.companionId) &&
+		(d.completedReminderId === null || isString(d.completedReminderId));
+	if (!doses.every(doseOk)) return null;
+	if (!skipped.every((x) => isRecord(x) && isString(x.itemId) && isString(x.reason))) return null;
+	// Undo needs only these; rebuild so nothing else rides along.
+	return {
+		eventIds,
+		doses: (doses as QuickLogRun['doses']).map((d) => ({
+			doseId: d.doseId,
+			medicationId: d.medicationId,
+			companionId: d.companionId,
+			completedReminderId: d.completedReminderId
+		})),
+		skipped: []
+	};
+}
+
+/**
+ * Undo a run of a quick log (field `run`, the JSON of the `quickLogRun` the
+ * execute returned): the user's own events and doses within the grace period.
+ * Repeating it is a success with nothing to do.
+ */
+export async function handleQuickLogUndo(user: ActionUser, request: Request, locale: Locale) {
+	const data = await request.formData();
+	const run = parseQuickLogRun(String(data.get('run') ?? ''));
+	if (!run) return fail(400, { quickLogError: t(locale, 'error.invalidRequestBody') });
+	return { quickLogUndone: undoQuickLogRun(user, run).undone };
 }
 
 // Shared quick-logs settings actions. The member (`/settings/quick-logs`) and

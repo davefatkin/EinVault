@@ -8,12 +8,12 @@ import { celebrationBanner, CELEBRATION_COOKIE } from '#lib/celebrations.js';
 import { completeReminder, skipReminder } from '#lib/server/reminders.js';
 import { reminderLogEventUrl } from '#lib/health.js';
 import { listQuickLogButtons } from '#lib/server/quick-logs.js';
-import { handleQuickLogExecute } from '#lib/server/quick-log-actions.js';
+import { handleQuickLogExecute, handleQuickLogUndo } from '#lib/server/quick-log-actions.js';
 import { handleMoodTrendDaysUpdate } from '#lib/server/account.js';
 import { listOpenIncidents } from '#lib/server/incidents.js';
 import { companionHasMedications, listMedicationSummaries } from '#lib/server/medications.js';
 import { companionHasSupplies, loadSupplyStates, toSupplySummary } from '#lib/server/supplies.js';
-import { givenAction } from '#lib/server/medication-actions.js';
+import { givenAction, undoDoseAction } from '#lib/server/medication-actions.js';
 import { getGettingStartedView } from '#lib/server/getting-started.js';
 import { addDaysISO, MOOD_TREND_MAX, resolveMoodTrendDays, type Mood } from '#lib/moodTrend.js';
 
@@ -162,6 +162,7 @@ export const load: PageServerLoad = async ({ params, locals, parent, cookies }) 
 
 export const actions: Actions = {
 	given: givenAction,
+	undoDose: undoDoseAction,
 
 	complete: async ({ request, params, locals }) => {
 		if (!locals.user) return fail(401, { error: t(locals.locale, 'error.unauthorized') });
@@ -204,6 +205,11 @@ export const actions: Actions = {
 	executeQuickLog: async ({ request, locals }) => {
 		if (!locals.user) return fail(401, { error: t(locals.locale, 'error.unauthorized') });
 		return handleQuickLogExecute(locals.user, request, locals.locale);
+	},
+
+	undoQuickLog: async ({ request, locals }) => {
+		if (!locals.user) return fail(401, { error: t(locals.locale, 'error.unauthorized') });
+		return handleQuickLogUndo(locals.user, request, locals.locale);
 	},
 
 	setMoodTrendDays: async ({ request, locals }) => {

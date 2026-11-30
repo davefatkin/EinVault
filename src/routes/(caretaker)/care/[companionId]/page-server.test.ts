@@ -135,10 +135,54 @@ describe('given action', () => {
 	it('logs a dose credited to the caretaker when on shift', async () => {
 		await onShift();
 		const m = await med(comp);
-		expect(await give(comp, m)).toEqual({ doseLogged: 'Carprofen' });
+		const res = await give(comp, m);
 		const rows = await doses(m);
 		expect(rows).toHaveLength(1);
 		expect(rows[0].givenBy).toBe(user);
+		expect(res).toEqual({ doseLogged: 'Carprofen', doseId: rows[0].id, completedReminderId: null });
+	});
+
+	function undo(companionId: string, doseId: string, userId = user) {
+		const fd = new FormData();
+		fd.set('doseId', doseId);
+		return (
+			actions.undoDose as unknown as (
+				e: never
+			) => Promise<{ status?: number; doseUndone?: boolean }>
+		)({
+			request: { formData: async () => fd },
+			params: { companionId },
+			locals: { user: { id: userId, role: 'caretaker' }, locale: 'en' }
+		} as never);
+	}
+
+	it('undoes only its own dose, on shift', async () => {
+		const m = await med(comp);
+		const own = await db
+			.insert(schema.medicationDoses)
+			.values([
+				{
+					id: `cpg-dose-${Math.random()}`,
+					medicationId: m,
+					givenAt: new Date(),
+					givenBy: user,
+					source: 'manual'
+				},
+				{
+					id: `cpg-dose-${Math.random()}`,
+					medicationId: m,
+					givenAt: new Date(),
+					givenBy: null,
+					source: 'manual'
+				}
+			])
+			.returning({ id: schema.medicationDoses.id });
+		expect((await undo(comp, own[0].id)).status).toBe(403);
+		await onShift();
+		expect(await undo(comp, own[1].id)).toEqual({ doseUndone: false });
+		expect(await undo(otherComp, own[0].id)).toMatchObject({ status: 404 });
+		expect(await undo(comp, own[0].id)).toEqual({ doseUndone: true });
+		expect((await doses(m)).map((d) => d.id)).toEqual([own[1].id]);
 	});
 
 	it('refuses off shift', async () => {

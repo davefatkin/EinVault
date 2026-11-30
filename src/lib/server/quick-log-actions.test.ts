@@ -1,6 +1,6 @@
 import { describe, it, expect, beforeAll } from 'vitest';
 import { db, schema } from '#lib/server/db/index.js';
-import { handleQuickLogCreate } from './quick-log-actions';
+import { handleQuickLogCreate, handleQuickLogUndo } from './quick-log-actions';
 import { listQuickLogs } from './quick-logs';
 
 const USER = { id: 'qa-user', role: 'member' as const };
@@ -89,5 +89,34 @@ describe('quick log form parsing', () => {
 		)) as { status: number; data: { quickLogError: string } };
 		expect(res.status).toBe(400);
 		expect(res.data.quickLogError).toBe('Add at least one activity.');
+	});
+});
+
+describe('quick log undo parsing', () => {
+	const undo = (run: string) => handleQuickLogUndo(USER, post([['run', run]]), 'en');
+	const ok = { eventIds: ['e1'], doses: [], skipped: [] };
+	const dose = { doseId: 'd', medicationId: 'm', companionId: 'c', completedReminderId: null };
+
+	it('accepts a run and has nothing to do for unknown ids', async () => {
+		expect(await undo(JSON.stringify(ok))).toEqual({ quickLogUndone: 0 });
+		expect(await undo(JSON.stringify({ ...ok, doses: [dose] }))).toEqual({ quickLogUndone: 0 });
+	});
+
+	it('rejects anything not shaped like a run', async () => {
+		for (const bad of [
+			'',
+			'not json',
+			'null',
+			'[]',
+			JSON.stringify({ ...ok, eventIds: [1] }),
+			JSON.stringify({ ...ok, doses: [{ ...dose, doseId: 5 }] }),
+			JSON.stringify({ ...ok, doses: [{ ...dose, completedReminderId: 1 }] }),
+			JSON.stringify({ ...ok, skipped: 'x' }),
+			JSON.stringify({ eventIds: [], doses: [] })
+		]) {
+			const res = (await undo(bad)) as { status?: number; data?: { quickLogError?: string } };
+			expect(res.status, bad).toBe(400);
+			expect(res.data?.quickLogError).toBe('Invalid request body.');
+		}
 	});
 });
