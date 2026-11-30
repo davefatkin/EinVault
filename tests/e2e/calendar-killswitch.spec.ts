@@ -45,4 +45,13 @@ test('CALENDAR_FEED_ENABLED=false hides the settings card and 404s the feed', as
 	// The endpoint itself 404s regardless of token while disabled.
 	const res = await page.request.get(server.baseURL + '/api/calendar/any-token/feed.ics');
 	expect(res.status()).toBe(404);
+
+	// The action itself refuses while the feed is off, not just the hidden card.
+	const post = await page.request.post(server.baseURL + '/settings?/calendarDetails', {
+		form: { details: 'on' },
+		headers: { origin: server.baseURL }
+	});
+	const payload = await post.json();
+	expect(payload.type).toBe('failure');
+	expect(payload.status).toBe(403);
 });

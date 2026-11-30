@@ -17,6 +17,8 @@ interface EventFields {
 	rrule?: string;
 	summary: string;
 	categories: string;
+	description?: string;
+	location?: string;
 }
 
 function pushEvent(lines: string[], ev: EventFields, tz: string, tzid: string | null): void {
@@ -41,6 +43,8 @@ function pushEvent(lines: string[], ev: EventFields, tz: string, tzid: string | 
 	if (ev.rrule) lines.push(`RRULE:${ev.rrule}`);
 
 	lines.push(`SUMMARY:${ev.summary}`);
+	if (ev.description) lines.push(`DESCRIPTION:${ev.description}`);
+	if (ev.location) lines.push(`LOCATION:${ev.location}`);
 	lines.push(`CATEGORIES:${ev.categories}`);
 	lines.push('END:VEVENT');
 }
@@ -52,7 +56,11 @@ function occurrenceUid(uid: string, i: number): string {
 	return at === -1 ? `${uid}-${i}` : `${uid.slice(0, at)}-${i}${uid.slice(at)}`;
 }
 
-export function buildCalendar(items: CalendarItem[], tz: string, shiftLabel: string): string {
+export function buildCalendar(
+	items: CalendarItem[],
+	tz: string,
+	labels: { shift: string; vet: string }
+): string {
 	const tzBlock = vtimezoneBlock(tz);
 	// The block names the zone canonically (e.g. US/Eastern -> America/New_York); TZID params must match it.
 	const tzid = tzBlock?.match(/^TZID:(.+?)\r?$/m)?.[1] ?? null;
@@ -71,7 +79,7 @@ export function buildCalendar(items: CalendarItem[], tz: string, shiftLabel: str
 	for (const item of items) {
 		let summary: string;
 		if (item.kind === 'shift') {
-			summary = icsEscape(shiftLabel);
+			summary = icsEscape(labels.shift);
 		} else if (item.companionName) {
 			summary = icsEscape(`[${item.companionName}] ${item.title}`);
 		} else {
@@ -84,6 +92,13 @@ export function buildCalendar(items: CalendarItem[], tz: string, shiftLabel: str
 			? `${item.kind},${icsEscape(item.companionName)}`
 			: item.kind;
 
+		const parts: string[] = [];
+		if (item.notes) parts.push(item.notes);
+		if (item.vetName) parts.push(`${labels.vet}: ${item.vetName}`);
+		const text = item.description ?? parts.join('\n\n');
+		const description = text ? icsEscape(text) : undefined;
+		const location = item.vetClinic ? icsEscape(item.vetClinic) : undefined;
+
 		if (item.recurrence?.kind === 'rdate') {
 			// Clamped recurrences (e.g. monthly on the 31st) cannot be expressed as a
 			// plain RRULE without skipping months. Rather than rely on RDATE — whose
@@ -92,7 +107,15 @@ export function buildCalendar(items: CalendarItem[], tz: string, shiftLabel: str
 			item.recurrence.dates.forEach((d, i) => {
 				pushEvent(
 					lines,
-					{ uid: occurrenceUid(item.uid, i), start: d, allDay: false, summary, categories },
+					{
+						uid: occurrenceUid(item.uid, i),
+						start: d,
+						allDay: false,
+						summary,
+						categories,
+						description,
+						location
+					},
 					tz,
 					tzid
 				);
@@ -109,7 +132,9 @@ export function buildCalendar(items: CalendarItem[], tz: string, shiftLabel: str
 				allDay: item.allDay,
 				rrule: item.recurrence?.kind === 'rrule' ? item.recurrence.rrule : undefined,
 				summary,
-				categories
+				categories,
+				description,
+				location
 			},
 			tz,
 			tzid

@@ -102,6 +102,8 @@
 			calendarToken={form?.calendarToken}
 			calendarFeedEnabled={data.calendarFeedEnabled}
 			timezoneProblem={data.calendarTimezoneProblem}
+			detailsAvailable={true}
+			calendarFeedDetails={data.calendarFeedDetails}
 		/>
 	{/if}
 

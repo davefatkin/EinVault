@@ -272,6 +272,9 @@ const messages: Record<keyof Messages, string> = {
 	'layout.caretaker.requiresActiveShift': 'requer turno ativo',
 	'layout.caretaker.shiftCalendarEvent': 'Turno EinVault',
 
+	// Calendar feed
+	'calendar.feed.vetLabel': 'Veterinário',
+
 	// Page: 2FA
 	'page.twofa.title': 'Autenticação de dois fatores',
 	'page.twofa.codeLabel': 'Código de autenticação',
@@ -405,6 +408,9 @@ const messages: Record<keyof Messages, string> = {
 	'settings.calendar.enabled': 'O seu feed de calendário está ativo.',
 	'settings.calendar.help':
 		'Funciona com Apple Calendar, Google Calendar, Thunderbird e Home Assistant (Remote Calendar). O feed é atualizado quando a sua app de calendário sincroniza.',
+	'settings.calendar.details': 'Incluir notas e locais',
+	'settings.calendar.detailsHelp':
+		'Adiciona ao seu feed as notas de saúde, os nomes de veterinários, as clínicas e as descrições dos lembretes. Cada app de calendário subscrita ao URL do seu feed recebe uma cópia. A desativação tem efeito quando cada calendário voltar a ser atualizado.',
 	'settings.calendar.tzUnset':
 		'O fuso horário do servidor (TZ) não está definido, por isso o feed usa UTC para as datas de dia inteiro e os lembretes recorrentes. Um administrador pode definir TZ para corrigir isto.',
 	'settings.calendar.tzInvalid':

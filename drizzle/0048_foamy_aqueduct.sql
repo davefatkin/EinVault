@@ -1,0 +1,1 @@
+ALTER TABLE `users` ADD `calendar_feed_details` integer DEFAULT false NOT NULL;
