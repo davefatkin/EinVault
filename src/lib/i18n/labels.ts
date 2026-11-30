@@ -140,6 +140,17 @@ export function activityDisplayLabel(
 	return `${base} · ${valid.map((s) => activitySubtypeLabel(locale, s)).join(' · ')}`;
 }
 
+/** "Breakfast", "Morning run (30 min)": how a quick log activity item reads in text. */
+export function activityItemLabel(
+	locale: Locale,
+	item: { type: string; subtypes: string[] | null; durationMinutes: number | null }
+): string {
+	const label = activityDisplayLabel(locale, item.type, item.subtypes);
+	return item.durationMinutes
+		? `${label} (${t(locale, 'quickLog.minutes', { minutes: item.durationMinutes })})`
+		: label;
+}
+
 export function reminderTypeLabel(locale: Locale, type: string): string {
 	return t(locale, `enum.reminderType.${type}` as MessageKey);
 }

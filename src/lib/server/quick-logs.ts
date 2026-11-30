@@ -87,6 +87,23 @@ function toItemViews(rows: ItemRow[]): QuickLogItemView[] {
 	return views;
 }
 
+// Active medications a quick log may give a dose of: those of the companions
+// the user may act on. Caretakers get none (dose items are owner-only).
+export async function listDoseMedicationOptions(user: { id: string; role: UserRole }) {
+	if (user.role === 'caretaker') return [];
+	const ids = await listAllowedCompanions(user);
+	if (ids.length === 0) return [];
+	const today = localDateISO();
+	const rows = await db.query.medications.findMany({
+		where: inArray(schema.medications.companionId, ids),
+		columns: { id: true, name: true, companionId: true, endedOn: true },
+		orderBy: (m, { asc }) => [asc(m.name), asc(m.id)]
+	});
+	return rows
+		.filter((m) => isMedicationActive(m.endedOn, today))
+		.map(({ id, name, companionId }) => ({ id, name, companionId }));
+}
+
 // Full list for the management page, assignments and items included.
 export async function listQuickLogs(userId: string) {
 	const rows = await db.query.quickLogs.findMany({

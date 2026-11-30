@@ -1,3 +1,5 @@
+import Database from 'better-sqlite3';
+import path from 'node:path';
 import { test, expect } from '../lib/fixtures';
 import { waitForHydration } from '../lib/hydration';
 
@@ -16,7 +18,7 @@ test.describe('custom quick logs', () => {
 		await asMember.locator('input[name="name"]').fill('Evening walk');
 		await asMember.locator('label').filter({ hasText: /Walk/i }).first().click();
 		// Both companions are pre-checked on create; add a note.
-		await asMember.locator('textarea[name="note"]').fill('around the block');
+		await asMember.locator('textarea[name="items[0].note"]').fill('around the block');
 		await asMember.getByRole('button', { name: 'Save', exact: true }).click();
 		await expect(asMember.getByText('Evening walk')).toBeVisible();
 
@@ -27,7 +29,7 @@ test.describe('custom quick logs', () => {
 		await pill.click();
 		// Panel opens with target pills; log it.
 		await asMember.getByRole('button', { name: /Log Evening walk/ }).click();
-		await expect(asMember.getByText(/Activity logged/)).toBeVisible();
+		await expect(asMember.getByText(/Evening walk logged/)).toBeVisible();
 
 		// The event landed with the preset note.
 		await asMember.goto(`/${EIN}/log`);
@@ -119,7 +121,7 @@ test.describe('custom quick logs', () => {
 			if (value === EIN) continue;
 			await asMember.locator(`input[name="companionIds"][value="${value}"]`).click({ force: true });
 		}
-		await asMember.locator('textarea[name="note"]').fill('ate one sardine');
+		await asMember.locator('textarea[name="items[0].note"]').fill('ate one sardine');
 		await asMember.getByRole('button', { name: 'Save', exact: true }).click();
 		await expect(asMember.getByText('Sardine snack')).toBeVisible();
 
@@ -130,7 +132,7 @@ test.describe('custom quick logs', () => {
 		// The recent-activity widget must not hide it (#179).
 		await asMember.clock.setFixedTime(Date.now() - 120_000);
 		await asMember.getByRole('button', { name: /Sardine snack/ }).click();
-		await expect(asMember.getByText(/Activity logged/)).toBeVisible();
+		await expect(asMember.getByText(/Sardine snack logged/)).toBeVisible();
 		await expect(asMember.getByRole('button', { name: /Log Sardine snack/ })).toHaveCount(0);
 
 		// Recent activity timeline picks up the entry without a reload.
@@ -155,7 +157,7 @@ test.describe('custom quick logs', () => {
 			.click({ force: true });
 
 		await asCaretaker.locator('input[name="name"]').fill('Care walk');
-		await asCaretaker.locator('textarea[name="note"]').fill('around the park');
+		await asCaretaker.locator('textarea[name="items[0].note"]').fill('around the park');
 		await asCaretaker.getByRole('button', { name: 'Save', exact: true }).click();
 		await expect(asCaretaker.getByText('Care walk')).toBeVisible();
 
@@ -163,7 +165,7 @@ test.describe('custom quick logs', () => {
 		// single target companion it logs in one click — no target picker step.
 		await asCaretaker.goto(`/care/${EIN}`);
 		await asCaretaker.getByRole('button', { name: /Care walk/ }).click();
-		await expect(asCaretaker.getByText(/Activity logged/)).toBeVisible();
+		await expect(asCaretaker.getByText(/Care walk logged/)).toBeVisible();
 		await expect(asCaretaker.getByRole('button', { name: /Log Care walk/ })).toHaveCount(0);
 
 		// Today's activity refreshes in place (no reload).
@@ -183,10 +185,10 @@ test.describe('custom quick logs', () => {
 		}).toPass();
 
 		// Household has dogs and a cat: the litter box is on offer.
-		await expect(asMember.locator('input[name="type"][value="litter"]')).toHaveCount(1);
+		await expect(asMember.locator('input[name="items[0].type"][value="litter"]')).toHaveCount(1);
 
 		await nameInput.fill('e2e Potty break');
-		await asMember.locator('input[name="type"][value="bathroom"]').click({ force: true });
+		await asMember.locator('input[name="items[0].type"][value="bathroom"]').click({ force: true });
 		// A bathroom log can't target the cat.
 		await expect(asMember.locator(`input[name="companionIds"][value="${JULIA}"]`)).toHaveCount(0);
 		await expect(asMember.locator(`input[name="companionIds"][value="${EIN}"]`)).toHaveCount(1);
@@ -206,5 +208,84 @@ test.describe('custom quick logs', () => {
 				})
 		).toBeVisible();
 		await expect(asMember.getByRole('button', { name: /e2e Potty break/ })).toHaveCount(0);
+	});
+	test('a quick log mixes activities and a dose, and Undo reverses the run', async ({
+		asMember,
+		app
+	}) => {
+		const medId = `e2e-ql-med-${Date.now()}`;
+		const medName = `Apoquel ${medId.slice(-6)}`;
+		const db = () => new Database(path.join(app.dataDir, 'einvault.db'));
+		const sqlite = db();
+		try {
+			sqlite
+				.prepare('INSERT INTO medications (id, companion_id, name, started_on) VALUES (?, ?, ?, ?)')
+				.run(medId, EIN, medName, '2020-01-01');
+		} finally {
+			sqlite.close();
+		}
+		const doseCount = () => {
+			const conn = db();
+			try {
+				return (
+					conn
+						.prepare('SELECT COUNT(*) AS n FROM medication_doses WHERE medication_id = ?')
+						.get(medId) as { n: number }
+				).n;
+			} finally {
+				conn.close();
+			}
+		};
+		try {
+			await asMember.goto('/settings/quick-logs');
+			await waitForHydration(asMember);
+			await asMember.getByRole('button', { name: 'Add quick log' }).click();
+			await asMember.locator('input[name="name"]').fill('e2e Morning');
+
+			// The only activity can't be removed.
+			await expect(asMember.getByRole('button', { name: 'Remove item 1' })).toBeDisabled();
+
+			await asMember.locator('label').filter({ hasText: /Meal/i }).first().click();
+			await asMember.getByRole('button', { name: 'Add medication' }).click();
+			await asMember.locator('select[name="items[1].medicationId"]').selectOption(medId);
+			await asMember.getByRole('button', { name: 'Add activity' }).click();
+			await asMember.locator('input[name="items[2].type"][value="walk"]').click({ force: true });
+			await asMember.locator('input[name="items[2].durationMinutes"]').fill('30');
+
+			// One target so the button runs on a single click.
+			const preselected = await asMember
+				.locator('input[name="companionIds"]:checked')
+				.evaluateAll((els) => els.map((el) => (el as HTMLInputElement).value));
+			for (const value of preselected) {
+				if (value === EIN) continue;
+				await asMember
+					.locator(`input[name="companionIds"][value="${value}"]`)
+					.click({ force: true });
+			}
+			await asMember.getByRole('button', { name: 'Save', exact: true }).click();
+			await expect(asMember.getByText('e2e Morning')).toBeVisible();
+
+			await asMember.goto(`/${EIN}`);
+			await waitForHydration(asMember);
+			await asMember.getByRole('button', { name: /e2e Morning/ }).click();
+			const toast = asMember.locator('[data-toast-id]').filter({ hasText: 'e2e Morning logged' });
+			await expect(toast).toContainText(`Meal`);
+			await expect(toast).toContainText('30 min');
+			await expect(toast).toContainText(`${medName} given`);
+			expect(doseCount()).toBe(1);
+
+			await toast.getByRole('button', { name: 'Undo' }).click();
+			await expect(asMember.getByText('Undone', { exact: true })).toBeVisible();
+			await expect.poll(doseCount).toBe(0);
+		} finally {
+			const conn = db();
+			try {
+				conn.pragma('foreign_keys = ON');
+				conn.prepare('DELETE FROM quick_logs WHERE name = ?').run('e2e Morning');
+				conn.prepare('DELETE FROM medications WHERE id = ?').run(medId);
+			} finally {
+				conn.close();
+			}
+		}
 	});
 });

@@ -177,7 +177,12 @@ describe('given action', () => {
 				}
 			])
 			.returning({ id: schema.medicationDoses.id });
-		expect((await undo(comp, own[0].id)).status).toBe(403);
+		const offShift = (await undo(comp, own[0].id)) as {
+			status?: number;
+			data?: { error?: string };
+		};
+		expect(offShift.status).toBe(403);
+		expect(offShift.data?.error).toBe('You need to be on shift to undo this dose.');
 		await onShift();
 		expect(await undo(comp, own[1].id)).toEqual({ doseUndone: false });
 		expect(await undo(otherComp, own[0].id)).toMatchObject({ status: 404 });

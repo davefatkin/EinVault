@@ -31,9 +31,7 @@ import {
 type ActionUser = { id: string; role: UserRole };
 
 // Items arrive as indexed fields (`items[i].kind`, `.type`, `.subtypes`,
-// repeated, `.durationMinutes`, `.note`, `.medicationId`) in submit order. The
-// legacy single-activity encoding (top-level `type`, `subtypes`, ...) is still
-// accepted as one activity item.
+// repeated, `.durationMinutes`, `.note`, `.medicationId`) in submit order.
 function parseItems(
 	data: FormData,
 	locale: Locale
@@ -44,20 +42,6 @@ function parseItems(
 		if (m) indexes.add(Number(m[1]));
 	}
 	const items: QuickLogItemInput[] = [];
-	if (indexes.size === 0) {
-		const type = parseDailyEventType(String(data.get('type') ?? ''));
-		if (!type) return { error: fail(400, { quickLogError: t(locale, 'error.typeRequired') }) };
-		const note = parseItemNote(data.get('note'), locale);
-		if ('error' in note) return note;
-		items.push({
-			kind: 'activity',
-			type,
-			subtypes: data.getAll('subtypes').map(String),
-			durationMinutes: parseDurationMinutes(data.get('durationMinutes')),
-			note: note.value
-		});
-		return { items };
-	}
 	for (const i of [...indexes].sort((a, b) => a - b)) {
 		const field = (name: string) => data.get(`items[${i}].${name}`);
 		if (String(field('kind') ?? '') === 'dose') {

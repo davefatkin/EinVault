@@ -138,6 +138,9 @@ test.describe('medications (owner)', () => {
 			await asMember.goto(detailUrl);
 			await waitForHydration(asMember);
 			await asMember.getByRole('button', { name: 'Given' }).click();
+			// The toast offers Undo for the dose just written.
+			const givenToast = asMember.locator('[data-toast-id]').filter({ hasText: `${name} given` });
+			await expect(givenToast.getByRole('button', { name: 'Undo' })).toBeVisible();
 			const history = asMember.getByRole('region', { name: 'Dose history' });
 			await expect(history.getByText(SEED.member.displayName)).toBeVisible({ timeout: 8_000 });
 			const removeButtons = history.getByRole('button', { name: 'Remove this dose' });

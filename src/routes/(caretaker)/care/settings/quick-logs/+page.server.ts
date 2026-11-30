@@ -35,6 +35,8 @@ export const load: PageServerLoad = async ({ locals }) => {
 		quickLogCompanions: companions
 			.filter((c) => assignedIds.includes(c.id))
 			.map((c) => ({ ...c, species: toSpecies(c.species) })),
-		shareableUsers
+		shareableUsers,
+		// Caretakers can't give doses from a quick log.
+		quickLogMedications: []
 	};
 };

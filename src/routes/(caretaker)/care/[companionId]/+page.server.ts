@@ -215,7 +215,7 @@ export const actions: Actions = {
 			locals.user.id,
 			params.companionId,
 			locals.locale,
-			'error.mustBeOnShiftToLogDose'
+			'error.mustBeOnShiftToUndoDose'
 		);
 		if (guard) return guard;
 

@@ -13,6 +13,7 @@ import {
 	shareQuickLog,
 	listQuickLogs,
 	listQuickLogButtons,
+	listDoseMedicationOptions,
 	executeQuickLog
 } from './quick-logs';
 
@@ -710,6 +711,18 @@ describe('quick log items', () => {
 				[`walk:${dog}`, `walk:${cat}`, `litter:${cat}`].sort()
 			);
 			await deleteQuickLog(owner.id, id);
+		});
+
+		it('offers active medications to members and none to caretakers', async () => {
+			const options = await listDoseMedicationOptions(owner);
+			expect(options.map((m) => m.id)).toEqual(expect.arrayContaining([medActive, medOther]));
+			expect(options.map((m) => m.id)).not.toContain(medEnded);
+			expect(options.find((m) => m.id === medActive)).toEqual({
+				id: medActive,
+				name: 'Apoquel',
+				companionId: dog
+			});
+			expect(await listDoseMedicationOptions(ct)).toEqual([]);
 		});
 	});
 });

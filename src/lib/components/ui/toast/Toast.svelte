@@ -41,7 +41,7 @@
 		<div class="flex-1 min-w-0">
 			<p class="text-sm font-medium text-foreground truncate">{toast.title}</p>
 			{#if toast.description}
-				<p class="text-xs mt-0.5 text-muted-foreground">{toast.description}</p>
+				<p class="text-xs mt-0.5 text-muted-foreground whitespace-pre-line">{toast.description}</p>
 			{/if}
 		</div>
 		{#if !hasActions}

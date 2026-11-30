@@ -35,21 +35,18 @@ describe('quick log form parsing', () => {
 		} as typeof schema.medications.$inferInsert);
 	});
 
-	it('accepts the legacy single-type encoding as one activity item', async () => {
-		const res = await handleQuickLogCreate(
+	it('refuses the old single-type encoding', async () => {
+		const res = (await handleQuickLogCreate(
 			USER,
 			post([
 				['name', 'Legacy'],
 				['companionIds', 'qa-dog'],
-				['type', 'walk'],
-				['durationMinutes', '20']
+				['type', 'walk']
 			]),
 			'en'
-		);
-		expect(res).toEqual({ quickLogSaved: true });
-		const q = (await listQuickLogs(USER.id)).find((x) => x.name === 'Legacy')!;
-		expect(q.items).toHaveLength(1);
-		expect(q.items[0]).toMatchObject({ kind: 'activity', type: 'walk', durationMinutes: 20 });
+		)) as { status: number; data: { quickLogError: string } };
+		expect(res.status).toBe(400);
+		expect(res.data.quickLogError).toBe('Add at least one activity.');
 	});
 
 	it('parses indexed items in submit order', async () => {
