@@ -16,6 +16,7 @@ import {
 	deleteDose,
 	sweepEndedMedicationReminders,
 	logDose,
+	isDoseCovered,
 	formatMedicationScheduleLine,
 	medicationScheduleMarkdown,
 	startMedicationSweep,
@@ -795,5 +796,29 @@ describe('supply stock', () => {
 		expect(await deleteDose(C2, id, res.doseId)).toBe(false);
 		expect(await stock(s)).toBe(2);
 		expect(await usesOf(s)).toHaveLength(1);
+	});
+});
+
+describe('isDoseCovered', () => {
+	const now = new Date(2026, 10, 9, 8, 5, 0);
+	const at = (h: number, day = 9) => new Date(2026, 10, day, h, 0, 0);
+
+	it('is false with no dose', async () => {
+		const id = await createMedication(C1, input(), U1);
+		expect(await isDoseCovered(id, now)).toBe(false);
+	});
+
+	it('is true after a dose when the next reminder is more than 3h away', async () => {
+		const id = await createMedication(C1, input(), U1);
+		await addDose(id, now.getTime());
+		await addReminder(id, false, at(20));
+		expect(await isDoseCovered(id, now)).toBe(true);
+	});
+
+	it('is false when the next linked reminder is due within the window', async () => {
+		const id = await createMedication(C1, input(), U1);
+		await addDose(id, now.getTime());
+		await addReminder(id, false, at(9));
+		expect(await isDoseCovered(id, now)).toBe(false);
 	});
 });

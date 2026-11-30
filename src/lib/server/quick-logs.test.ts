@@ -555,4 +555,110 @@ describe('quick log items', () => {
 		expect(mCopy.items[1].id).not.toBe((await itemsOf(owner.id, id))[1].id);
 		await deleteQuickLog(owner.id, id);
 	});
+
+	describe('running items', () => {
+		const runDoses = async (userId: string, id: string, extra = {}) => {
+			const res = await executeQuickLog({
+				user: userId === ct.id ? ct : owner,
+				quickLogId: id,
+				...extra
+			});
+			if (!res.ok) throw new Error(res.code);
+			return res.run;
+		};
+		const medRun = 'qi-med-run';
+		const dueId = 'qi-due-reminder';
+
+		beforeAll(async () => {
+			await db.insert(schema.medications).values({
+				id: medRun,
+				companionId: dog,
+				name: 'Runner',
+				startedOn: '2020-01-01'
+			} as typeof schema.medications.$inferInsert);
+			await db.insert(schema.reminders).values({
+				id: dueId,
+				companionId: dog,
+				title: 'Pill',
+				type: 'medication',
+				dueAt: new Date(Date.now() - 60_000),
+				medicationId: medRun,
+				isRecurring: true,
+				recurrenceUnit: 'day',
+				recurrenceInterval: 1,
+				recurrenceAnchor: 'interval'
+			} as typeof schema.reminders.$inferInsert);
+		});
+
+		it('logs meal, walk and the due dose, then skips the dose when run again', async () => {
+			const id = await createQuickLog(owner, input([act('meal'), act('walk'), dose(medRun)]));
+			const first = await runDoses(owner.id, id);
+			expect(first.eventIds).toHaveLength(2);
+			expect(first.doses).toHaveLength(1);
+			expect(first.doses[0]).toMatchObject({
+				medicationId: medRun,
+				companionId: dog,
+				completedReminderId: dueId
+			});
+			const again = await runDoses(owner.id, id);
+			expect(again.eventIds).toHaveLength(2);
+			expect(again.doses).toEqual([]);
+			const doseItem = (await itemsOf(owner.id, id))[2];
+			expect(again.skipped).toEqual([{ itemId: doseItem.id, reason: 'alreadyGiven' }]);
+			await deleteQuickLog(owner.id, id);
+		});
+
+		it('skips a dose whose medication ended after saving, still logging activities', async () => {
+			const id = await createQuickLog(owner, input([act('meal'), dose(medActive)]));
+			await db
+				.update(schema.medications)
+				.set({ endedOn: '2021-01-01' })
+				.where(eq(schema.medications.id, medActive));
+			const run = await runDoses(owner.id, id);
+			await db
+				.update(schema.medications)
+				.set({ endedOn: null })
+				.where(eq(schema.medications.id, medActive));
+			expect(run.eventIds).toHaveLength(1);
+			expect(run.skipped.map((s) => s.reason)).toEqual(['ended']);
+			await deleteQuickLog(owner.id, id);
+		});
+
+		it('skips doses for caretakers', async () => {
+			const id = await createQuickLog(ct, input([act('meal')]));
+			const [first] = await itemsOf(ct.id, id);
+			const itemId = 'qi-ct-dose';
+			await db.insert(schema.quickLogItems).values({
+				id: itemId,
+				quickLogId: id,
+				position: 1,
+				kind: 'dose',
+				medicationId: medActive
+			} as typeof schema.quickLogItems.$inferInsert);
+			expect(first.kind).toBe('activity');
+			const run = await runDoses(ct.id, id);
+			expect(run.doses).toEqual([]);
+			expect(run.skipped).toEqual([{ itemId, reason: 'caretaker' }]);
+			await deleteQuickLog(ct.id, id);
+		});
+
+		it('skips a dose for a companion that is not among the chosen targets', async () => {
+			const id = await createQuickLog(owner, input([act('meal'), dose(medOther)], [dog, dog2]));
+			const run = await runDoses(owner.id, id, { companionIds: [dog] });
+			expect(run.skipped.map((s) => s.reason)).toEqual(['notTargeted']);
+			await deleteQuickLog(owner.id, id);
+		});
+
+		it('runs each activity for the targets whose species allows it', async () => {
+			const id = await createQuickLog(owner, input([act('walk'), act('litter')], [dog, cat]));
+			const run = await runDoses(owner.id, id);
+			const rows = await db.query.dailyEvents.findMany({
+				where: inArray(schema.dailyEvents.id, run.eventIds)
+			});
+			expect(rows.map((r) => `${r.type}:${r.companionId}`).sort()).toEqual(
+				[`walk:${dog}`, `walk:${cat}`, `litter:${cat}`].sort()
+			);
+			await deleteQuickLog(owner.id, id);
+		});
+	});
 });

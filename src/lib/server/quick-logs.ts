@@ -1,4 +1,4 @@
-import { and, eq, inArray } from 'drizzle-orm';
+import { and, asc, eq, inArray } from 'drizzle-orm';
 import { db, schema } from '#lib/server/db/index.js';
 import { generateId } from '#lib/server/utils.js';
 import { logDailyEvent } from '#lib/server/daily-events.js';
@@ -9,7 +9,8 @@ import { parseSubtypes } from '#lib/activitySubtypes.js';
 import { isActivityAllowed, toSpecies } from '#lib/species.js';
 import { isMedicationActive } from '#lib/medications.js';
 import { localDateISO } from '#lib/date.js';
-import type { QuickLogItemInput, QuickLogItemView } from '#lib/quickLogItems.js';
+import { isDoseCovered, logDose } from '#lib/server/medications.js';
+import type { QuickLogItemInput, QuickLogItemView, QuickLogRun } from '#lib/quickLogItems.js';
 
 export interface QuickLogInput {
 	name: string;
@@ -457,38 +458,48 @@ export type ExecuteQuickLogError =
 	| 'typeNotAllowedForSpecies'
 	| 'invalidSubtype';
 
-// Run a quick log: resolve targets, delegate to logDailyEvent, then apply the
-// remember rule. companionIds omitted (API path) → the resolved prefill set.
-// rememberSelection omitted (API path) → the stored memory is never touched.
+// Run a quick log: resolve targets, run the activity items through
+// logDailyEvent, then the dose items through logDose (skipping doses already
+// covered), then apply the remember rule. companionIds omitted (API path) →
+// the resolved prefill set. rememberSelection omitted (API path) → the stored
+// memory is never touched.
 export async function executeQuickLog(opts: {
 	user: { id: string; role: UserRole };
 	quickLogId: string;
 	companionIds?: string[];
 	loggedAt?: Date;
 	rememberSelection?: boolean;
-}): Promise<{ ok: true; ids: string[] } | { ok: false; code: ExecuteQuickLogError }> {
+}): Promise<
+	{ ok: true; run: QuickLogRun; ids: string[] } | { ok: false; code: ExecuteQuickLogError }
+> {
 	const quickLog = await db.query.quickLogs.findFirst({
 		where: and(eq(schema.quickLogs.id, opts.quickLogId), eq(schema.quickLogs.userId, opts.user.id)),
-		with: { companions: { columns: { companionId: true } } }
+		with: {
+			companions: { columns: { companionId: true } },
+			items: { orderBy: asc(schema.quickLogItems.position) }
+		}
 	});
 	if (!quickLog) return { ok: false, code: 'notFound' };
 	if (!quickLog.isEnabled) return { ok: false, code: 'disabled' };
 
-	// Stored or submitted targets that can't have this activity (a companion's
+	const activities = quickLog.items.filter((i) => i.kind === 'activity' && i.type);
+	const allTypes = activityTypes(activities);
+
+	// Stored or submitted targets that no activity item allows (a companion's
 	// species changed after the quick log was set up) are skipped, like archived ones.
 	const assigned = new Set(quickLog.companions.map((c) => c.companionId));
 	let targets: string[];
 	if (opts.companionIds && opts.companionIds.length > 0) {
 		targets = opts.companionIds.filter((id) => assigned.has(id));
 		if (targets.length === 0) return { ok: false, code: 'noTargets' };
-		targets = await filterBySpecies(targets, [quickLog.type]);
+		targets = await filterBySpecies(targets, allTypes);
 	} else {
 		const allowed = new Set(await listAllowedCompanions(opts.user));
 		const assignedAllowed = [...assigned].filter((id) => allowed.has(id));
 		if (assignedAllowed.length === 0) return { ok: false, code: 'noTargets' };
 		// Species first, so a remembered target that changed species falls back
 		// to the assigned set the same way listQuickLogButtons' prefill does.
-		const eligible = await filterBySpecies(assignedAllowed, [quickLog.type]);
+		const eligible = await filterBySpecies(assignedAllowed, allTypes);
 		const remembered = parseLastCompanionIds(quickLog.lastCompanionIds).filter((id) =>
 			eligible.includes(id)
 		);
@@ -496,14 +507,69 @@ export async function executeQuickLog(opts: {
 	}
 	if (targets.length === 0) return { ok: false, code: 'typeNotAllowedForSpecies' };
 
-	const result = await logDailyEvent(opts.user, targets, {
-		type: quickLog.type,
-		notes: quickLog.note,
-		durationMinutes: quickLog.durationMinutes,
-		subtypes: quickLog.subtypes,
-		loggedAt: opts.loggedAt ?? new Date()
-	});
-	if (!result.ok) return result;
+	const loggedAt = opts.loggedAt ?? new Date();
+	const run: QuickLogRun = { eventIds: [], doses: [], skipped: [] };
+	let firstError: ExecuteQuickLogError | null = null;
+	for (const item of activities) {
+		const type = item.type!;
+		const itemTargets = await filterBySpecies(targets, [type]);
+		if (itemTargets.length === 0) {
+			run.skipped.push({ itemId: item.id, reason: 'speciesNotAllowed' });
+			continue;
+		}
+		const result = await logDailyEvent(opts.user, itemTargets, {
+			type,
+			notes: item.note,
+			durationMinutes: item.durationMinutes,
+			subtypes: item.subtypes,
+			loggedAt
+		});
+		if (result.ok) run.eventIds.push(...result.ids);
+		else firstError ??= result.code;
+	}
+	if (run.eventIds.length === 0) {
+		return { ok: false, code: firstError ?? 'typeNotAllowedForSpecies' };
+	}
+
+	const doseItems = quickLog.items.filter((i) => i.kind === 'dose');
+	const meds = doseItems.length
+		? await db.query.medications.findMany({
+				where: inArray(
+					schema.medications.id,
+					doseItems.map((i) => i.medicationId!)
+				),
+				columns: { id: true, companionId: true }
+			})
+		: [];
+	const medCompanion = new Map(meds.map((m) => [m.id, m.companionId]));
+	for (const item of doseItems) {
+		const medicationId = item.medicationId;
+		const companionId = medicationId ? medCompanion.get(medicationId) : undefined;
+		if (opts.user.role === 'caretaker') {
+			run.skipped.push({ itemId: item.id, reason: 'caretaker' });
+		} else if (!medicationId || !companionId) {
+			run.skipped.push({ itemId: item.id, reason: 'notFound' });
+		} else if (!targets.includes(companionId)) {
+			run.skipped.push({ itemId: item.id, reason: 'notTargeted' });
+		} else if (await isDoseCovered(medicationId)) {
+			run.skipped.push({ itemId: item.id, reason: 'alreadyGiven' });
+		} else {
+			const res = await logDose(medicationId, opts.user);
+			if (typeof res === 'string') {
+				run.skipped.push({
+					itemId: item.id,
+					reason: res === 'future' ? 'notFound' : res
+				});
+			} else {
+				run.doses.push({
+					doseId: res.doseId,
+					medicationId,
+					companionId,
+					completedReminderId: res.completedReminderId
+				});
+			}
+		}
+	}
 
 	if (opts.rememberSelection !== undefined) {
 		await db
@@ -516,5 +582,5 @@ export async function executeQuickLog(opts: {
 			.where(eq(schema.quickLogs.id, quickLog.id));
 	}
 
-	return { ok: true, ids: result.ids };
+	return { ok: true, run, ids: run.eventIds };
 }

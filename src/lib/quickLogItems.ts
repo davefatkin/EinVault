@@ -23,3 +23,24 @@ export type QuickLogItemView = { id: string; position: number } & (
 	  }
 	| { kind: 'dose'; medicationId: string; medicationName: string; companionId: string }
 );
+
+export type QuickLogRun = {
+	eventIds: string[];
+	doses: {
+		doseId: string;
+		medicationId: string;
+		companionId: string;
+		completedReminderId: string | null;
+	}[];
+	skipped: {
+		itemId: string;
+		reason:
+			| 'alreadyGiven'
+			| 'ended'
+			| 'beforeStart'
+			| 'notFound'
+			| 'notTargeted'
+			| 'caretaker'
+			| 'speciesNotAllowed';
+	}[];
+};

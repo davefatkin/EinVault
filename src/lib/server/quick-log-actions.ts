@@ -198,7 +198,7 @@ export async function handleQuickLogExecute(user: ActionUser, request: Request, 
 		rememberSelection: data.get('remember') === 'on'
 	});
 	if (!result.ok) return failCareError(result.code, locale, 'quickLogError');
-	return { quickLogExecuted: id };
+	return { quickLogExecuted: id, quickLogRun: result.run };
 }
 
 // Shared quick-logs settings actions. The member (`/settings/quick-logs`) and
