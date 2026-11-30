@@ -488,14 +488,15 @@ export async function executeQuickLog(opts: {
 	// Stored or submitted targets that no activity item allows (a companion's
 	// species changed after the quick log was set up) are skipped, like archived ones.
 	const assigned = new Set(quickLog.companions.map((c) => c.companionId));
+	const allowed = new Set(await listAllowedCompanions(opts.user));
+	const assignedAllowed = [...assigned].filter((id) => allowed.has(id));
 	let targets: string[];
 	if (opts.companionIds && opts.companionIds.length > 0) {
-		targets = opts.companionIds.filter((id) => assigned.has(id));
+		// Narrowed once to active, permitted companions so doses obey the same set as activities.
+		targets = opts.companionIds.filter((id) => assignedAllowed.includes(id));
 		if (targets.length === 0) return { ok: false, code: 'noTargets' };
 		targets = await filterBySpecies(targets, allTypes);
 	} else {
-		const allowed = new Set(await listAllowedCompanions(opts.user));
-		const assignedAllowed = [...assigned].filter((id) => allowed.has(id));
 		if (assignedAllowed.length === 0) return { ok: false, code: 'noTargets' };
 		// Species first, so a remembered target that changed species falls back
 		// to the assigned set the same way listQuickLogButtons' prefill does.
@@ -525,7 +526,10 @@ export async function executeQuickLog(opts: {
 			loggedAt
 		});
 		if (result.ok) run.eventIds.push(...result.ids);
-		else firstError ??= result.code;
+		else {
+			firstError ??= result.code;
+			run.skipped.push({ itemId: item.id, reason: 'notAllowed' });
+		}
 	}
 	if (run.eventIds.length === 0) {
 		return { ok: false, code: firstError ?? 'typeNotAllowedForSpecies' };
@@ -536,35 +540,38 @@ export async function executeQuickLog(opts: {
 		? await db.query.medications.findMany({
 				where: inArray(
 					schema.medications.id,
-					doseItems.map((i) => i.medicationId!)
+					doseItems.flatMap((i) => (i.medicationId ? [i.medicationId] : []))
 				),
-				columns: { id: true, companionId: true }
+				columns: { id: true, companionId: true, startedOn: true, endedOn: true }
 			})
 		: [];
-	const medCompanion = new Map(meds.map((m) => [m.id, m.companionId]));
+	const medById = new Map(meds.map((m) => [m.id, m]));
+	const today = localDateISO();
 	for (const item of doseItems) {
 		const medicationId = item.medicationId;
-		const companionId = medicationId ? medCompanion.get(medicationId) : undefined;
+		const med = medicationId ? medById.get(medicationId) : undefined;
 		if (opts.user.role === 'caretaker') {
 			run.skipped.push({ itemId: item.id, reason: 'caretaker' });
-		} else if (!medicationId || !companionId) {
+		} else if (!medicationId || !med) {
 			run.skipped.push({ itemId: item.id, reason: 'notFound' });
-		} else if (!targets.includes(companionId)) {
+		} else if (!targets.includes(med.companionId)) {
 			run.skipped.push({ itemId: item.id, reason: 'notTargeted' });
+		} else if (!isMedicationActive(med.endedOn, today)) {
+			run.skipped.push({ itemId: item.id, reason: 'ended' });
+		} else if (localDateISO(loggedAt) < med.startedOn) {
+			run.skipped.push({ itemId: item.id, reason: 'beforeStart' });
 		} else if (await isDoseCovered(medicationId)) {
 			run.skipped.push({ itemId: item.id, reason: 'alreadyGiven' });
 		} else {
 			const res = await logDose(medicationId, opts.user);
 			if (typeof res === 'string') {
-				run.skipped.push({
-					itemId: item.id,
-					reason: res === 'future' ? 'notFound' : res
-				});
+				// 'future' needs a givenAt, which is never passed here.
+				run.skipped.push({ itemId: item.id, reason: res as Exclude<typeof res, 'future'> });
 			} else {
 				run.doses.push({
 					doseId: res.doseId,
 					medicationId,
-					companionId,
+					companionId: med.companionId,
 					completedReminderId: res.completedReminderId
 				});
 			}

@@ -95,6 +95,12 @@ describe('seedRows', () => {
 		);
 		const qls = await db.query.quickLogs.findMany();
 		expect(qls.some((q) => q.subtypes?.includes('pee'))).toBe(true);
+		const items = await db.query.quickLogItems.findMany();
+		for (const q of qls) {
+			const mine = items.filter((i) => i.quickLogId === q.id);
+			expect(mine).toHaveLength(1);
+			expect(mine[0]).toMatchObject({ kind: 'activity', position: 0, type: q.type });
+		}
 	});
 
 	it('photo storageKeys contain the date of their linked journal entry', async () => {

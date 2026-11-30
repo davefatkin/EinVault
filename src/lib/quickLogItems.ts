@@ -41,6 +41,7 @@ export type QuickLogRun = {
 			| 'notFound'
 			| 'notTargeted'
 			| 'caretaker'
-			| 'speciesNotAllowed';
+			| 'speciesNotAllowed'
+			| 'notAllowed';
 	}[];
 };

@@ -1,4 +1,5 @@
-import { describe, it, expect, beforeAll } from 'vitest';
+import { describe, it, expect, beforeAll, vi } from 'vitest';
+import * as dailyEvents from '#lib/server/daily-events.js';
 import { eq, inArray } from 'drizzle-orm';
 import type { DailyEventType } from '#lib/activityTypes.js';
 import type { QuickLogItemInput } from '#lib/quickLogItems.js';
@@ -14,6 +15,11 @@ import {
 	listQuickLogButtons,
 	executeQuickLog
 } from './quick-logs';
+
+vi.mock('#lib/server/daily-events.js', async (orig) => {
+	const real = await orig<typeof import('#lib/server/daily-events.js')>();
+	return { ...real, logDailyEvent: vi.fn(real.logDailyEvent) };
+});
 
 const HOUR = 60 * 60 * 1000;
 
@@ -557,7 +563,7 @@ describe('quick log items', () => {
 	});
 
 	describe('running items', () => {
-		const runDoses = async (userId: string, id: string, extra = {}) => {
+		const runQuickLog = async (userId: string, id: string, extra = {}) => {
 			const res = await executeQuickLog({
 				user: userId === ct.id ? ct : owner,
 				quickLogId: id,
@@ -581,7 +587,7 @@ describe('quick log items', () => {
 				companionId: dog,
 				title: 'Pill',
 				type: 'medication',
-				dueAt: new Date(Date.now() - 60_000),
+				dueAt: new Date(Date.now() + 60_000),
 				medicationId: medRun,
 				isRecurring: true,
 				recurrenceUnit: 'day',
@@ -592,7 +598,7 @@ describe('quick log items', () => {
 
 		it('logs meal, walk and the due dose, then skips the dose when run again', async () => {
 			const id = await createQuickLog(owner, input([act('meal'), act('walk'), dose(medRun)]));
-			const first = await runDoses(owner.id, id);
+			const first = await runQuickLog(owner.id, id);
 			expect(first.eventIds).toHaveLength(2);
 			expect(first.doses).toHaveLength(1);
 			expect(first.doses[0]).toMatchObject({
@@ -600,7 +606,7 @@ describe('quick log items', () => {
 				companionId: dog,
 				completedReminderId: dueId
 			});
-			const again = await runDoses(owner.id, id);
+			const again = await runQuickLog(owner.id, id);
 			expect(again.eventIds).toHaveLength(2);
 			expect(again.doses).toEqual([]);
 			const doseItem = (await itemsOf(owner.id, id))[2];
@@ -614,7 +620,7 @@ describe('quick log items', () => {
 				.update(schema.medications)
 				.set({ endedOn: '2021-01-01' })
 				.where(eq(schema.medications.id, medActive));
-			const run = await runDoses(owner.id, id);
+			const run = await runQuickLog(owner.id, id);
 			await db
 				.update(schema.medications)
 				.set({ endedOn: null })
@@ -636,7 +642,7 @@ describe('quick log items', () => {
 				medicationId: medActive
 			} as typeof schema.quickLogItems.$inferInsert);
 			expect(first.kind).toBe('activity');
-			const run = await runDoses(ct.id, id);
+			const run = await runQuickLog(ct.id, id);
 			expect(run.doses).toEqual([]);
 			expect(run.skipped).toEqual([{ itemId, reason: 'caretaker' }]);
 			await deleteQuickLog(ct.id, id);
@@ -644,14 +650,59 @@ describe('quick log items', () => {
 
 		it('skips a dose for a companion that is not among the chosen targets', async () => {
 			const id = await createQuickLog(owner, input([act('meal'), dose(medOther)], [dog, dog2]));
-			const run = await runDoses(owner.id, id, { companionIds: [dog] });
+			const run = await runQuickLog(owner.id, id, { companionIds: [dog] });
 			expect(run.skipped.map((s) => s.reason)).toEqual(['notTargeted']);
+			await deleteQuickLog(owner.id, id);
+		});
+
+		it('skips doses for an archived companion in the submitted ids', async () => {
+			const gone = 'qi-gone';
+			const goneMed = 'qi-gone-med';
+			await db.insert(schema.companions).values({
+				id: gone,
+				name: 'Gone',
+				species: 'dog',
+				isActive: false
+			} as typeof schema.companions.$inferInsert);
+			await db.insert(schema.medications).values({
+				id: goneMed,
+				companionId: gone,
+				name: 'Gone med',
+				startedOn: '2020-01-01'
+			} as typeof schema.medications.$inferInsert);
+			const id = await createQuickLog(owner, input([act('meal')]));
+			await db.insert(schema.quickLogCompanions).values({ quickLogId: id, companionId: gone });
+			await db.insert(schema.quickLogItems).values({
+				id: 'qi-gone-item',
+				quickLogId: id,
+				position: 1,
+				kind: 'dose',
+				medicationId: goneMed
+			} as typeof schema.quickLogItems.$inferInsert);
+			const run = await runQuickLog(owner.id, id, { companionIds: [dog, gone] });
+			expect(run.eventIds).toHaveLength(1);
+			expect(run.doses).toEqual([]);
+			expect(run.skipped.map((x) => x.reason)).toEqual(['notTargeted']);
+			await deleteQuickLog(owner.id, id);
+		});
+
+		it('reports an activity item that fails authorization as skipped', async () => {
+			const id = await createQuickLog(owner, input([act('meal'), act('walk')]));
+			const [, walk] = await itemsOf(owner.id, id);
+			const real = await vi.importActual<typeof dailyEvents>('#lib/server/daily-events.js');
+			// First item runs for real; the second is refused.
+			vi.mocked(dailyEvents.logDailyEvent)
+				.mockImplementationOnce(real.logDailyEvent)
+				.mockResolvedValueOnce({ ok: false, code: 'notAssigned' });
+			const run = await runQuickLog(owner.id, id);
+			expect(run.eventIds).toHaveLength(1);
+			expect(run.skipped).toEqual([{ itemId: walk.id, reason: 'notAllowed' }]);
 			await deleteQuickLog(owner.id, id);
 		});
 
 		it('runs each activity for the targets whose species allows it', async () => {
 			const id = await createQuickLog(owner, input([act('walk'), act('litter')], [dog, cat]));
-			const run = await runDoses(owner.id, id);
+			const run = await runQuickLog(owner.id, id);
 			const rows = await db.query.dailyEvents.findMany({
 				where: inArray(schema.dailyEvents.id, run.eventIds)
 			});
