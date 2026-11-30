@@ -2,6 +2,7 @@ import Database from 'better-sqlite3';
 import path from 'node:path';
 import { test, expect } from '../lib/fixtures';
 import { waitForHydration } from '../lib/hydration';
+import { insertDoseReminder, deleteReminders } from '../lib/medications';
 
 const EIN = 'seed-comp-ein';
 const EDWARD = 'seed-comp-edward';
@@ -209,7 +210,7 @@ test.describe('custom quick logs', () => {
 		).toBeVisible();
 		await expect(asMember.getByRole('button', { name: /e2e Potty break/ })).toHaveCount(0);
 	});
-	test('a quick log mixes activities and a dose, and Undo reverses the run', async ({
+	test('a morning quick log logs a meal, a walk and a dose, and undo reverts all three', async ({
 		asMember,
 		app
 	}) => {
@@ -224,6 +225,37 @@ test.describe('custom quick logs', () => {
 		} finally {
 			sqlite.close();
 		}
+		const reminderId = insertDoseReminder(app.dataDir, {
+			companionId: EIN,
+			medicationId: medId,
+			title: `${medName} dose`,
+			dueAt: new Date(Date.now() - 60_000)
+		});
+		const reminderOpen = () => {
+			const conn = db();
+			try {
+				const row = conn
+					.prepare('SELECT completed_at AS c FROM reminders WHERE id = ?')
+					.get(reminderId) as { c: number | null };
+				return row.c === null;
+			} finally {
+				conn.close();
+			}
+		};
+		const activityCount = () => {
+			const conn = db();
+			try {
+				return (
+					conn
+						.prepare(
+							"SELECT COUNT(*) AS n FROM daily_events WHERE companion_id = ? AND type IN ('meal','walk')"
+						)
+						.get(EIN) as { n: number }
+				).n;
+			} finally {
+				conn.close();
+			}
+		};
 		const doseCount = () => {
 			const conn = db();
 			try {
@@ -267,16 +299,22 @@ test.describe('custom quick logs', () => {
 
 			await asMember.goto(`/${EIN}`);
 			await waitForHydration(asMember);
+			const activitiesBefore = activityCount();
+			expect(reminderOpen()).toBe(true);
 			await asMember.getByRole('button', { name: /e2e Morning/ }).click();
 			const toast = asMember.locator('[data-toast-id]').filter({ hasText: 'e2e Morning logged' });
 			await expect(toast).toContainText(`Meal`);
 			await expect(toast).toContainText('30 min');
 			await expect(toast).toContainText(`${medName} given`);
 			expect(doseCount()).toBe(1);
+			expect(activityCount()).toBe(activitiesBefore + 2);
+			expect(reminderOpen()).toBe(false);
 
 			await toast.getByRole('button', { name: 'Undo' }).click();
 			await expect(asMember.getByText('Undone', { exact: true })).toBeVisible();
 			await expect.poll(doseCount).toBe(0);
+			expect(activityCount()).toBe(activitiesBefore);
+			expect(reminderOpen()).toBe(true);
 		} finally {
 			const conn = db();
 			try {
@@ -286,6 +324,7 @@ test.describe('custom quick logs', () => {
 			} finally {
 				conn.close();
 			}
+			deleteReminders(app.dataDir, [reminderId]);
 		}
 	});
 });

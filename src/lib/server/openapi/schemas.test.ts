@@ -21,6 +21,7 @@ import {
 	LoggedEvent,
 	JournalEntry,
 	QuickLog,
+	ExecuteResponse,
 	Companion,
 	Note,
 	HealthEvent,
@@ -89,6 +90,64 @@ describe('response schemas match their serializers', () => {
 		};
 		const result = toApiQuickLog(button);
 		expect(Object.keys(result).sort()).toEqual(Object.keys(QuickLog.shape).sort());
+	});
+
+	it('toApiQuickLog exposes every item and fills top-level fields from the first activity', () => {
+		const button = {
+			id: 'ql-2',
+			name: 'Morning',
+			type: 'meal' as const,
+			durationMinutes: null,
+			subtypes: ['kibble'],
+			items: [
+				{
+					id: 'i1',
+					position: 0,
+					kind: 'activity' as const,
+					type: 'meal' as const,
+					subtypes: ['kibble'],
+					durationMinutes: null,
+					note: 'breakfast'
+				},
+				{
+					id: 'i2',
+					position: 1,
+					kind: 'dose' as const,
+					medicationId: 'med-1',
+					medicationName: 'Apoquel',
+					companionId: 'comp-1'
+				},
+				{
+					id: 'i3',
+					position: 2,
+					kind: 'activity' as const,
+					type: 'walk' as const,
+					subtypes: [],
+					durationMinutes: 30,
+					note: null
+				}
+			],
+			note: 'breakfast',
+			rememberAlso: false,
+			companionIds: ['comp-1'],
+			prefillCompanionIds: ['comp-1']
+		};
+		const result = toApiQuickLog(button);
+		expect(QuickLog.parse(result)).toEqual(result);
+		expect(result.items).toEqual([
+			{
+				kind: 'activity',
+				type: 'meal',
+				subtypes: ['kibble'],
+				durationMinutes: null,
+				note: 'breakfast'
+			},
+			{ kind: 'dose', medicationId: 'med-1', medicationName: 'Apoquel', companionId: 'comp-1' },
+			{ kind: 'activity', type: 'walk', subtypes: [], durationMinutes: 30, note: null }
+		]);
+		expect(result.type).toBe('meal');
+		expect(result.subtypes).toEqual(['kibble']);
+		expect(Object.keys(ExecuteResponse.shape).sort()).toEqual(['doses', 'ids', 'skipped']);
 	});
 
 	it('toApiCompanion output keys match Companion.shape (full profile)', () => {
