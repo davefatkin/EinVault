@@ -300,15 +300,15 @@
 					</div>
 				{/if}
 				<div class="flex items-center gap-3">
-					<span class="w-20 shrink-0 text-xs font-medium text-muted-foreground"
-						>{t(locale, 'page.reminders.detailType')}</span
-					>
+					<span class="w-20 shrink-0 text-xs font-medium text-muted-foreground">
+						{t(locale, 'page.reminders.detailType')}
+					</span>
 					<Badge variant="secondary" class="capitalize">{reminderTypeLabel(locale, r.type)}</Badge>
 				</div>
 				<div class="flex items-center gap-3">
-					<span class="w-20 shrink-0 text-xs font-medium text-muted-foreground"
-						>{t(locale, 'page.reminders.detailDue')}</span
-					>
+					<span class="w-20 shrink-0 text-xs font-medium text-muted-foreground">
+						{t(locale, 'page.reminders.detailDue')}
+					</span>
 					<span class={overdue ? 'text-coral' : 'text-foreground'}>
 						<LocalTime date={r.dueAt} format="datetime" />
 					</span>
@@ -318,9 +318,9 @@
 				</div>
 				{#if r.isRecurring}
 					<div class="flex items-center gap-3">
-						<span class="w-20 shrink-0 text-xs font-medium text-muted-foreground"
-							>{t(locale, 'page.reminders.detailRepeats')}</span
-						>
+						<span class="w-20 shrink-0 text-xs font-medium text-muted-foreground">
+							{t(locale, 'page.reminders.detailRepeats')}
+						</span>
 						<span class="text-foreground">{formatRecurrence(r, locale, 'full')}</span>
 					</div>
 				{/if}
@@ -449,9 +449,9 @@
 								class="flex items-center gap-2 min-w-0 flex-1 text-left hover:opacity-80 transition-opacity focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring rounded"
 							>
 								{#if companion}
-									<span class="text-sm font-semibold text-foreground shrink-0"
-										>{companion.name}</span
-									>
+									<span class="text-sm font-semibold text-foreground shrink-0">
+										{companion.name}
+									</span>
 								{/if}
 								<span class="text-sm text-muted-foreground truncate">{r.title}</span>
 								<Badge
@@ -579,9 +579,10 @@
 									<!-- Only the breed truncates; the short age always fits (#401). -->
 									<p class="flex gap-1 text-xs text-muted-foreground">
 										{#if companion.breed}
-											<span class="min-w-0 truncate"
-												>{SPECIES_ICON[toSpecies(companion.species)]} {companion.breed}</span
-											>
+											<span class="min-w-0 truncate">
+												{SPECIES_ICON[toSpecies(companion.species)]}
+												{companion.breed}
+											</span>
 										{/if}
 										{#if hasAge}
 											{#if companion.breed}<span class="shrink-0">·</span>{/if}
@@ -633,9 +634,9 @@
 										: ''}
 								</span>
 							{:else}
-								<span class="text-muted-foreground flex-1"
-									>{t(locale, 'overview.journal.noEntryYet')}</span
-								>
+								<span class="text-muted-foreground flex-1">
+									{t(locale, 'overview.journal.noEntryYet')}
+								</span>
 								<a
 									href="/{companion.id}/journal/{today}"
 									onclick={(e) => e.stopPropagation()}
@@ -820,9 +821,9 @@
 									&middot; <span class="font-semibold text-foreground">{companion.name}</span>
 								{/if}
 							{:else}
-								<span class="font-semibold text-foreground"
-									>{healthTypeLabel(locale, entry.item.type)}</span
-								>
+								<span class="font-semibold text-foreground">
+									{healthTypeLabel(locale, entry.item.type)}
+								</span>
 								{#if entry.item.title}
 									&middot; {entry.item.title}
 								{/if}

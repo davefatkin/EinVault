@@ -399,9 +399,9 @@
 				<p class="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm">
 					<span class="text-muted-foreground">{t(locale, 'page.incident.journal')}:</span>
 					{#each data.journalDates as date (date)}
-						<a href="/{companionId}/journal/{date}" class="text-primary-link hover:underline"
-							><LocalTime {date} /></a
-						>
+						<a href="/{companionId}/journal/{date}" class="text-primary-link hover:underline">
+							<LocalTime {date} />
+						</a>
 					{/each}
 				</p>
 			{/if}
@@ -439,9 +439,9 @@
 						</li>
 					{/each}
 				</ul>
-				<Button variant="outline" onclick={() => (addOpen = false)}
-					>{t(locale, 'common.close')}</Button
-				>
+				<Button variant="outline" onclick={() => (addOpen = false)}>
+					{t(locale, 'common.close')}
+				</Button>
 			</div>
 		{:else}
 			{#if addError}<p role="alert" class="mb-3 text-sm text-destructive">{addError}</p>{/if}

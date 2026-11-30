@@ -248,8 +248,9 @@
 								</div>
 								<div class="flex gap-2">
 									<div>
-										<Label for="doc-cat-{doc.id}">{t(locale, 'page.documents.labelCategory')}</Label
-										>
+										<Label for="doc-cat-{doc.id}">
+											{t(locale, 'page.documents.labelCategory')}
+										</Label>
 										<Select id="doc-cat-{doc.id}" bind:value={editCategory}>
 											{#each DOCUMENT_CATEGORIES as c (c)}
 												<option value={c}>{documentCategoryLabel(locale, c)}</option>
@@ -299,9 +300,9 @@
 										<p
 											class="text-xs text-muted-foreground flex items-center gap-1.5 flex-wrap mt-0.5"
 										>
-											<Badge variant="secondary"
-												>{documentCategoryLabel(locale, doc.category)}</Badge
-											>
+											<Badge variant="secondary">
+												{documentCategoryLabel(locale, doc.category)}
+											</Badge>
 											{#if doc.provider === 'paperless'}
 												<Badge variant="outline">{t(locale, 'page.documents.fromPaperless')}</Badge>
 											{/if}

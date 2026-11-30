@@ -127,9 +127,9 @@
 	<div class="space-y-3 animate-slide-up">
 		<div class="flex flex-wrap items-end gap-3">
 			<div class="space-y-1.5">
-				<Label for="{idPrefix}-recurrenceInterval"
-					>{t(locale, 'page.reminders.labelRepeatEvery')}</Label
-				>
+				<Label for="{idPrefix}-recurrenceInterval">
+					{t(locale, 'page.reminders.labelRepeatEvery')}
+				</Label>
 				<Input
 					id="{idPrefix}-recurrenceInterval"
 					name="recurrenceInterval"
@@ -146,9 +146,9 @@
 				/>
 			</div>
 			<div class="space-y-1.5">
-				<Label for="{idPrefix}-recurrenceUnit" class="sr-only"
-					>{t(locale, 'page.reminders.labelRecurrenceUnit')}</Label
-				>
+				<Label for="{idPrefix}-recurrenceUnit" class="sr-only">
+					{t(locale, 'page.reminders.labelRecurrenceUnit')}
+				</Label>
 				<Select
 					id="{idPrefix}-recurrenceUnit"
 					name="recurrenceUnit"
@@ -158,18 +158,18 @@
 					}}
 					class="max-w-[140px]"
 				>
-					<option value="day" selected={unit === 'day'}
-						>{t(locale, 'page.reminders.unitDay')}</option
-					>
-					<option value="week" selected={unit === 'week'}
-						>{t(locale, 'page.reminders.unitWeek')}</option
-					>
-					<option value="month" selected={unit === 'month'}
-						>{t(locale, 'page.reminders.unitMonth')}</option
-					>
-					<option value="year" selected={unit === 'year'}
-						>{t(locale, 'page.reminders.unitYear')}</option
-					>
+					<option value="day" selected={unit === 'day'}>
+						{t(locale, 'page.reminders.unitDay')}
+					</option>
+					<option value="week" selected={unit === 'week'}>
+						{t(locale, 'page.reminders.unitWeek')}
+					</option>
+					<option value="month" selected={unit === 'month'}>
+						{t(locale, 'page.reminders.unitMonth')}
+					</option>
+					<option value="year" selected={unit === 'year'}>
+						{t(locale, 'page.reminders.unitYear')}
+					</option>
 				</Select>
 			</div>
 		</div>
@@ -225,8 +225,9 @@
 				</label>
 				{#if anchor === 'day_of_month'}
 					<div class="ml-6 space-y-1.5">
-						<Label for="{idPrefix}-dayOfMonth">{t(locale, 'page.reminders.anchorMonthLabel')}</Label
-						>
+						<Label for="{idPrefix}-dayOfMonth">
+							{t(locale, 'page.reminders.anchorMonthLabel')}
+						</Label>
 						<Input
 							id="{idPrefix}-dayOfMonth"
 							name="recurrenceAnchorValue"
@@ -270,8 +271,9 @@
 				{#if anchor === 'day_of_year'}
 					<div class="ml-6 flex flex-wrap gap-3 items-end">
 						<div class="space-y-1.5">
-							<Label for="{idPrefix}-yearMonth">{t(locale, 'page.reminders.anchorYearMonth')}</Label
-							>
+							<Label for="{idPrefix}-yearMonth">
+								{t(locale, 'page.reminders.anchorYearMonth')}
+							</Label>
 							<Input
 								id="{idPrefix}-yearMonth"
 								name="recurrenceAnchorMonth"

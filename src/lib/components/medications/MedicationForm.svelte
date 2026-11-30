@@ -120,17 +120,17 @@
 			<Select id="med-supplyId" name="supplyId" bind:value={supplyId}>
 				<option value="">{t(locale, 'page.medications.supplyNone')}</option>
 				{#each supplies as supply (supply.id)}
-					<option value={supply.id}
-						>{supply.unlinked
+					<option value={supply.id}>
+						{supply.unlinked
 							? t(locale, 'page.medications.supplyUnlinked', { name: supply.name })
-							: supply.name}</option
-					>
+							: supply.name}
+					</option>
 				{/each}
 			</Select>
 			<p class="text-xs text-muted-foreground">
-				<a href="/{companionId}/supplies/new" class="text-primary hover:underline"
-					>{t(locale, 'page.medications.newSupply')}</a
-				>
+				<a href="/{companionId}/supplies/new" class="text-primary hover:underline">
+					{t(locale, 'page.medications.newSupply')}
+				</a>
 			</p>
 		</div>
 		{#if supplyId}
@@ -159,9 +159,9 @@
 		{#if cancelHref}
 			<Button variant="outline" href={cancelHref}>{t(locale, 'common.cancel')}</Button>
 		{:else if oncancel}
-			<Button type="button" variant="outline" onclick={oncancel}
-				>{t(locale, 'common.cancel')}</Button
-			>
+			<Button type="button" variant="outline" onclick={oncancel}>
+				{t(locale, 'common.cancel')}
+			</Button>
 		{/if}
 	</div>
 </form>

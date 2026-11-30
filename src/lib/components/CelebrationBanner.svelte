@@ -58,8 +58,9 @@
 								<a
 									href="/{e.companionId}"
 									class="hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring rounded"
-									>{part.text}</a
 								>
+									{part.text}
+								</a>
 							{:else}
 								{part.text}
 							{/if}

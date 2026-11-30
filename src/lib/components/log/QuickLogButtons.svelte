@@ -132,9 +132,9 @@
 					<input type="hidden" name="quickLogId" value={button.id} />
 
 					<fieldset class="space-y-1.5">
-						<legend class="text-xs font-medium text-muted-foreground"
-							>{t(locale, 'quickLog.execute.targets')}</legend
-						>
+						<legend class="text-xs font-medium text-muted-foreground">
+							{t(locale, 'quickLog.execute.targets')}
+						</legend>
 						<div class="flex flex-wrap gap-2">
 							{#each button.companionIds as cid (cid)}
 								{@const checked = selectedIds.includes(cid)}
@@ -217,7 +217,8 @@
 		{hintParts[0]}<a
 			href="/settings/quick-logs"
 			class="font-medium text-primary-link underline-offset-2 hover:underline"
-			>{t(locale, 'gettingStarted.quickLogSettings')}</a
-		>{hintParts[1]}
+		>
+			{t(locale, 'gettingStarted.quickLogSettings')}
+		</a>{hintParts[1]}
 	</p>
 {/if}

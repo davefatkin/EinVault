@@ -43,9 +43,9 @@
 		{/if}
 		<form method="POST" action="?/defaultRecurrence" bind:this={formEl} use:enhance>
 			<div class="max-w-[260px]">
-				<Label for="defaultRecurrenceUnit" class="sr-only"
-					>{t(locale, 'page.settings.defaultRecurrenceLabel')}</Label
-				>
+				<Label for="defaultRecurrenceUnit" class="sr-only">
+					{t(locale, 'page.settings.defaultRecurrenceLabel')}
+				</Label>
 				<Select
 					name="defaultRecurrenceUnit"
 					id="defaultRecurrenceUnit"

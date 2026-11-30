@@ -543,9 +543,9 @@
 								<input type="hidden" name="id" value={entry.id} />
 								<div class="grid grid-cols-3 gap-4">
 									<div class="space-y-1.5 col-span-2">
-										<Label for="edit-weight-{entry.id}"
-											>{t(locale, 'page.health.labelWeight')}</Label
-										>
+										<Label for="edit-weight-{entry.id}">
+											{t(locale, 'page.health.labelWeight')}
+										</Label>
 										<Input
 											id="edit-weight-{entry.id}"
 											name="weight"
@@ -567,9 +567,9 @@
 									</div>
 								</div>
 								<div class="space-y-1.5">
-									<Label for="edit-recordedAt-{entry.id}"
-										>{t(locale, 'page.health.labelRecordedAt')}</Label
-									>
+									<Label for="edit-recordedAt-{entry.id}">
+										{t(locale, 'page.health.labelRecordedAt')}
+									</Label>
 									<Input
 										id="edit-recordedAt-{entry.id}"
 										name="recordedAt"
@@ -579,9 +579,9 @@
 									/>
 								</div>
 								<div class="space-y-1.5">
-									<Label for="edit-weightNotes-{entry.id}"
-										>{t(locale, 'page.health.labelNotes')}</Label
-									>
+									<Label for="edit-weightNotes-{entry.id}">
+										{t(locale, 'page.health.labelNotes')}
+									</Label>
 									<MarkdownTextarea
 										id="edit-weightNotes-{entry.id}"
 										name="notes"
@@ -596,8 +596,10 @@
 										type="button"
 										variant="outline"
 										size="sm"
-										onclick={() => (editingWeightId = null)}>{t(locale, 'common.cancel')}</Button
+										onclick={() => (editingWeightId = null)}
 									>
+										{t(locale, 'common.cancel')}
+									</Button>
 								</div>
 							</form>
 						</div>
@@ -610,15 +612,17 @@
 								onclick={() => openDetail({ kind: 'weight', item: entry })}
 								class="flex flex-1 items-center gap-4 text-sm text-left rounded-md min-w-0"
 							>
-								<span class="w-24 shrink-0 text-xs whitespace-nowrap text-muted-foreground"
-									><LocalTime date={entry.recordedAt} /></span
-								>
-								<span class="w-20 shrink-0 font-semibold text-foreground"
-									>{entry.weight} {entry.unit}</span
-								>
+								<span class="w-24 shrink-0 text-xs whitespace-nowrap text-muted-foreground">
+									<LocalTime date={entry.recordedAt} />
+								</span>
+								<span class="w-20 shrink-0 font-semibold text-foreground">
+									{entry.weight}
+									{entry.unit}
+								</span>
 								<div class="flex-1 min-w-0 text-xs text-muted-foreground">
-									<span class="truncate block">{entry.notes ? stripMarkdown(entry.notes) : ''}</span
-									>
+									<span class="truncate block">
+										{entry.notes ? stripMarkdown(entry.notes) : ''}
+									</span>
 									<ByLine user={entry.logger} />
 								</div>
 							</button>
@@ -699,15 +703,15 @@
 							>
 								{#snippet eventSummary()}
 									<div class="shrink-0 text-right w-20">
-										<span class="text-xs text-muted-foreground"
-											><LocalTime date={event.occurredAt} /></span
-										>
+										<span class="text-xs text-muted-foreground">
+											<LocalTime date={event.occurredAt} />
+										</span>
 									</div>
 									<div class="flex-1 min-w-0">
 										<div class="flex items-center gap-2">
-											<Badge variant="teal" class="capitalize"
-												>{healthTypeLabel(locale, event.type)}</Badge
-											>
+											<Badge variant="teal" class="capitalize">
+												{healthTypeLabel(locale, event.type)}
+											</Badge>
 											<span class="font-medium text-sm text-foreground">{event.title}</span>
 										</div>
 										{#if event.vetName || event.vetClinic}

@@ -112,8 +112,10 @@
 				font-size="36"
 				font-weight="700"
 				fill="#7348f4"
-				font-family="ui-sans-serif, system-ui, sans-serif">?</text
+				font-family="ui-sans-serif, system-ui, sans-serif"
 			>
+				?
+			</text>
 		{/if}
 	</svg>
 </div>

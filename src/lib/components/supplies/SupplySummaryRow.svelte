@@ -46,8 +46,10 @@
 		<div class="flex flex-wrap items-center gap-2">
 			<a
 				href="/{companionId}/supplies/{supply.id}"
-				class="font-medium text-foreground break-words hover:underline">{supply.name}</a
+				class="font-medium text-foreground break-words hover:underline"
 			>
+				{supply.name}
+			</a>
 			<SupplyBadges {supply} />
 		</div>
 		<p class="text-sm text-foreground">{stockLine}</p>

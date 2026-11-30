@@ -163,16 +163,16 @@
 			animate-slide-in-right"
 	>
 		<div class="flex items-center gap-2 border-b border-border px-5 py-4">
-			<Badge variant={roleBadge[user.role]}
-				>{t(
+			<Badge variant={roleBadge[user.role]}>
+				{t(
 					locale,
 					user.role === 'admin'
 						? 'enum.role.admin'
 						: user.role === 'caretaker'
 							? 'enum.role.caretaker'
 							: 'enum.role.member'
-				)}</Badge
-			>
+				)}
+			</Badge>
 			<span class="font-semibold text-foreground truncate">{user.displayName}</span>
 			<button
 				onclick={onclose}
@@ -212,9 +212,9 @@
 					<input type="hidden" name="userId" value={user.id} />
 					<div class="grid grid-cols-2 gap-3">
 						<div class="space-y-1.5">
-							<Label for="d-name-{user.id}" class="text-xs"
-								>{t(locale, 'page.admin.labelDisplayName')}</Label
-							>
+							<Label for="d-name-{user.id}" class="text-xs">
+								{t(locale, 'page.admin.labelDisplayName')}
+							</Label>
 							<Input
 								id="d-name-{user.id}"
 								name="displayName"
@@ -225,9 +225,9 @@
 							/>
 						</div>
 						<div class="space-y-1.5">
-							<Label for="d-username-{user.id}" class="text-xs"
-								>{t(locale, 'page.admin.labelUsername')}</Label
-							>
+							<Label for="d-username-{user.id}" class="text-xs">
+								{t(locale, 'page.admin.labelUsername')}
+							</Label>
 							<Input
 								id="d-username-{user.id}"
 								name="username"
@@ -240,12 +240,12 @@
 					</div>
 					<div class="grid grid-cols-2 gap-3">
 						<div class="space-y-1.5">
-							<Label for="d-email-{user.id}" class="text-xs"
-								>{t(locale, 'page.admin.labelEmail')}
-								<span class="font-normal text-muted-foreground"
-									>{t(locale, 'page.admin.labelOptional')}</span
-								></Label
-							>
+							<Label for="d-email-{user.id}" class="text-xs">
+								{t(locale, 'page.admin.labelEmail')}
+								<span class="font-normal text-muted-foreground">
+									{t(locale, 'page.admin.labelOptional')}
+								</span>
+							</Label>
 							<Input
 								id="d-email-{user.id}"
 								name="email"
@@ -257,12 +257,12 @@
 							/>
 						</div>
 						<div class="space-y-1.5">
-							<Label for="d-phone-{user.id}" class="text-xs"
-								>{t(locale, 'page.admin.labelPhone')}
-								<span class="font-normal text-muted-foreground"
-									>{t(locale, 'page.admin.labelOptional')}</span
-								></Label
-							>
+							<Label for="d-phone-{user.id}" class="text-xs">
+								{t(locale, 'page.admin.labelPhone')}
+								<span class="font-normal text-muted-foreground">
+									{t(locale, 'page.admin.labelOptional')}
+								</span>
+							</Label>
 							<Input
 								id="d-phone-{user.id}"
 								name="phone"
@@ -275,18 +275,19 @@
 						</div>
 					</div>
 					<div class="space-y-1.5">
-						<Label for="d-role-{user.id}" class="text-xs">{t(locale, 'page.admin.labelRole')}</Label
-						>
+						<Label for="d-role-{user.id}" class="text-xs">
+							{t(locale, 'page.admin.labelRole')}
+						</Label>
 						<Select id="d-role-{user.id}" name="role" class="h-8">
-							<option value="member" selected={user.role === 'member'}
-								>{t(locale, 'enum.role.member')}</option
-							>
-							<option value="admin" selected={user.role === 'admin'}
-								>{t(locale, 'enum.role.admin')}</option
-							>
-							<option value="caretaker" selected={user.role === 'caretaker'}
-								>{t(locale, 'enum.role.caretaker')}</option
-							>
+							<option value="member" selected={user.role === 'member'}>
+								{t(locale, 'enum.role.member')}
+							</option>
+							<option value="admin" selected={user.role === 'admin'}>
+								{t(locale, 'enum.role.admin')}
+							</option>
+							<option value="caretaker" selected={user.role === 'caretaker'}>
+								{t(locale, 'enum.role.caretaker')}
+							</option>
 						</Select>
 					</div>
 					<Button type="submit" size="sm">{t(locale, 'page.admin.saveProfile')}</Button>
@@ -329,9 +330,10 @@
 											class="rounded border-border"
 										/>
 										<span class="text-sm text-foreground">{companion.name}</span>
-										{#if companion.breed}<span class="text-xs text-muted-foreground"
-												>{SPECIES_ICON[toSpecies(companion.species)]} {companion.breed}</span
-											>{/if}
+										{#if companion.breed}<span class="text-xs text-muted-foreground">
+												{SPECIES_ICON[toSpecies(companion.species)]}
+												{companion.breed}
+											</span>{/if}
 									</label>
 								{/each}
 							</div>
@@ -370,9 +372,9 @@
 										<input type="hidden" name="shiftId" value={shift.id} />
 										<div class="space-y-3">
 											<div class="space-y-1">
-												<Label for="es-start-{shift.id}" class="text-xs"
-													>{t(locale, 'page.admin.shiftLabelStart')}</Label
-												>
+												<Label for="es-start-{shift.id}" class="text-xs">
+													{t(locale, 'page.admin.shiftLabelStart')}
+												</Label>
 												<Input
 													id="es-start-{shift.id}"
 													name="startAt"
@@ -384,9 +386,9 @@
 												/>
 											</div>
 											<div class="space-y-1">
-												<Label for="es-end-{shift.id}" class="text-xs"
-													>{t(locale, 'page.admin.shiftLabelEnd')}</Label
-												>
+												<Label for="es-end-{shift.id}" class="text-xs">
+													{t(locale, 'page.admin.shiftLabelEnd')}
+												</Label>
 												<Input
 													id="es-end-{shift.id}"
 													name="endAt"
@@ -399,12 +401,12 @@
 											</div>
 										</div>
 										<div class="space-y-1">
-											<Label for="es-notes-{shift.id}" class="text-xs"
-												>{t(locale, 'page.admin.shiftLabelLabel')}
-												<span class="font-normal text-muted-foreground"
-													>{t(locale, 'page.admin.labelOptional')}</span
-												></Label
-											>
+											<Label for="es-notes-{shift.id}" class="text-xs">
+												{t(locale, 'page.admin.shiftLabelLabel')}
+												<span class="font-normal text-muted-foreground">
+													{t(locale, 'page.admin.labelOptional')}
+												</span>
+											</Label>
 											<Input
 												id="es-notes-{shift.id}"
 												name="notes"
@@ -421,8 +423,10 @@
 												type="button"
 												variant="secondary"
 												size="sm"
-												onclick={() => (editingShiftId = null)}>{t(locale, 'common.cancel')}</Button
+												onclick={() => (editingShiftId = null)}
 											>
+												{t(locale, 'common.cancel')}
+											</Button>
 										</div>
 									</form>
 								{:else}
@@ -448,8 +452,9 @@
 												size="sm"
 												class="h-7 text-xs"
 												onclick={() => (editingShiftId = shift.id)}
-												>{t(locale, 'common.edit')}</Button
 											>
+												{t(locale, 'common.edit')}
+											</Button>
 											<Button
 												type="button"
 												variant="softDestructive"
@@ -461,9 +466,9 @@
 													confirmOpen = true;
 												}}
 											>
-												<Trash2 class="h-3.5 w-3.5" /><span class="hidden sm:inline"
-													>{t(locale, 'common.delete')}</span
-												>
+												<Trash2 class="h-3.5 w-3.5" /><span class="hidden sm:inline">
+													{t(locale, 'common.delete')}
+												</span>
 											</Button>
 										</div>
 									</div>
@@ -492,9 +497,9 @@
 						</p>
 						<div class="space-y-3">
 							<div class="space-y-1">
-								<Label for="ns-start-{user.id}" class="text-xs"
-									>{t(locale, 'page.admin.shiftLabelStart')}</Label
-								>
+								<Label for="ns-start-{user.id}" class="text-xs">
+									{t(locale, 'page.admin.shiftLabelStart')}
+								</Label>
 								<Input
 									id="ns-start-{user.id}"
 									name="startAt"
@@ -505,9 +510,9 @@
 								/>
 							</div>
 							<div class="space-y-1">
-								<Label for="ns-end-{user.id}" class="text-xs"
-									>{t(locale, 'page.admin.shiftLabelEnd')}</Label
-								>
+								<Label for="ns-end-{user.id}" class="text-xs">
+									{t(locale, 'page.admin.shiftLabelEnd')}
+								</Label>
 								<Input
 									id="ns-end-{user.id}"
 									name="endAt"
@@ -519,12 +524,12 @@
 							</div>
 						</div>
 						<div class="space-y-1">
-							<Label for="ns-notes-{user.id}" class="text-xs"
-								>{t(locale, 'page.admin.shiftLabelLabel')}
-								<span class="font-normal text-muted-foreground"
-									>{t(locale, 'page.admin.labelOptional')}</span
-								></Label
-							>
+							<Label for="ns-notes-{user.id}" class="text-xs">
+								{t(locale, 'page.admin.shiftLabelLabel')}
+								<span class="font-normal text-muted-foreground">
+									{t(locale, 'page.admin.labelOptional')}
+								</span>
+							</Label>
 							<Input
 								id="ns-notes-{user.id}"
 								name="notes"

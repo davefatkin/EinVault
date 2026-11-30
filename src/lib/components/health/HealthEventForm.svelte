@@ -75,9 +75,9 @@
 			</Select>
 			<p class="text-xs text-muted-foreground">
 				{t(locale, 'page.health.medicationsHintPrefix')}
-				<a href={medicationsHref} class="underline underline-offset-2 hover:text-foreground"
-					>{t(locale, 'page.health.medicationsHintLink')}</a
-				>
+				<a href={medicationsHref} class="underline underline-offset-2 hover:text-foreground">
+					{t(locale, 'page.health.medicationsHintLink')}
+				</a>
 			</p>
 		</div>
 	</div>
@@ -132,8 +132,8 @@
 			<Plus class="h-3.5 w-3.5 mr-1.5" />
 			{t(locale, 'page.health.saveAndAddReminder')}
 		</Button>
-		<Button type="button" variant="outline" disabled={submitting} onclick={oncancel}
-			>{t(locale, 'common.cancel')}</Button
-		>
+		<Button type="button" variant="outline" disabled={submitting} onclick={oncancel}>
+			{t(locale, 'common.cancel')}
+		</Button>
 	</div>
 </form>

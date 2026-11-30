@@ -152,24 +152,21 @@
 			{#if detail.kind === 'weight'}
 				{@const w = detail}
 				<div class="flex items-center gap-3">
-					<span class="w-20 shrink-0 text-xs font-medium text-muted-foreground"
-						>{t(locale, 'page.health.detailWeight')}</span
-					>
-					<span class="text-xl font-bold text-foreground"
-						>{w.weight}
-						<span class="text-sm font-normal text-muted-foreground">{w.unit}</span></span
-					>
+					<span class="w-20 shrink-0 text-xs font-medium text-muted-foreground">
+						{t(locale, 'page.health.detailWeight')}
+					</span>
+					<span class="text-xl font-bold text-foreground">
+						{w.weight}
+						<span class="text-sm font-normal text-muted-foreground">{w.unit}</span>
+					</span>
 				</div>
 				<div class="flex items-center gap-3">
-					<span class="w-20 shrink-0 text-xs font-medium text-muted-foreground"
-						>{t(locale, 'page.health.detailRecorded')}</span
-					>
-					<span class="text-foreground"
-						><LocalTime date={w.at} format="datetime" /><ByLine
-							user={w.logger}
-							variant="inline"
-						/></span
-					>
+					<span class="w-20 shrink-0 text-xs font-medium text-muted-foreground">
+						{t(locale, 'page.health.detailRecorded')}
+					</span>
+					<span class="text-foreground">
+						<LocalTime date={w.at} format="datetime" /><ByLine user={w.logger} variant="inline" />
+					</span>
 				</div>
 				{#if w.notes}
 					<div class="pt-1">
@@ -184,30 +181,27 @@
 			{:else if detail.kind === 'health'}
 				{@const h = detail}
 				<div class="flex items-center gap-3">
-					<span class="w-20 shrink-0 text-xs font-medium text-muted-foreground"
-						>{t(locale, 'page.health.detailType')}</span
-					>
+					<span class="w-20 shrink-0 text-xs font-medium text-muted-foreground">
+						{t(locale, 'page.health.detailType')}
+					</span>
 					<Badge variant="teal" class="capitalize">{healthTypeLabel(locale, h.type)}</Badge>
 				</div>
 				<div class="flex items-center gap-3">
-					<span class="w-20 shrink-0 text-xs font-medium text-muted-foreground"
-						>{t(locale, 'page.health.detailDate')}</span
-					>
-					<span class="text-foreground"
-						><LocalTime date={h.at} format="datetime" /><ByLine
-							user={h.logger}
-							variant="inline"
-						/></span
-					>
+					<span class="w-20 shrink-0 text-xs font-medium text-muted-foreground">
+						{t(locale, 'page.health.detailDate')}
+					</span>
+					<span class="text-foreground">
+						<LocalTime date={h.at} format="datetime" /><ByLine user={h.logger} variant="inline" />
+					</span>
 				</div>
 				{#if h.vetName || h.vetClinic}
 					<div class="flex items-center gap-3">
-						<span class="w-20 shrink-0 text-xs font-medium text-muted-foreground"
-							>{t(locale, 'page.health.detailVet')}</span
-						>
-						<span class="text-foreground"
-							>{[h.vetName, h.vetClinic].filter(Boolean).join(', ')}</span
-						>
+						<span class="w-20 shrink-0 text-xs font-medium text-muted-foreground">
+							{t(locale, 'page.health.detailVet')}
+						</span>
+						<span class="text-foreground">
+							{[h.vetName, h.vetClinic].filter(Boolean).join(', ')}
+						</span>
 					</div>
 				{/if}
 				{#if h.notes}
@@ -247,15 +241,17 @@
 								{#if d === currentDate}
 									<span
 										class="rounded-lg border border-border px-2.5 py-1 text-xs text-muted-foreground"
-										>{d}</span
 									>
+										{d}
+									</span>
 								{:else}
 									<a
 										href={journalHref(d)}
 										onclick={onclose}
 										class="rounded-lg border border-border px-2.5 py-1 text-xs text-foreground transition-colors hover:bg-accent"
-										>{d}</a
 									>
+										{d}
+									</a>
 								{/if}
 							{/each}
 						</div>
@@ -271,12 +267,14 @@
 								<a
 									href={incidentPath(incidentLinks.companionId, inc.id)}
 									onclick={onclose}
-									class="min-w-0 flex-1 truncate text-primary-link hover:underline">{inc.title}</a
+									class="min-w-0 flex-1 truncate text-primary-link hover:underline"
 								>
+									{inc.title}
+								</a>
 								{#if inc.resolvedAt}
-									<span class="text-xs text-muted-foreground"
-										>{t(locale, 'component.healthDetail.incidentResolved')}</span
-									>
+									<span class="text-xs text-muted-foreground">
+										{t(locale, 'component.healthDetail.incidentResolved')}
+									</span>
 								{/if}
 								<form method="POST" action={incidentLinks.unlinkAction} use:enhance>
 									<input type="hidden" name="incidentId" value={inc.id} />

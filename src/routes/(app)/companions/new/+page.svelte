@@ -81,9 +81,9 @@
 			<SpeciesPicker bind:value={species} />
 
 			<div class="space-y-1.5">
-				<Label for="name"
-					>{t(locale, 'page.companion.labelName')} <span class="text-coral">*</span></Label
-				>
+				<Label for="name">
+					{t(locale, 'page.companion.labelName')} <span class="text-coral">*</span>
+				</Label>
 				<Input
 					id="name"
 					name="name"

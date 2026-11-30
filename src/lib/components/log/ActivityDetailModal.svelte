@@ -115,27 +115,27 @@
 
 		<div class="px-5 py-4 space-y-3 text-sm">
 			<div class="flex items-center gap-3">
-				<span class="w-20 shrink-0 text-xs font-medium text-muted-foreground"
-					>{t(locale, 'page.dashboard.modalLabelType')}</span
-				>
+				<span class="w-20 shrink-0 text-xs font-medium text-muted-foreground">
+					{t(locale, 'page.dashboard.modalLabelType')}
+				</span>
 				<Badge variant="gold">{activityDisplayLabel(locale, event.type, event.subtypes)}</Badge>
 			</div>
 			<div class="flex items-center gap-3">
-				<span class="w-20 shrink-0 text-xs font-medium text-muted-foreground"
-					>{t(locale, 'page.dashboard.modalLabelLogged')}</span
-				>
-				<span class="text-foreground"
-					><LocalTime date={event.loggedAt} format="datetime" /><ByLine
+				<span class="w-20 shrink-0 text-xs font-medium text-muted-foreground">
+					{t(locale, 'page.dashboard.modalLabelLogged')}
+				</span>
+				<span class="text-foreground">
+					<LocalTime date={event.loggedAt} format="datetime" /><ByLine
 						user={event.logger}
 						variant="inline"
-					/></span
-				>
+					/>
+				</span>
 			</div>
 			{#if event.durationMinutes}
 				<div class="flex items-center gap-3">
-					<span class="w-20 shrink-0 text-xs font-medium text-muted-foreground"
-						>{t(locale, 'page.dashboard.modalLabelDuration')}</span
-					>
+					<span class="w-20 shrink-0 text-xs font-medium text-muted-foreground">
+						{t(locale, 'page.dashboard.modalLabelDuration')}
+					</span>
 					<span class="text-foreground">{event.durationMinutes} min</span>
 				</div>
 			{/if}

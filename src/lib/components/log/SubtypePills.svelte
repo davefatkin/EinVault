@@ -33,11 +33,10 @@
 
 {#if options.length > 0}
 	<fieldset class="space-y-1.5 animate-slide-up">
-		<legend class="text-sm font-medium text-foreground"
-			>{t(locale, 'page.log.subtypeLabel')}
-			<span class="font-normal text-muted-foreground">{t(locale, 'page.log.notesOptional')}</span
-			></legend
-		>
+		<legend class="text-sm font-medium text-foreground">
+			{t(locale, 'page.log.subtypeLabel')}
+			<span class="font-normal text-muted-foreground">{t(locale, 'page.log.notesOptional')}</span>
+		</legend>
 		{#each selected as v (v)}
 			<input type="hidden" {name} value={v} />
 		{/each}

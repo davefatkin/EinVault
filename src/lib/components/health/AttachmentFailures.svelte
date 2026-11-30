@@ -30,9 +30,9 @@
 	</ul>
 	<div class="flex flex-wrap gap-3 pt-1">
 		{#if reminderUrl}
-			<Button onclick={() => reminderUrl && goto(reminderUrl)}
-				>{t(locale, 'attachments.continueToReminder')}</Button
-			>
+			<Button onclick={() => reminderUrl && goto(reminderUrl)}>
+				{t(locale, 'attachments.continueToReminder')}
+			</Button>
 		{/if}
 		<Button variant="outline" onclick={onclose}>{t(locale, 'common.close')}</Button>
 	</div>

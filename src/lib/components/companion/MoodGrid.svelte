@@ -44,9 +44,11 @@
 	<div class="flex min-w-0 flex-1 flex-col gap-[3px]">
 		<div aria-hidden="true" class="grid h-4 gap-[3px]" style="grid-template-columns: {cols}">
 			{#each months as month, ci (ci)}
-				<span class="overflow-visible whitespace-nowrap text-[10px] leading-4 text-muted-foreground"
-					>{month ?? ''}</span
+				<span
+					class="overflow-visible whitespace-nowrap text-[10px] leading-4 text-muted-foreground"
 				>
+					{month ?? ''}
+				</span>
 			{/each}
 		</div>
 

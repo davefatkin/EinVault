@@ -81,13 +81,14 @@
 				>
 					<span
 						class="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-gold/15 text-lg"
-						>{activityDisplayIcon(event.type, event.subtypes, species)}</span
 					>
+						{activityDisplayIcon(event.type, event.subtypes, species)}
+					</span>
 					<div class="flex-1 min-w-0">
 						<div class="flex items-center gap-2">
-							<Badge variant="gold"
-								>{activityDisplayLabel(locale, event.type, event.subtypes)}</Badge
-							>
+							<Badge variant="gold">
+								{activityDisplayLabel(locale, event.type, event.subtypes)}
+							</Badge>
 							{#if event.durationMinutes}
 								<span class="text-xs text-muted-foreground">{event.durationMinutes} min</span>
 							{/if}
@@ -124,9 +125,9 @@
 							class="h-7 px-2 text-xs gap-1.5 shrink-0"
 							aria-label={t(locale, 'aria.deleteEntry')}
 						>
-							<Trash2 class="h-3.5 w-3.5" /><span class="hidden sm:inline"
-								>{t(locale, 'common.delete')}</span
-							>
+							<Trash2 class="h-3.5 w-3.5" /><span class="hidden sm:inline">
+								{t(locale, 'common.delete')}
+							</span>
 						</Button>
 					</form>
 				{/if}

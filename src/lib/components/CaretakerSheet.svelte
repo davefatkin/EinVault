@@ -134,9 +134,9 @@
 						!included && 'text-coral'
 					]}
 				>
-					<span class="col-start-1 row-start-1"
-						>{t(locale, included ? 'page.sheet.include' : 'page.sheet.notPrinted')}</span
-					>
+					<span class="col-start-1 row-start-1">
+						{t(locale, included ? 'page.sheet.include' : 'page.sheet.notPrinted')}
+					</span>
 				</span>
 			</label>
 		</span>
@@ -157,9 +157,9 @@
 {/snippet}
 
 {#snippet phone(number: string)}
-	<a href="tel:{number}" class="block text-lg font-semibold text-primary-link hover:underline"
-		>{number}</a
-	>
+	<a href="tel:{number}" class="block text-lg font-semibold text-primary-link hover:underline">
+		{number}
+	</a>
 {/snippet}
 
 {#snippet schedule(title: string, markdown: string)}
@@ -244,13 +244,14 @@
 					{/if}
 					{#if sheet.latestWeight}
 						<p class="mt-1 text-sm text-foreground">
-							<span class="font-semibold"
-								>{sheet.latestWeight.weight} {sheet.latestWeight.unit}</span
-							>
+							<span class="font-semibold">
+								{sheet.latestWeight.weight}
+								{sheet.latestWeight.unit}
+							</span>
 							<span class="text-xs text-muted-foreground">
 								· {t(locale, 'page.dashboard.caretaker.weightAsOf')}
-								<LocalTime date={sheet.latestWeight.recordedAt} /></span
-							>
+								<LocalTime date={sheet.latestWeight.recordedAt} />
+							</span>
 						</p>
 					{/if}
 				</div>
@@ -326,8 +327,9 @@
 								<a
 									href="mailto:{owner.email}"
 									class="block text-sm break-all text-muted-foreground hover:underline"
-									>{owner.email}</a
 								>
+									{owner.email}
+								</a>
 							{/if}
 						</div>
 						{@render include(ownerIn, owner.displayName, (v) =>
@@ -404,9 +406,9 @@
 						</p>
 						{#if incident.latestUpdate}
 							<p class="mt-1 text-sm whitespace-pre-line text-foreground">
-								<span class="text-xs font-semibold text-muted-foreground print:text-foreground"
-									>{t(locale, 'page.sheet.latestUpdate')}:</span
-								>
+								<span class="text-xs font-semibold text-muted-foreground print:text-foreground">
+									{t(locale, 'page.sheet.latestUpdate')}:
+								</span>
 								{stripMarkdown(incident.latestUpdate.body)}
 							</p>
 						{/if}
@@ -473,9 +475,9 @@
 													/>
 												</label>
 												{#if !photoIn}
-													<Badge variant="coral" class="absolute top-1.5 right-1.5 print:hidden"
-														>{t(locale, 'page.sheet.notPrinted')}</Badge
-													>
+													<Badge variant="coral" class="absolute top-1.5 right-1.5 print:hidden">
+														{t(locale, 'page.sheet.notPrinted')}
+													</Badge>
 												{/if}
 											{/if}
 										</figure>

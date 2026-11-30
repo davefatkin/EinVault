@@ -47,9 +47,9 @@
 </script>
 
 <div class="space-y-1.5">
-	<label for="{idPrefix}-attach-files" class="text-sm font-medium"
-		>{t(locale, 'attachments.files')}</label
-	>
+	<label for="{idPrefix}-attach-files" class="text-sm font-medium">
+		{t(locale, 'attachments.files')}
+	</label>
 	<!-- No name: files go to the documents API after the event is saved. -->
 	<input
 		id="{idPrefix}-attach-files"
@@ -65,9 +65,9 @@
 		{t(locale, 'page.documents.dropHint', { max: uploadMaxMb })}
 	</p>
 	{#if paperlessEnabled}
-		<Button type="button" variant="outline" size="sm" {disabled} onclick={onbrowse}
-			>{t(locale, 'paperless.picker.button')}</Button
-		>
+		<Button type="button" variant="outline" size="sm" {disabled} onclick={onbrowse}>
+			{t(locale, 'paperless.picker.button')}
+		</Button>
 	{/if}
 	{#if pending.paperless.length > 0}
 		<ul class="space-y-1">
@@ -93,9 +93,9 @@
 </div>
 {#if showCategory}
 	<div class="space-y-1.5">
-		<label for="{idPrefix}-attach-category" class="text-sm font-medium"
-			>{t(locale, 'attachments.category')}</label
-		>
+		<label for="{idPrefix}-attach-category" class="text-sm font-medium">
+			{t(locale, 'attachments.category')}
+		</label>
 		<select
 			id="{idPrefix}-attach-category"
 			bind:value={pending.category}
@@ -129,8 +129,9 @@
 								title: doc.title
 							})}
 							onclick={() => toggleUnlink(doc.id)}
-							>{t(locale, removing ? 'attachments.keep' : 'attachments.remove')}</Button
 						>
+							{t(locale, removing ? 'attachments.keep' : 'attachments.remove')}
+						</Button>
 					</span>
 				</li>
 			{/each}

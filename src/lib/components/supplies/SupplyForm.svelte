@@ -180,9 +180,9 @@
 			<div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
 				{#if kind === 'counted'}
 					<div class={field}>
-						<Label for="supply-startingQuantity"
-							>{t(locale, 'page.supplies.labelStartingQuantity')}</Label
-						>
+						<Label for="supply-startingQuantity">
+							{t(locale, 'page.supplies.labelStartingQuantity')}
+						</Label>
 						<Input
 							id="supply-startingQuantity"
 							name="startingQuantity"
@@ -204,9 +204,9 @@
 					</div>
 				{:else}
 					<div class={field}>
-						<Label for="supply-firstPurchaseDate"
-							>{t(locale, 'page.supplies.labelFirstPurchaseDate')}</Label
-						>
+						<Label for="supply-firstPurchaseDate">
+							{t(locale, 'page.supplies.labelFirstPurchaseDate')}
+						</Label>
 						<Input
 							id="supply-firstPurchaseDate"
 							name="firstPurchaseDate"
@@ -290,9 +290,9 @@
 			/>
 			<span>
 				{t(locale, 'page.supplies.labelAlertsEnabled')}
-				<span id="supply-alerts-hint" class="block {hint}"
-					>{t(locale, 'page.supplies.alertsHint')}</span
-				>
+				<span id="supply-alerts-hint" class="block {hint}">
+					{t(locale, 'page.supplies.alertsHint')}
+				</span>
 			</span>
 		</label>
 		<!-- Shown with warnings off too: these timings also drive the badges. -->

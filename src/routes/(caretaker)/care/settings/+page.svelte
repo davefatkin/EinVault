@@ -188,18 +188,18 @@
 												</span>
 												<span class="text-muted-foreground mx-1">–</span>
 												{#if shift.startAt.toDateString() === shift.endAt.toDateString()}
-													<span class="text-muted-foreground"
-														><LocalTime date={shift.endAt} format="time" /></span
-													>
+													<span class="text-muted-foreground">
+														<LocalTime date={shift.endAt} format="time" />
+													</span>
 												{:else}
-													<span class="text-muted-foreground"
-														><LocalTime date={shift.endAt} format="datetime" /></span
-													>
+													<span class="text-muted-foreground">
+														<LocalTime date={shift.endAt} format="datetime" />
+													</span>
 												{/if}
 											</div>
-											<Badge variant="secondary" class="shrink-0 tabular-nums"
-												>{shiftDuration(shift)}</Badge
-											>
+											<Badge variant="secondary" class="shrink-0 tabular-nums">
+												{shiftDuration(shift)}
+											</Badge>
 										</button>
 										{#if shift.notes && expandedShiftId === shift.id}
 											<div class="px-3 pb-2.5 text-xs text-muted-foreground animate-slide-up">

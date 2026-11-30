@@ -296,27 +296,27 @@
 
 			<div class="px-5 py-4 space-y-3 text-sm">
 				<div class="flex items-center gap-3">
-					<span class="w-20 shrink-0 text-xs font-medium text-muted-foreground"
-						>{t(locale, 'page.reminders.detailType')}</span
-					>
+					<span class="w-20 shrink-0 text-xs font-medium text-muted-foreground">
+						{t(locale, 'page.reminders.detailType')}
+					</span>
 					<Badge variant="coral" class="capitalize">{reminderTypeLabel(locale, r.type)}</Badge>
 				</div>
 				<div class="flex items-center gap-3">
-					<span class="w-20 shrink-0 text-xs font-medium text-muted-foreground"
-						>{t(locale, 'page.reminders.detailDue')}</span
-					>
+					<span class="w-20 shrink-0 text-xs font-medium text-muted-foreground">
+						{t(locale, 'page.reminders.detailDue')}
+					</span>
 					<span class={overdue ? 'text-coral' : 'text-foreground'}>
 						<LocalTime date={r.dueAt} format="datetime" />
 					</span>
-					{#if overdue}<Badge variant="coral" class="ml-1"
-							>{t(locale, 'page.reminders.overdue')}</Badge
-						>{/if}
+					{#if overdue}<Badge variant="coral" class="ml-1">
+							{t(locale, 'page.reminders.overdue')}
+						</Badge>{/if}
 				</div>
 				{#if r.medication}
 					<div class="flex items-center gap-3">
-						<span class="w-20 shrink-0 text-xs font-medium text-muted-foreground"
-							>{t(locale, 'page.reminders.detailMedication')}</span
-						>
+						<span class="w-20 shrink-0 text-xs font-medium text-muted-foreground">
+							{t(locale, 'page.reminders.detailMedication')}
+						</span>
 						<MedicationLinkChip
 							name={r.medication.name}
 							href="/{data.companion.id}/medications/{r.medication.id}"
@@ -326,9 +326,9 @@
 				{/if}
 				{#if r.isRecurring}
 					<div class="flex items-center gap-3">
-						<span class="w-20 shrink-0 text-xs font-medium text-muted-foreground"
-							>{t(locale, 'page.reminders.detailRepeats')}</span
-						>
+						<span class="w-20 shrink-0 text-xs font-medium text-muted-foreground">
+							{t(locale, 'page.reminders.detailRepeats')}
+						</span>
 						<span class="text-foreground">{formatRecurrence(r, locale, 'full')}</span>
 					</div>
 				{/if}
@@ -490,9 +490,10 @@
 							<Label for="type">{t(locale, 'page.reminders.labelType')}</Label>
 							<Select id="type" name="type">
 								{#each REMINDER_TYPES as rt (rt.value)}
-									<option value={rt.value} selected={rt.value === prefillType}
-										>{rt.icon} {rt.label}</option
-									>
+									<option value={rt.value} selected={rt.value === prefillType}>
+										{rt.icon}
+										{rt.label}
+									</option>
 								{/each}
 							</Select>
 						</div>
@@ -530,8 +531,10 @@
 							onclick={() => {
 								showForm = false;
 								resetPrefill();
-							}}>{t(locale, 'common.cancel')}</Button
+							}}
 						>
+							{t(locale, 'common.cancel')}
+						</Button>
 					</div>
 				</form>
 			</CardContent>
@@ -549,9 +552,9 @@
 					{#snippet icon()}<Bell class="h-5 w-5" />{/snippet}
 					{#snippet action()}
 						{#if data.companion.isActive !== false}
-							<Button onclick={() => (showForm = true)}
-								>{t(locale, 'page.reminders.addReminder')}</Button
-							>
+							<Button onclick={() => (showForm = true)}>
+								{t(locale, 'page.reminders.addReminder')}
+							</Button>
 						{/if}
 					{/snippet}
 				</EmptyState>
@@ -577,9 +580,9 @@
 							<input type="hidden" name="id" value={reminder.id} />
 							<div class="grid grid-cols-2 gap-4">
 								<div class="space-y-1.5 col-span-2 sm:col-span-1">
-									<Label for="edit-title-{reminder.id}"
-										>{t(locale, 'page.reminders.labelTitle')}</Label
-									>
+									<Label for="edit-title-{reminder.id}">
+										{t(locale, 'page.reminders.labelTitle')}
+									</Label>
 									<Input
 										id="edit-title-{reminder.id}"
 										name="title"
@@ -590,22 +593,23 @@
 									/>
 								</div>
 								<div class="space-y-1.5">
-									<Label for="edit-type-{reminder.id}"
-										>{t(locale, 'page.reminders.labelType')}</Label
-									>
+									<Label for="edit-type-{reminder.id}">
+										{t(locale, 'page.reminders.labelType')}
+									</Label>
 									<Select id="edit-type-{reminder.id}" name="type">
 										{#each REMINDER_TYPES as rt (rt.value)}
-											<option value={rt.value} selected={reminder.type === rt.value}
-												>{rt.icon} {rt.label}</option
-											>
+											<option value={rt.value} selected={reminder.type === rt.value}>
+												{rt.icon}
+												{rt.label}
+											</option>
 										{/each}
 									</Select>
 								</div>
 							</div>
 							<div class="space-y-1.5">
-								<Label for="edit-dueAt-{reminder.id}"
-									>{t(locale, 'page.reminders.labelDueDate')}</Label
-								>
+								<Label for="edit-dueAt-{reminder.id}">
+									{t(locale, 'page.reminders.labelDueDate')}
+								</Label>
 								<Input
 									id="edit-dueAt-{reminder.id}"
 									name="dueAt"
@@ -616,9 +620,9 @@
 								/>
 							</div>
 							<div class="space-y-1.5">
-								<Label for="edit-description-{reminder.id}"
-									>{t(locale, 'page.reminders.labelNotes')}</Label
-								>
+								<Label for="edit-description-{reminder.id}">
+									{t(locale, 'page.reminders.labelNotes')}
+								</Label>
 								<MarkdownTextarea
 									id="edit-description-{reminder.id}"
 									name="description"
@@ -636,9 +640,14 @@
 							<LeadDaysPicker bind:value={editLeads} recurrence={editRecurrence} />
 							<div class="flex gap-3">
 								<Button type="submit" size="sm">{t(locale, 'common.save')}</Button>
-								<Button type="button" variant="outline" size="sm" onclick={() => (editingId = null)}
-									>{t(locale, 'common.cancel')}</Button
+								<Button
+									type="button"
+									variant="outline"
+									size="sm"
+									onclick={() => (editingId = null)}
 								>
+									{t(locale, 'common.cancel')}
+								</Button>
 							</div>
 						</form>
 					</CardContent>
@@ -657,13 +666,13 @@
 									<div class="min-w-0">
 										<div class="flex items-center gap-2 flex-wrap">
 											<span class="font-medium text-foreground">{reminder.title}</span>
-											{#if overdue}<Badge variant="coral"
-													>{t(locale, 'page.reminders.overdue')}</Badge
-												>{/if}
+											{#if overdue}<Badge variant="coral">
+													{t(locale, 'page.reminders.overdue')}
+												</Badge>{/if}
 											{#if reminder.isRecurring}
-												<Badge variant="secondary"
-													>{formatRecurrence(reminder, locale, 'short')}</Badge
-												>
+												<Badge variant="secondary">
+													{formatRecurrence(reminder, locale, 'short')}
+												</Badge>
 											{/if}
 										</div>
 										{#if reminder.description}
@@ -825,9 +834,9 @@
 					: t(locale, 'page.reminders.completedCount', { count: completed.length })}
 			</summary>
 			<div class="mt-3 flex items-center justify-end gap-2">
-				<label for="completed-sort" class="text-xs text-muted-foreground"
-					>{t(locale, 'page.reminders.sortBy')}</label
-				>
+				<label for="completed-sort" class="text-xs text-muted-foreground">
+					{t(locale, 'page.reminders.sortBy')}
+				</label>
 				<Select
 					id="completed-sort"
 					value={completedSort}
@@ -876,9 +885,9 @@
 									<input type="hidden" name="id" value={reminder.id} />
 									<div class="grid grid-cols-2 gap-4">
 										<div class="space-y-1.5 col-span-2 sm:col-span-1">
-											<Label for="edit-title-{reminder.id}"
-												>{t(locale, 'page.reminders.labelTitle')}</Label
-											>
+											<Label for="edit-title-{reminder.id}">
+												{t(locale, 'page.reminders.labelTitle')}
+											</Label>
 											<Input
 												id="edit-title-{reminder.id}"
 												name="title"
@@ -889,22 +898,23 @@
 											/>
 										</div>
 										<div class="space-y-1.5">
-											<Label for="edit-type-{reminder.id}"
-												>{t(locale, 'page.reminders.labelType')}</Label
-											>
+											<Label for="edit-type-{reminder.id}">
+												{t(locale, 'page.reminders.labelType')}
+											</Label>
 											<Select id="edit-type-{reminder.id}" name="type">
 												{#each REMINDER_TYPES as rt (rt.value)}
-													<option value={rt.value} selected={reminder.type === rt.value}
-														>{rt.icon} {rt.label}</option
-													>
+													<option value={rt.value} selected={reminder.type === rt.value}>
+														{rt.icon}
+														{rt.label}
+													</option>
 												{/each}
 											</Select>
 										</div>
 									</div>
 									<div class="space-y-1.5">
-										<Label for="edit-dueAt-{reminder.id}"
-											>{t(locale, 'page.reminders.labelDueDate')}</Label
-										>
+										<Label for="edit-dueAt-{reminder.id}">
+											{t(locale, 'page.reminders.labelDueDate')}
+										</Label>
 										<Input
 											id="edit-dueAt-{reminder.id}"
 											name="dueAt"
@@ -915,9 +925,9 @@
 										/>
 									</div>
 									<div class="space-y-1.5">
-										<Label for="edit-description-{reminder.id}"
-											>{t(locale, 'page.reminders.labelNotes')}</Label
-										>
+										<Label for="edit-description-{reminder.id}">
+											{t(locale, 'page.reminders.labelNotes')}
+										</Label>
 										<MarkdownTextarea
 											id="edit-description-{reminder.id}"
 											name="description"
@@ -937,8 +947,10 @@
 											type="button"
 											variant="outline"
 											size="sm"
-											onclick={() => (editingId = null)}>{t(locale, 'common.cancel')}</Button
+											onclick={() => (editingId = null)}
 										>
+											{t(locale, 'common.cancel')}
+										</Button>
 									</div>
 								</form>
 							</CardContent>
@@ -957,9 +969,9 @@
 												href="/{data.companion.id}/medications/{reminder.medication.id}"
 											/>
 										{/if}
-										<span class="text-xs text-muted-foreground"
-											><LocalTime date={reminder.dueAt} /></span
-										>
+										<span class="text-xs text-muted-foreground">
+											<LocalTime date={reminder.dueAt} />
+										</span>
 										{#if reminder.completer}
 											<ByLine user={reminder.completer} variant="inline" />
 										{/if}

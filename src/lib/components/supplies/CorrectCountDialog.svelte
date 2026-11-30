@@ -63,9 +63,9 @@
 			<Button type="submit" disabled={saving}>
 				{saving ? t(locale, 'common.saving') : t(locale, 'page.supplies.saveCount')}
 			</Button>
-			<Button type="button" variant="outline" disabled={saving} onclick={onclose}
-				>{t(locale, 'common.cancel')}</Button
-			>
+			<Button type="button" variant="outline" disabled={saving} onclick={onclose}>
+				{t(locale, 'common.cancel')}
+			</Button>
 		</div>
 	</form>
 </Modal>

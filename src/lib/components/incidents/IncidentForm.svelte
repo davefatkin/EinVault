@@ -83,9 +83,9 @@
 		<div class="space-y-1.5">
 			<Label for="incident-severity">{t(locale, 'page.incident.labelSeverity')}</Label>
 			<Select id="incident-severity" name="severity">
-				<option value="" selected={!initial?.severity}
-					>{t(locale, 'page.incident.severityNone')}</option
-				>
+				<option value="" selected={!initial?.severity}>
+					{t(locale, 'page.incident.severityNone')}
+				</option>
 				{#each SEVERITIES as s (s.value)}
 					<option value={s.value} selected={initial?.severity === s.value}>{s.label}</option>
 				{/each}
@@ -104,9 +104,9 @@
 	</div>
 	{#if onfiles}
 		<div class="space-y-1.5">
-			<label for="incident-files" class="text-sm font-medium"
-				>{t(locale, 'page.incident.labelFiles')}</label
-			>
+			<label for="incident-files" class="text-sm font-medium">
+				{t(locale, 'page.incident.labelFiles')}
+			</label>
 			<!-- No name: files go to the media endpoint after the incident is saved. -->
 			<input
 				id="incident-files"
@@ -129,8 +129,8 @@
 				{t(locale, 'page.health.saveAndAddReminder')}
 			</Button>
 		{/if}
-		<Button type="button" variant="outline" disabled={submitting} onclick={oncancel}
-			>{t(locale, 'common.cancel')}</Button
-		>
+		<Button type="button" variant="outline" disabled={submitting} onclick={oncancel}>
+			{t(locale, 'common.cancel')}
+		</Button>
 	</div>
 </form>

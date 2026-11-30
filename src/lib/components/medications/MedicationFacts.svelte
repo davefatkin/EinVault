@@ -61,9 +61,9 @@
 	{/if}
 	{#if medication.supply && stockLine}
 		<p class="text-xs text-muted-foreground" data-testid="medication-stock">
-			<a href="/{medication.companionId}/supplies/{medication.supply.id}" class="hover:underline"
-				>{medication.supply.name}</a
-			>: {stockLine}
+			<a href="/{medication.companionId}/supplies/{medication.supply.id}" class="hover:underline">
+				{medication.supply.name}
+			</a>: {stockLine}
 		</p>
 	{/if}
 	<dl class="flex flex-wrap gap-x-4 gap-y-0.5 text-xs text-muted-foreground">

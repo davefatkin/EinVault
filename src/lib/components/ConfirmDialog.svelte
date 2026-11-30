@@ -90,12 +90,12 @@
 		>
 			<p id={messageId} class="text-sm text-foreground">{message}</p>
 			<div class="flex justify-end gap-2 mt-5">
-				<Button variant="ghost" size="sm" onclick={oncancel}
-					>{t(locale, 'component.confirmDialog.cancel')}</Button
-				>
-				<Button variant={confirmVariant} size="sm" onclick={onconfirm}
-					>{confirmLabel ?? t(locale, 'component.confirmDialog.delete')}</Button
-				>
+				<Button variant="ghost" size="sm" onclick={oncancel}>
+					{t(locale, 'component.confirmDialog.cancel')}
+				</Button>
+				<Button variant={confirmVariant} size="sm" onclick={onconfirm}>
+					{confirmLabel ?? t(locale, 'component.confirmDialog.delete')}
+				</Button>
 			</div>
 		</div>
 	</div>

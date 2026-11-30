@@ -79,9 +79,9 @@
 		>
 			{t(locale, 'component.markdown.preview')}
 		</button>
-		<span class="ml-auto hidden self-center text-muted-foreground sm:inline"
-			>{t(locale, 'component.markdown.toggleHint', { shortcut: toggleShortcut })}</span
-		>
+		<span class="ml-auto hidden self-center text-muted-foreground sm:inline">
+			{t(locale, 'component.markdown.toggleHint', { shortcut: toggleShortcut })}
+		</span>
 	</div>
 
 	<!-- Textarea always in DOM for form submission -->
@@ -106,9 +106,9 @@
 				<!-- eslint-disable-next-line svelte/no-at-html-tags -->
 				{@html preview}
 			{:else}
-				<span class="italic text-muted-foreground"
-					>{t(locale, 'component.markdown.nothingToPreview')}</span
-				>
+				<span class="italic text-muted-foreground">
+					{t(locale, 'component.markdown.nothingToPreview')}
+				</span>
 			{/if}
 		</div>
 	{/if}
@@ -126,8 +126,10 @@
 				stroke-linecap="round"
 				stroke-linejoin="round"
 				class="h-3 w-3 transition-transform group-open:rotate-90"
-				aria-hidden="true"><path d="m9 18 6-6-6-6" /></svg
+				aria-hidden="true"
 			>
+				<path d="m9 18 6-6-6-6" />
+			</svg>
 			{t(locale, 'component.markdown.markdownSupported')}
 		</summary>
 		<div
@@ -141,9 +143,9 @@
 				<span><em>{t(locale, 'component.markdown.cheatsheet.italic')}</em></span>
 
 				<code class="font-mono text-[11px] text-foreground/70 whitespace-nowrap">## Heading</code>
-				<span class="font-semibold text-sm"
-					>{t(locale, 'component.markdown.cheatsheet.heading')}</span
-				>
+				<span class="font-semibold text-sm">
+					{t(locale, 'component.markdown.cheatsheet.heading')}
+				</span>
 
 				<code class="font-mono text-[11px] text-foreground/70 whitespace-nowrap">- item</code>
 				<span>{t(locale, 'component.markdown.cheatsheet.bulletItem')}</span>
@@ -152,13 +154,14 @@
 				<span>{t(locale, 'component.markdown.cheatsheet.numberedItem')}</span>
 
 				<code class="font-mono text-[11px] text-foreground/70 whitespace-nowrap">&gt; note</code>
-				<span class="border-l-2 border-border pl-2 text-muted-foreground"
-					>{t(locale, 'component.markdown.cheatsheet.blockquote')}</span
-				>
+				<span class="border-l-2 border-border pl-2 text-muted-foreground">
+					{t(locale, 'component.markdown.cheatsheet.blockquote')}
+				</span>
 
 				<code class="font-mono text-[11px] text-foreground/70 whitespace-nowrap">[text](url)</code>
-				<span class="text-primary underline">{t(locale, 'component.markdown.cheatsheet.link')}</span
-				>
+				<span class="text-primary underline">
+					{t(locale, 'component.markdown.cheatsheet.link')}
+				</span>
 			</div>
 		</div>
 	</details>

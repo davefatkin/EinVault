@@ -222,9 +222,9 @@
 				{#snippet icon()}<NotebookPen class="h-5 w-5" />{/snippet}
 				{#snippet action()}
 					{#if companion.isActive !== false}
-						<Button href="/{companion.id}/journal/{data.today}"
-							>{t(locale, 'page.journal.writeFirstEntry')}</Button
-						>
+						<Button href="/{companion.id}/journal/{data.today}">
+							{t(locale, 'page.journal.writeFirstEntry')}
+						</Button>
 					{/if}
 				{/snippet}
 			</EmptyState>

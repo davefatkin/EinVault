@@ -20,8 +20,9 @@
 				<a
 					href={href(incident)}
 					class="font-medium text-sm text-foreground hover:underline break-words"
-					>{incident.title}</a
 				>
+					{incident.title}
+				</a>
 				{#if incident.currentSeverity}<SeverityChip severity={incident.currentSeverity} />{/if}
 				<OpenIncidentMeta {incident} />
 			</div>

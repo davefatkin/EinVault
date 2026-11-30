@@ -162,8 +162,10 @@
 					<li class="flex flex-wrap items-center gap-x-3 gap-y-1 px-5 py-3 text-sm">
 						<a
 							href="/{medication.companionId}/medications/{medication.id}"
-							class="font-medium text-foreground hover:underline">{medication.name}</a
+							class="font-medium text-foreground hover:underline"
 						>
+							{medication.name}
+						</a>
 						<!-- Shared between pets, or another pet's: say whose it is. -->
 						{#if supply.companions.length > 1 || medication.companionId !== data.companion.id}
 							<span class="text-xs text-muted-foreground">{medication.companionName}</span>

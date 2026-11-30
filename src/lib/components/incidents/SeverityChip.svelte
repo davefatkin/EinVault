@@ -14,6 +14,6 @@
 	const VARIANT: Record<Severity, Variant> = { mild: 'teal', moderate: 'gold', severe: 'coral' };
 </script>
 
-<Badge variant={VARIANT[severity]} class={className} {...rest}
-	>{severityLabel(locale, severity)}</Badge
->
+<Badge variant={VARIANT[severity]} class={className} {...rest}>
+	{severityLabel(locale, severity)}
+</Badge>

@@ -104,24 +104,26 @@
 	{:else}
 		<div class="flex items-center justify-end gap-2">
 			<span class="text-sm">
-				{#if saveStatus === 'saving'}<span class="text-muted-foreground animate-pulse"
-						>{t(locale, 'page.journal.caretaker.savingStatus')}</span
-					>
-				{:else if saveStatus === 'saved'}<span class="text-teal"
-						>{t(locale, 'page.journal.caretaker.savedStatus')}</span
-					>
-				{:else if saveStatus === 'error'}<span class="text-coral"
-						>{t(locale, 'page.journal.caretaker.saveFailedStatus')}</span
-					>
-				{:else if saveStatus === 'signedOut'}<span class="text-coral"
-						>{t(locale, 'page.journal.signedOutStatus')}
+				{#if saveStatus === 'saving'}<span class="text-muted-foreground animate-pulse">
+						{t(locale, 'page.journal.caretaker.savingStatus')}
+					</span>
+				{:else if saveStatus === 'saved'}<span class="text-teal">
+						{t(locale, 'page.journal.caretaker.savedStatus')}
+					</span>
+				{:else if saveStatus === 'error'}<span class="text-coral">
+						{t(locale, 'page.journal.caretaker.saveFailedStatus')}
+					</span>
+				{:else if saveStatus === 'signedOut'}<span class="text-coral">
+						{t(locale, 'page.journal.signedOutStatus')}
 						<a
 							href="/auth/login"
 							target="_blank"
 							rel="noopener"
-							class="underline hover:no-underline">{t(locale, 'page.journal.signInToSave')}</a
-						></span
-					>
+							class="underline hover:no-underline"
+						>
+							{t(locale, 'page.journal.signInToSave')}
+						</a>
+					</span>
 				{/if}
 			</span>
 			<span class="flex items-center gap-1">
@@ -169,12 +171,12 @@
 		<!-- Write area: overflow-visible so the MarkdownTextarea "supported" popover isn't clipped -->
 		<Card class="overflow-visible">
 			<div class="border-b border-border/60 flex items-center justify-between px-4 py-2.5">
-				<span class="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground"
-					>{t(locale, 'page.journal.caretaker.todaysNotes')}</span
-				>
-				<span class="text-xs text-muted-foreground"
-					>{t(locale, 'page.journal.caretaker.autoSaves')}</span
-				>
+				<span class="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
+					{t(locale, 'page.journal.caretaker.todaysNotes')}
+				</span>
+				<span class="text-xs text-muted-foreground">
+					{t(locale, 'page.journal.caretaker.autoSaves')}
+				</span>
 			</div>
 			<div class="p-4">
 				<MarkdownTextarea

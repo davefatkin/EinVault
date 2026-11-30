@@ -187,10 +187,10 @@
 				<SpeciesPicker bind:value={species} />
 
 				<div class="space-y-1.5">
-					<Label for="name"
-						>{t(locale, 'page.companion.labelName')}
-						<span class="text-coral">*</span></Label
-					>
+					<Label for="name">
+						{t(locale, 'page.companion.labelName')}
+						<span class="text-coral">*</span>
+					</Label>
 					<Input
 						id="name"
 						name="name"
@@ -217,12 +217,12 @@
 						<Label for="sex">{t(locale, 'page.companion.labelSex')}</Label>
 						<Select id="sex" name="sex">
 							<option value="">{t(locale, 'page.companion.sexUnknown')}</option>
-							<option value="male" selected={companion.sex === 'male'}
-								>{t(locale, 'enum.sex.male')}</option
-							>
-							<option value="female" selected={companion.sex === 'female'}
-								>{t(locale, 'enum.sex.female')}</option
-							>
+							<option value="male" selected={companion.sex === 'male'}>
+								{t(locale, 'enum.sex.male')}
+							</option>
+							<option value="female" selected={companion.sex === 'female'}>
+								{t(locale, 'enum.sex.female')}
+							</option>
 						</Select>
 					</div>
 				</div>
@@ -327,9 +327,9 @@
 					</p>
 				</div>
 				<div class="space-y-1.5">
-					<Label for="feedingSchedule"
-						>{t(locale, 'page.companion.edit.labelFeedingSchedule')}</Label
-					>
+					<Label for="feedingSchedule">
+						{t(locale, 'page.companion.edit.labelFeedingSchedule')}
+					</Label>
 					<MarkdownTextarea
 						id="feedingSchedule"
 						name="feedingSchedule"
@@ -397,9 +397,9 @@
 
 				<div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
 					<div class="space-y-1.5">
-						<Label for="emergencyContactName"
-							>{t(locale, 'page.companion.edit.labelEmergencyContact')}</Label
-						>
+						<Label for="emergencyContactName">
+							{t(locale, 'page.companion.edit.labelEmergencyContact')}
+						</Label>
 						<Input
 							id="emergencyContactName"
 							name="emergencyContactName"
@@ -410,9 +410,9 @@
 						/>
 					</div>
 					<div class="space-y-1.5">
-						<Label for="emergencyContactPhone"
-							>{t(locale, 'page.companion.edit.labelEmergencyPhone')}</Label
-						>
+						<Label for="emergencyContactPhone">
+							{t(locale, 'page.companion.edit.labelEmergencyPhone')}
+						</Label>
 						<Input
 							id="emergencyContactPhone"
 							name="emergencyContactPhone"

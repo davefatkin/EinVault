@@ -64,20 +64,21 @@
 						<div class="flex flex-wrap items-center gap-x-2 gap-y-1">
 							<span class="font-medium text-foreground">{companion.name}</span>
 							{#if companion.breed}
-								<Badge variant="secondary"
-									>{SPECIES_ICON[toSpecies(companion.species)]} {companion.breed}</Badge
-								>
+								<Badge variant="secondary">
+									{SPECIES_ICON[toSpecies(companion.species)]}
+									{companion.breed}
+								</Badge>
 							{/if}
 							{#if ageParts(companion.dob, data.today)}
-								<span class="text-xs text-muted-foreground"
-									><Age
+								<span class="text-xs text-muted-foreground">
+									<Age
 										dob={companion.dob}
 										approximate={companion.dobApproximate}
 										today={data.today}
 										style="short"
 										interactive={false}
-									/></span
-								>
+									/>
+								</span>
 							{/if}
 							<Badge variant="teal">{t(locale, 'page.admin.companionActiveBadge')}</Badge>
 						</div>
@@ -114,9 +115,10 @@
 							<div class="flex flex-wrap items-center gap-x-2 gap-y-1">
 								<span class="font-medium text-foreground">{companion.name}</span>
 								{#if companion.breed}
-									<Badge variant="secondary"
-										>{SPECIES_ICON[toSpecies(companion.species)]} {companion.breed}</Badge
-									>
+									<Badge variant="secondary">
+										{SPECIES_ICON[toSpecies(companion.species)]}
+										{companion.breed}
+									</Badge>
 								{/if}
 								<Badge variant="outline">
 									{t(locale, 'page.settings.archivedOn')}
