@@ -27,8 +27,8 @@ services:
       # Used for CSRF protection; the app will reject form submissions without it.
       ORIGIN: ${ORIGIN:-http://localhost:3000}
 
-      # Set to your timezone. It sets displayed dates, all-day dates and recurring
-      # reminders in the calendar feed, and when celebration notifications go out.
+      # Sets the dates the app shows, the calendar feed's all-day dates and recurring
+      # reminder times, and when celebration notifications go out.
       # Defaults to UTC if omitted. Example: America/New_York, Europe/London
       # TZ: ${TZ:-America/New_York}
 

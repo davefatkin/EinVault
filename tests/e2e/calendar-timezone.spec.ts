@@ -39,5 +39,5 @@ test('warns on Settings when TZ is unset and pages still render', async ({ serve
 
 	const res = await page.goto(server.baseURL + '/');
 	expect(res?.status()).toBe(200);
-	await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+	await expect(page).toHaveTitle(/^Overview/);
 });

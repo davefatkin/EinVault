@@ -19,7 +19,7 @@ interface EventFields {
 	categories: string;
 }
 
-function pushEvent(lines: string[], ev: EventFields, tz: string, useTzid: boolean): void {
+function pushEvent(lines: string[], ev: EventFields, tz: string, tzid: string | null): void {
 	lines.push('BEGIN:VEVENT');
 	lines.push(`UID:${ev.uid}`);
 	lines.push(`DTSTAMP:${icsDate(new Date())}`);
@@ -30,9 +30,9 @@ function pushEvent(lines: string[], ev: EventFields, tz: string, useTzid: boolea
 		const lastDay = endDay < startDay ? startDay : endDay;
 		lines.push(`DTSTART;VALUE=DATE:${startDay}`);
 		lines.push(`DTEND;VALUE=DATE:${nextIcsDay(lastDay)}`);
-	} else if (useTzid) {
-		lines.push(`DTSTART;TZID=${tz}:${icsLocal(ev.start, tz)}`);
-		if (ev.end) lines.push(`DTEND;TZID=${tz}:${icsLocal(ev.end, tz)}`);
+	} else if (tzid) {
+		lines.push(`DTSTART;TZID=${tzid}:${icsLocal(ev.start, tz)}`);
+		if (ev.end) lines.push(`DTEND;TZID=${tzid}:${icsLocal(ev.end, tz)}`);
 	} else {
 		lines.push(`DTSTART:${icsLocal(ev.start, tz)}`);
 		if (ev.end) lines.push(`DTEND:${icsLocal(ev.end, tz)}`);
@@ -54,7 +54,8 @@ function occurrenceUid(uid: string, i: number): string {
 
 export function buildCalendar(items: CalendarItem[], tz: string, shiftLabel: string): string {
 	const tzBlock = vtimezoneBlock(tz);
-	const useTzid = tzBlock !== null;
+	// The block names the zone canonically (e.g. US/Eastern -> America/New_York); TZID params must match it.
+	const tzid = tzBlock?.match(/^TZID:(.+?)\r?$/m)?.[1] ?? null;
 
 	const lines: string[] = [
 		'BEGIN:VCALENDAR',
@@ -93,7 +94,7 @@ export function buildCalendar(items: CalendarItem[], tz: string, shiftLabel: str
 					lines,
 					{ uid: occurrenceUid(item.uid, i), start: d, allDay: false, summary, categories },
 					tz,
-					useTzid
+					tzid
 				);
 			});
 			continue;
@@ -111,7 +112,7 @@ export function buildCalendar(items: CalendarItem[], tz: string, shiftLabel: str
 				categories
 			},
 			tz,
-			useTzid
+			tzid
 		);
 	}
 

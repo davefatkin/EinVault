@@ -27,7 +27,7 @@
 		<p class="text-sm text-muted-foreground">{t(locale, 'settings.calendar.description')}</p>
 
 		{#if timezoneProblem}
-			<Alert>
+			<Alert variant={timezoneProblem === 'invalid' ? 'coral' : 'default'}>
 				<AlertDescription class="text-xs">
 					{t(
 						locale,

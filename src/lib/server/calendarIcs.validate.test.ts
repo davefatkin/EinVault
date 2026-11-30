@@ -230,4 +230,28 @@ describe('buildCalendar — real-parser validation', () => {
 		expect(ev.startDate.toString()).toBe('2026-06-10T14:30:00');
 		expect(ics).toContain('DTSTART;TZID=America/New_York:20260610T143000');
 	});
+
+	it.each([
+		['UTC', '2026-06-10T14:30:00Z'],
+		['US/Eastern', '2026-06-10T18:30:00Z']
+	])('uses the VTIMEZONE block TZID for DTSTART when TZ is %s', (tz, iso) => {
+		const item: CalendarItem = {
+			kind: 'health',
+			uid: 'health-h2@einvault',
+			companionId: 'c1',
+			companionName: 'Biscuit',
+			title: 'Vet visit',
+			start: new Date(iso),
+			allDay: false
+		};
+		const ics = buildCalendar([item], tz, 'Care shift');
+		const comp = parse(ics);
+		const vtz = comp.getFirstSubcomponent('vtimezone');
+		if (!vtz) return; // zone unknown to the library: feed falls back to floating times
+		const blockTzid = String(vtz.getFirstPropertyValue('tzid'));
+		const ev = new ICAL.Event(comp.getFirstSubcomponent('vevent')!);
+		expect(ics).toContain(`DTSTART;TZID=${blockTzid}:`);
+		expect(ev.startDate.zone.tzid).toBe(blockTzid);
+		expect(ev.startDate.toJSDate().toISOString()).toBe(new Date(iso).toISOString());
+	});
 });

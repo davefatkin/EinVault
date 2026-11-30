@@ -2,7 +2,7 @@
 # https://github.com/davefatkin/einvault
 #
 # 1. Edit ORIGIN below to match your domain
-# 2. Set TZ below to your timezone
+# 2. Uncomment TZ below and set it to your timezone
 # 3. mkdir -p ./data
 # 4. docker compose -f docker-compose.prod.yml up -d
 
@@ -25,8 +25,8 @@ services:
       # Used for CSRF protection; the app will reject form submissions without it.
       ORIGIN: https://einvault.yourdomain.com
 
-      # Set to your timezone. It sets displayed dates, all-day dates and recurring
-      # reminders in the calendar feed, and when celebration notifications go out.
+      # Sets the dates the app shows, the calendar feed's all-day dates and recurring
+      # reminder times, and when celebration notifications go out.
       # Defaults to UTC if omitted. Example: America/New_York, Europe/London
       # TZ: America/New_York
 
