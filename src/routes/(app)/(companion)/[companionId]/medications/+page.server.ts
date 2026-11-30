@@ -7,7 +7,12 @@ import {
 	parseMedicationForm
 } from '#lib/server/medications.js';
 import { listCountedSupplyOptions } from '#lib/server/supplies.js';
-import { givenAction, medicationFormValues, ownerOnly } from '#lib/server/medication-actions.js';
+import {
+	givenAction,
+	medicationFormValues,
+	ownerOnly,
+	undoDoseAction
+} from '#lib/server/medication-actions.js';
 
 export const load: PageServerLoad = async ({ params, locals, parent }) => {
 	if (!locals.user) redirect(302, '/auth/login');
@@ -39,5 +44,6 @@ export const actions: Actions = {
 		};
 	},
 
-	given: givenAction
+	given: givenAction,
+	undoDose: undoDoseAction
 };

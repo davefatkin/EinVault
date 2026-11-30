@@ -276,6 +276,9 @@ const messages: Record<keyof Messages, string> = {
 	'layout.caretaker.requiresActiveShift': 'erfordert aktive Schicht',
 	'layout.caretaker.shiftCalendarEvent': 'EinVault Schicht',
 
+	// Calendar feed
+	'calendar.feed.vetLabel': 'Tierarzt',
+
 	// Page: 2FA
 	'page.twofa.title': 'Zwei-Faktor-Authentifizierung',
 	'page.twofa.codeLabel': 'Authentifizierungscode',
@@ -408,6 +411,9 @@ const messages: Record<keyof Messages, string> = {
 	'settings.calendar.enabled': 'Dein Kalender-Feed ist aktiviert.',
 	'settings.calendar.help':
 		'Funktioniert mit Apple Calendar, Google Calendar, Thunderbird und Home Assistant (Remote Calendar). Der Feed wird aktualisiert, wenn deine Kalender-App synchronisiert.',
+	'settings.calendar.details': 'Notizen und Orte einbeziehen',
+	'settings.calendar.detailsHelp':
+		'Fügt deinem Feed Gesundheitsnotizen, Tierarztnamen, Praxen und Erinnerungsbeschreibungen hinzu. Jede Kalender-App, die die URL deines Feeds abonniert hat, erhält eine Kopie. Das Ausschalten wirkt, sobald sich jeder Kalender das nächste Mal aktualisiert.',
 	'settings.calendar.tzUnset':
 		'Die Server-Zeitzone (TZ) ist nicht gesetzt, daher verwendet der Feed UTC für ganztägige Termine und wiederkehrende Erinnerungen. Ein Admin kann TZ setzen, um das zu beheben.',
 	'settings.calendar.tzInvalid':
@@ -1119,6 +1125,25 @@ const messages: Record<keyof Messages, string> = {
 		'Empfänger erhalten eine eigene, unabhängige Kopie. Spätere Änderungen hier wirken sich nicht auf sie aus.',
 	'quickLogs.shareButton': 'Kopie teilen',
 	'quickLogs.shareSuccess': 'An {count} Benutzer kopiert.',
+	'quickLog.error.needsActivity': 'Füge mindestens eine Aktivität hinzu.',
+	'quickLog.error.doseCompanion': 'Für ein Medikament muss sein Begleiter ausgewählt sein.',
+	'quickLog.error.duplicateDose': 'Jedes Medikament kann nur einmal hinzugefügt werden.',
+	'quickLog.error.tooManyItems': 'Ein Schnell-Log kann höchstens 20 Einträge haben.',
+	'quickLog.addActivity': 'Aktivität hinzufügen',
+	'quickLog.addMedication': 'Medikament hinzufügen',
+	'quickLog.itemMedicationGiven': '{name} gegeben',
+	'quickLog.logged': '{name} eingetragen',
+	'quickLog.skipped.alreadyGiven': '{name} übersprungen: bereits gegeben',
+	'quickLog.skipped.ended': '{name} übersprungen: Medikament beendet',
+	'quickLog.skipped.beforeStart': '{name} übersprungen: noch nicht gestartet',
+	'quickLog.skipped.other': '{name} übersprungen',
+	'quickLog.minutes': '{minutes} Min.',
+	'quickLog.medicationLabel': 'Medikament',
+	'quickLog.medicationPlaceholder': 'Medikament auswählen',
+	'quickLog.removeItem': 'Eintrag {position} entfernen',
+	'common.undone': 'Rückgängig gemacht',
+	'common.undoTooLate': 'Zu spät zum Rückgängigmachen. Entferne es stattdessen aus dem Verlauf.',
+	'error.mustBeOnShiftToUndoDose': 'Du musst im Dienst sein, um diese Gabe rückgängig zu machen.',
 	'quickLog.execute.targets': 'Erfassen für',
 	'quickLog.execute.remember': 'Auswahl merken',
 	'quickLog.execute.alwaysIncluded': 'Immer enthalten',
@@ -1562,7 +1587,6 @@ const messages: Record<keyof Messages, string> = {
 	'page.medications.givenAgainConfirmBy':
 		'{name} wurde bereits gegeben ({when}, von {by}). Weitere Dosis eintragen?',
 	'page.medications.givenAgainButton': 'Weitere Dosis eintragen',
-	'page.medications.doseLogged': 'Dosis von {name} eingetragen',
 	'page.medications.nextDue': 'Nächste Gabe',
 	'page.medications.lastGiven': 'Zuletzt gegeben',
 	'page.medications.notGivenYet': 'Noch nicht gegeben',

@@ -11,6 +11,7 @@ import { MAX_DOSE_UNITS, MIN_DOSE_UNITS } from '#lib/supplies.js';
 import { medicationActiveSql } from '#lib/server/medication-sql.js';
 import type { Tx } from '#lib/server/db/tx.js';
 import {
+	doseCovered,
 	DOSE_WINDOW_MS,
 	isMedicationActive,
 	type DoseView,
@@ -222,6 +223,33 @@ export async function companionHasMedications(companionId: string): Promise<bool
 		.where(eq(schema.medications.companionId, companionId))
 		.limit(1);
 	return row !== undefined;
+}
+
+/**
+ * Whether a dose of this medication is already covered for now: the same
+ * check the medication UI uses to show "Given", for one medication. Uses the
+ * process time zone (TZ), like logDose's local day.
+ */
+export async function isDoseCovered(
+	medicationId: string,
+	now: Date = new Date()
+): Promise<boolean> {
+	const [last] = await db
+		.select({ at: schema.medicationDoses.givenAt })
+		.from(schema.medicationDoses)
+		.where(eq(schema.medicationDoses.medicationId, medicationId))
+		.orderBy(desc(schema.medicationDoses.givenAt), desc(schema.medicationDoses.id))
+		.limit(1);
+	if (!last) return false;
+	const [next] = await db
+		.select({ dueAt: schema.reminders.dueAt })
+		.from(schema.reminders)
+		.where(
+			and(eq(schema.reminders.medicationId, medicationId), isNull(schema.reminders.completedAt))
+		)
+		.orderBy(asc(schema.reminders.dueAt))
+		.limit(1);
+	return doseCovered({ lastGiven: last, nextDueAt: next?.dueAt ?? null }, now);
 }
 
 export async function listMedicationSummaries(

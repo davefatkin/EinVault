@@ -5,7 +5,6 @@
 	import { Label } from '#lib/components/ui/label/index.js';
 	import { Badge } from '#lib/components/ui/badge/index.js';
 	import { Card, CardContent } from '#lib/components/ui/card/index.js';
-	import { Textarea } from '#lib/components/ui/textarea/index.js';
 	import {
 		ArrowDown,
 		ArrowUp,
@@ -19,16 +18,15 @@
 		Zap
 	} from '@lucide/svelte';
 	import EmptyState from '#lib/components/EmptyState.svelte';
-	import ActivityTypePills from '#lib/components/log/ActivityTypePills.svelte';
-	import SubtypePills from '#lib/components/log/SubtypePills.svelte';
+	import QuickLogItemEditor, {
+		type EditItem,
+		type MedicationOption
+	} from './QuickLogItemEditor.svelte';
 	import { t, getLocale } from '#lib/i18n/index.js';
 	import type { DailyEventType, Species } from '#lib/activityTypes.js';
 	import { allowedTypesFor, isActivityAllowed } from '#lib/species.js';
-	import {
-		ACTIVITY_HAS_DURATION,
-		activityDisplayIcon,
-		activityDisplayLabel
-	} from '#lib/i18n/labels.js';
+	import { activityDisplayIcon, activityItemLabel } from '#lib/i18n/labels.js';
+	import type { QuickLogItemView } from '#lib/quickLogItems.js';
 
 	interface QuickLogRow {
 		id: string;
@@ -37,6 +35,7 @@
 		subtypes: string[] | null;
 		durationMinutes: number | null;
 		note: string | null;
+		items: QuickLogItemView[];
 		isEnabled: boolean;
 		companions: { companionId: string }[];
 	}
@@ -53,11 +52,14 @@
 	let {
 		quickLogs,
 		companions,
+		medications = [],
 		shareableUsers,
 		form
 	}: {
 		quickLogs: QuickLogRow[];
 		companions: CompanionOption[];
+		/** Active medications a dose item can pick; none for caretakers. */
+		medications?: MedicationOption[];
 		shareableUsers: UserOption[];
 		form: {
 			quickLogSaved?: boolean;
@@ -77,34 +79,93 @@
 
 	// Editor state, seeded when opening.
 	let editName = $state('');
-	// svelte-ignore state_referenced_locally
-	let editType = $state<DailyEventType>(typeList[0] ?? 'meal');
-	let editOriginalType = $state<string | null>(null);
-	let editSubtypes = $state<string[]>([]);
-	let editDuration = $state('');
-	let editNote = $state('');
+	let editItems = $state<EditItem[]>([]);
 	let editEnabled = $state(true);
 	let editCompanionIds = $state<string[]>([]);
 	let shareRecipientIds = $state<string[]>([]);
+	let nextKey = 0;
 
-	let editHasDuration = $derived(ACTIVITY_HAS_DURATION[editType] ?? false);
-	let editCompanions = $derived(companions.filter((c) => isActivityAllowed(c.species, editType)));
+	const companionName = (id: string) => companions.find((c) => c.id === id)?.name;
 
-	// Switching the type prunes any selected companion no longer allowed it.
+	// A dose whose medication has since ended stays selectable, but only in the
+	// editor of the quick log that already uses it.
+	let allMedicationOptions = $derived.by(() => {
+		const options = [...medications];
+		const editing = quickLogs.find((row) => row.id === editorOpen);
+		for (const item of editing?.items ?? []) {
+			if (item.kind === 'dose' && !options.some((m) => m.id === item.medicationId)) {
+				options.push({
+					id: item.medicationId,
+					name: item.medicationName,
+					companionId: item.companionId
+				});
+			}
+		}
+		return options;
+	});
+	// A dose is for one companion, so only selected companions' medications are on offer.
+	let medicationOptions = $derived(
+		allMedicationOptions.filter((m) => editCompanionIds.includes(m.companionId))
+	);
+
+	function newActivity(type: DailyEventType = typeList[0] ?? 'meal'): EditItem {
+		return {
+			key: nextKey++,
+			kind: 'activity',
+			type,
+			original: null,
+			subtypes: [],
+			duration: '',
+			note: ''
+		};
+	}
+
+	function toEditItem(item: QuickLogItemView): EditItem {
+		if (item.kind === 'dose') {
+			return { key: nextKey++, kind: 'dose', medicationId: item.medicationId };
+		}
+		return {
+			key: nextKey++,
+			kind: 'activity',
+			type: item.type,
+			original: item.type,
+			subtypes: item.subtypes,
+			duration: item.durationMinutes ? String(item.durationMinutes) : '',
+			note: item.note ?? ''
+		};
+	}
+
+	let activityCount = $derived(editItems.filter((i) => i.kind === 'activity').length);
+	// A companion needs to take at least one of the activities.
+	let editCompanions = $derived(
+		companions.filter((c) =>
+			editItems.every((i) => i.kind !== 'activity')
+				? true
+				: editItems.some((i) => i.kind === 'activity' && isActivityAllowed(c.species, i.type))
+		)
+	);
+
+	// Changing an activity prunes any selected companion no longer allowed it.
 	$effect(() => {
 		const pruned = editCompanionIds.filter((id) => editCompanions.some((c) => c.id === id));
 		if (pruned.length !== editCompanionIds.length) editCompanionIds = pruned;
+	});
+
+	// Deselecting a companion (or pruning it) removes the doses of its medications.
+	$effect(() => {
+		const companionOf = new Map(allMedicationOptions.map((m) => [m.id, m.companionId]));
+		const kept = editItems.filter((i) => {
+			const companionId = i.kind === 'dose' ? companionOf.get(i.medicationId) : undefined;
+			return !companionId || editCompanionIds.includes(companionId);
+		});
+		if (kept.length !== editItems.length) editItems = kept;
 	});
 
 	function openCreate() {
 		editorOpen = 'create';
 		shareOpen = null;
 		editName = '';
-		editType = typeList[0] ?? 'meal';
-		editOriginalType = null;
-		editSubtypes = [];
-		editDuration = '';
-		editNote = '';
+		editItems = [newActivity()];
 		editEnabled = true;
 		editCompanionIds = companions.map((c) => c.id);
 	}
@@ -113,11 +174,7 @@
 		editorOpen = row.id;
 		shareOpen = null;
 		editName = row.name;
-		editType = row.type as DailyEventType;
-		editOriginalType = row.type;
-		editSubtypes = row.subtypes ?? [];
-		editDuration = row.durationMinutes ? String(row.durationMinutes) : '';
-		editNote = row.note ?? '';
+		editItems = row.items.map(toEditItem);
 		editEnabled = row.isEnabled;
 		editCompanionIds = row.companions.map((c) => c.companionId);
 	}
@@ -184,45 +241,41 @@
 			/>
 		</div>
 
-		<ActivityTypePills
-			types={typeList}
-			current={editOriginalType}
-			bind:selected={editType}
-			legend={t(locale, 'quickLogs.typeLabel')}
-		/>
-
-		<SubtypePills type={editType} bind:selected={editSubtypes} />
-
-		{#if editHasDuration}
-			<div class="space-y-1.5 animate-slide-up">
-				<Label for="ql-duration">{t(locale, 'page.log.durationLabel')}</Label>
-				<Input
-					id="ql-duration"
-					name="durationMinutes"
-					type="number"
-					min="1"
-					max="480"
-					autocomplete="off"
-					bind:value={editDuration}
-					class="h-9 w-32"
-					placeholder="30"
+		<div class="space-y-3">
+			{#each editItems as item, i (item.key)}
+				<QuickLogItemEditor
+					bind:item={editItems[i]}
+					index={i}
+					types={typeList}
+					medications={medicationOptions}
+					{companionName}
+					removable={item.kind === 'dose' || activityCount > 1}
+					onremove={() => (editItems = editItems.filter((x) => x.key !== item.key))}
 				/>
+			{/each}
+			<div class="flex flex-wrap gap-2">
+				<Button
+					type="button"
+					variant="outline"
+					size="sm"
+					onclick={() => (editItems = [...editItems, newActivity()])}
+				>
+					<Plus class="mr-1 h-4 w-4" />
+					{t(locale, 'quickLog.addActivity')}
+				</Button>
+				{#if medicationOptions.length > 0}
+					<Button
+						type="button"
+						variant="outline"
+						size="sm"
+						onclick={() =>
+							(editItems = [...editItems, { key: nextKey++, kind: 'dose', medicationId: '' }])}
+					>
+						<Plus class="mr-1 h-4 w-4" />
+						{t(locale, 'quickLog.addMedication')}
+					</Button>
+				{/if}
 			</div>
-		{/if}
-
-		<div class="space-y-1.5">
-			<Label for="ql-note">
-				{t(locale, 'quickLogs.noteLabel')}
-				<span class="font-normal text-muted-foreground">{t(locale, 'page.log.notesOptional')}</span>
-			</Label>
-			<Textarea
-				id="ql-note"
-				name="note"
-				value={editNote}
-				oninput={(e: Event) => (editNote = (e.currentTarget as HTMLTextAreaElement).value)}
-				rows={2}
-				placeholder={t(locale, 'quickLogs.notePlaceholder')}
-			/>
 		</div>
 
 		<fieldset class="space-y-1.5">
@@ -327,10 +380,11 @@
 									{/if}
 								</p>
 								<p class="text-xs text-muted-foreground truncate">
-									{activityDisplayLabel(locale, row.type, row.subtypes)}
-									{#if row.durationMinutes}
-										· {row.durationMinutes} min
-									{/if}
+									{row.items
+										.map((i) =>
+											i.kind === 'dose' ? i.medicationName : activityItemLabel(locale, i)
+										)
+										.join(', ')}
 									· {t(locale, 'quickLogs.companionCount', {
 										count: String(row.companions.length)
 									})}

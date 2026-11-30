@@ -25,7 +25,10 @@ export const POST = apiRoute(async ({ event, user, tokenId, locale }) => {
 			});
 			// Not-owned reads as notFound (404) so token holders can't probe other users' ids.
 			if (!result.ok) throwCareError(result.code, locale);
-			return { status: 201, data: { ids: result.ids } };
+			return {
+				status: 201,
+				data: { ids: result.ids, doses: result.run.doses, skipped: result.run.skipped }
+			};
 		}
 	);
 });

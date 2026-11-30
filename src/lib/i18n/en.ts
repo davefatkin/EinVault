@@ -262,6 +262,9 @@ const messages = {
 	'layout.caretaker.requiresActiveShift': 'requires active shift',
 	'layout.caretaker.shiftCalendarEvent': 'EinVault Shift',
 
+	// Calendar feed
+	'calendar.feed.vetLabel': 'Vet',
+
 	// Page: 2FA
 	'page.twofa.title': 'Two-factor authentication',
 	'page.twofa.codeLabel': 'Authentication code',
@@ -389,6 +392,9 @@ const messages = {
 	'settings.calendar.enabled': 'Your calendar feed is enabled.',
 	'settings.calendar.help':
 		'Works with Apple Calendar, Google Calendar, Thunderbird, and Home Assistant (Remote Calendar). The feed updates when your calendar app refreshes.',
+	'settings.calendar.details': 'Include notes and locations',
+	'settings.calendar.detailsHelp':
+		'Adds health notes, vet names, clinics and reminder descriptions to your feed. Every calendar app subscribed to your feed URL gets a copy. Turning this off takes effect when each calendar next refreshes.',
 	'settings.calendar.tzUnset':
 		"The server timezone (TZ) isn't set, so the feed uses UTC for all-day dates and recurring reminders. An admin can set TZ to fix this.",
 	'settings.calendar.tzInvalid':
@@ -1097,6 +1103,25 @@ const messages = {
 		"Recipients get their own independent copy. Later edits here won't affect them.",
 	'quickLogs.shareButton': 'Share copy',
 	'quickLogs.shareSuccess': 'Copied to {count} user(s).',
+	'quickLog.error.needsActivity': 'Add at least one activity.',
+	'quickLog.error.doseCompanion': 'A medication needs its companion selected.',
+	'quickLog.error.duplicateDose': 'Each medication can only be added once.',
+	'quickLog.error.tooManyItems': 'A quick log can have at most 20 items.',
+	'quickLog.addActivity': 'Add activity',
+	'quickLog.addMedication': 'Add medication',
+	'quickLog.itemMedicationGiven': '{name} given',
+	'quickLog.logged': '{name} logged',
+	'quickLog.skipped.alreadyGiven': '{name} skipped: already given',
+	'quickLog.skipped.ended': '{name} skipped: medication ended',
+	'quickLog.skipped.beforeStart': '{name} skipped: not started yet',
+	'quickLog.skipped.other': '{name} skipped',
+	'quickLog.minutes': '{minutes} min',
+	'quickLog.medicationLabel': 'Medication',
+	'quickLog.medicationPlaceholder': 'Choose a medication',
+	'quickLog.removeItem': 'Remove item {position}',
+	'common.undone': 'Undone',
+	'common.undoTooLate': 'Too late to undo. Remove it from the history instead.',
+	'error.mustBeOnShiftToUndoDose': 'You need to be on shift to undo this dose.',
 	'quickLog.execute.targets': 'Log for',
 	'quickLog.execute.remember': 'Remember this selection',
 	'quickLog.execute.alwaysIncluded': 'Always included',
@@ -1531,7 +1556,6 @@ const messages = {
 	'page.medications.givenAgainConfirmBy':
 		'{name} was already given ({when}, by {by}). Log another dose?',
 	'page.medications.givenAgainButton': 'Log another dose',
-	'page.medications.doseLogged': 'Dose of {name} logged',
 	'page.medications.nextDue': 'Next due',
 	'page.medications.lastGiven': 'Last given',
 	'page.medications.notGivenYet': 'Not given yet',

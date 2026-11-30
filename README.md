@@ -62,7 +62,7 @@ Want a look before you self-host? There's a read-only demo at **[demo.einvault.a
 - **Bearer-token API:** log activities and journal entries, manage notes, record health and weight, manage reminders, list medications and log doses, and read companion, shift, and roster data headlessly from smart buttons, scripts, and devices
 - **Reminders:** recurring and one-time reminders for medications, vaccinations, grooming, and more
 - **Search:** full-text search across journals, notes, health, activity, reminders, medications, supplies, documents, and media, with `@companion`, `#type`, and date-range filters (members and admins)
-- **Calendar feed:** subscribe to health events, reminders (with recurrence), and shifts from any calendar app or Home Assistant via a personal, revocable ICS URL. Completed reminders stay in the feed as history within `CALENDAR_FEED_HISTORY_DAYS` (one-offs are cleared about 30 days after completion), unless the feed also includes a health event logged from them
+- **Calendar feed:** subscribe to health events, reminders (with recurrence), and shifts from any calendar app or Home Assistant via a personal, revocable ICS URL. Completed reminders stay in the feed as history within `CALENDAR_FEED_HISTORY_DAYS` (one-offs are cleared about 30 days after completion), unless the feed also includes a health event logged from them. Owners can opt in to notes, vet details, and reminder descriptions in Settings (not available to caretakers)
 - **Role-based access:** admins manage the app, members track health, caretakers log activities
 - **Self-contained:** single Docker container, SQLite database, no external dependencies
 - **Localization:** English, German, Spanish, French, Italian, Portuguese, and Simplified Chinese (non-English translations are AI-assisted and may contain errors)
@@ -134,7 +134,7 @@ Everything else in the compose file can be edited directly:
 | `DATABASE_URL`                | `/data/einvault.db` | Database path inside the container. Unlikely to need changing.                                                                                                                                                                                                                                                        |
 | `TWOFA_ENC_KEY`               | -                   | 32-byte base64 key (`openssl rand -base64 32`) that encrypts stored TOTP secrets. Required to enable two-factor authentication.                                                                                                                                                                                       |
 
-The calendar feed URL contains a secret token that authenticates the subscriber. Avoid logging full `/api/calendar/` request URLs at the reverse proxy, as the token would appear in plain text in your access logs.
+The calendar feed URL contains a secret token that authenticates the subscriber. Avoid logging full `/api/calendar/` request URLs at the reverse proxy, as the token would appear in plain text in your access logs. With notes turned on, the notes are also visible to anyone holding the URL.
 
 ### Video transcoding (optional)
 

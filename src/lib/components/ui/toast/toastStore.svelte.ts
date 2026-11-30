@@ -25,6 +25,11 @@ export type Toast = {
 	commitLabel?: string;
 	logEventLabel?: string;
 	dismissLabel?: string;
+	/**
+	 * Esc runs onUndo (default). False for toasts about work already saved,
+	 * where undo writes again: Esc only dismisses and an X is shown.
+	 */
+	escapeUndoes: boolean;
 	progress: boolean;
 	createdAt: number;
 };
@@ -76,6 +81,7 @@ export function addToast(opts: {
 	commitLabel?: string;
 	logEventLabel?: string;
 	dismissLabel?: string;
+	escapeUndoes?: boolean;
 	progress?: boolean;
 }): string {
 	const id = opts.id ?? nextId();
@@ -100,6 +106,7 @@ export function addToast(opts: {
 		commitLabel: opts.commitLabel,
 		logEventLabel: opts.logEventLabel,
 		dismissLabel: opts.dismissLabel,
+		escapeUndoes: opts.escapeUndoes ?? true,
 		progress: opts.progress ?? !!opts.onUndo,
 		createdAt: performance.now()
 	};
@@ -163,4 +170,11 @@ export function undoToast(id: string) {
 	const cb = toast.onUndo;
 	removeToast(id);
 	cb?.();
+}
+
+/** Esc on a toast: undo when it has Undo and allows it, otherwise dismiss. */
+export function escapeToast(id: string) {
+	const toast = toasts.find((t) => t.id === id);
+	if (toast?.onUndo && toast.escapeUndoes) undoToast(id);
+	else removeToast(id);
 }

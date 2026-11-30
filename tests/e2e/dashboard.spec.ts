@@ -578,7 +578,7 @@ test('medications card shows active medications with Given, and prompts to add o
 		await expect(card.getByText(ended)).toHaveCount(0);
 
 		await card.getByRole('button', { name: 'Given' }).click();
-		await expect(asMember.getByText(/Dose of .* logged/).first()).toBeVisible({ timeout: 8_000 });
+		await expect(asMember.getByText(`${active} given`).first()).toBeVisible({ timeout: 8_000 });
 		await expect.poll(() => dosesFor(app.dataDir, id).length).toBe(1);
 		expect(dosesFor(app.dataDir, id)[0].givenBy).toBe(SEED.member.id);
 	} finally {

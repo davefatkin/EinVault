@@ -260,6 +260,9 @@ const messages = {
 	'layout.caretaker.requiresActiveShift': '需要在值班期间操作',
 	'layout.caretaker.shiftCalendarEvent': 'EinVault 照护班次',
 
+	// Calendar feed
+	'calendar.feed.vetLabel': '兽医',
+
 	// Page: 2FA
 	'page.twofa.title': '双重身份验证',
 	'page.twofa.codeLabel': '验证码',
@@ -379,6 +382,9 @@ const messages = {
 	'settings.calendar.enabled': '日历订阅已启用。',
 	'settings.calendar.help':
 		'支持 Apple 日历、Google 日历、Thunderbird 和 Home Assistant（远程日历）。日历应用刷新时会同步更新。',
+	'settings.calendar.details': '包含备注和地点',
+	'settings.calendar.detailsHelp':
+		'将健康备注、兽医姓名、诊所和提醒说明添加到你的订阅源中。每个订阅了你的订阅源链接的日历应用都会获得一份副本。关闭后，将在各日历下次刷新时生效。',
 	'settings.calendar.tzUnset':
 		'服务器时区 (TZ) 未设置，因此订阅源对全天日期和重复提醒使用 UTC。管理员可以设置 TZ 来解决此问题。',
 	'settings.calendar.tzInvalid':
@@ -1072,6 +1078,25 @@ const messages = {
 	'quickLogs.shareHint': '对方会获得一份独立的快速记录，之后你修改自己的设置，不会影响对方。',
 	'quickLogs.shareButton': '共享副本',
 	'quickLogs.shareSuccess': '已共享给 {count} 位用户。',
+	'quickLog.error.needsActivity': '请至少添加一项活动。',
+	'quickLog.error.doseCompanion': '药物需要选中其所属宠物。',
+	'quickLog.error.duplicateDose': '每种药物只能添加一次。',
+	'quickLog.error.tooManyItems': '快速记录最多只能有 20 项。',
+	'quickLog.addActivity': '添加活动',
+	'quickLog.addMedication': '添加药物',
+	'quickLog.itemMedicationGiven': '已给予{name}',
+	'quickLog.logged': '已记录{name}',
+	'quickLog.skipped.alreadyGiven': '已跳过{name}：已给药',
+	'quickLog.skipped.ended': '已跳过{name}：药物已结束',
+	'quickLog.skipped.beforeStart': '已跳过{name}：尚未开始',
+	'quickLog.skipped.other': '已跳过{name}',
+	'quickLog.minutes': '{minutes} 分钟',
+	'quickLog.medicationLabel': '药物',
+	'quickLog.medicationPlaceholder': '选择药物',
+	'quickLog.removeItem': '移除第 {position} 项',
+	'common.undone': '已撤销',
+	'common.undoTooLate': '已来不及撤销。请改为从历史记录中删除。',
+	'error.mustBeOnShiftToUndoDose': '你需要在值班期间才能撤销此次给药。',
 	'quickLog.execute.targets': '记录对象',
 	'quickLog.execute.remember': '记住这次选择',
 	'quickLog.execute.alwaysIncluded': '始终包含',
@@ -1493,7 +1518,6 @@ const messages = {
 	'page.medications.givenAgainConfirm': '已于 {when} 给过 {name}，确定再记录一次给药吗？',
 	'page.medications.givenAgainConfirmBy': '已由 {by} 于 {when} 给过 {name}，确定再记录一次给药吗？',
 	'page.medications.givenAgainButton': '再记录一次给药',
-	'page.medications.doseLogged': '已记录 {name} 本次给药',
 	'page.medications.nextDue': '下次给药',
 	'page.medications.lastGiven': '最近给药',
 	'page.medications.notGivenYet': '尚未给药',

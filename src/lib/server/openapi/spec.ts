@@ -189,7 +189,7 @@ export function buildOpenApiDocument() {
 		tags: ['quick-logs'],
 		summary: 'Run a configured quick log',
 		description:
-			'Body optional: { companionIds?, loggedAt? }. With no body, the remembered/assigned target set is used. Send an Idempotency-Key header to make a retry a no-op.',
+			'Body optional: { companionIds?, loggedAt? }. loggedAt applies to activity items only; doses are always recorded at the current time. With no body, the remembered/assigned target set is used. Send an Idempotency-Key header to make a retry a no-op.',
 		security: secured,
 		request: {
 			params: z.object({ id: z.string() })

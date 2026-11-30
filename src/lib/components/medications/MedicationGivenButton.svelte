@@ -6,6 +6,7 @@
 	import ConfirmDialog from '#lib/components/ConfirmDialog.svelte';
 	import { Button } from '#lib/components/ui/button/index.js';
 	import { addToast } from '#lib/components/ui/toast/index.js';
+	import { toastDoseGiven } from '#lib/runToasts.js';
 	import { t, getLocale } from '#lib/i18n/index.js';
 	import { doseCovered, todayInZone, type MedicationSummary } from '#lib/medications.js';
 
@@ -16,10 +17,12 @@
 	// the same dose.
 	let {
 		medication,
-		action
+		action,
+		undoAction = '?/undoDose'
 	}: {
 		medication: Pick<MedicationSummary, 'id' | 'name' | 'lastGiven' | 'nextDueAt'>;
 		action: string;
+		undoAction?: string;
 	} = $props();
 	const locale = getLocale();
 	const timeZone = getContext<string | undefined>('serverTimezone');
@@ -59,10 +62,13 @@
 	use:enhance={() => {
 		submitting = true;
 		return async ({ result, update }) => {
-			if (result.type === 'success')
-				addToast({
-					title: t(locale, 'page.medications.doseLogged', { name: medication.name }),
-					durationMs: 4000
+			if (result.type === 'success' && typeof result.data?.doseId === 'string')
+				toastDoseGiven({
+					locale,
+					name: medication.name,
+					doseId: result.data.doseId,
+					completedReminderId: (result.data.completedReminderId as string | null) ?? null,
+					undoAction
 				});
 			if (result.type === 'failure') {
 				// Say why (ended, off shift...) and refresh what the page shows. Not

@@ -94,13 +94,35 @@ describe('medications page actions', () => {
 
 	it('given logs a dose, and refuses an ended medication', async () => {
 		const m = await med();
-		expect(await call(actions.given, { id: m })).toEqual({ doseLogged: 'Carprofen' });
-		expect(await doses(m)).toHaveLength(1);
+		const given = await call(actions.given, { id: m });
+		const rows = await doses(m);
+		expect(rows).toHaveLength(1);
+		expect(given).toEqual({
+			doseLogged: 'Carprofen',
+			doseId: rows[0].id,
+			completedReminderId: null
+		});
 
 		const ended = await med(companionId, '2020-01-01');
 		const res = await call(actions.given, { id: ended });
 		expect(res.status).toBe(400);
 		expect(res.data?.error).toBe('This medication has ended.');
+	});
+
+	it('undoDose removes your own dose, once, on this companion only', async () => {
+		const m = await med();
+		const given = (await call(actions.given, { id: m })) as { doseId: string };
+		const fields = { doseId: given.doseId, completedReminderId: '' };
+
+		const elsewhere = await call(actions.undoDose, fields, { companionId: other });
+		expect(elsewhere.status).toBe(404);
+		expect((await call(actions.undoDose, fields, { role: 'caretaker' })).status).toBe(403);
+		expect((await call(actions.undoDose, {})).status).toBe(400);
+		expect(await doses(m)).toHaveLength(1);
+
+		expect(await call(actions.undoDose, fields)).toEqual({ doseUndone: true });
+		expect(await doses(m)).toHaveLength(0);
+		expect(await call(actions.undoDose, fields)).toEqual({ doseUndone: false });
 	});
 
 	it("given refuses a medication that hasn't started yet", async () => {
@@ -150,7 +172,7 @@ describe('medications page actions', () => {
 
 	it('deleteDose removes a dose of this medication, owners only', async () => {
 		const m = await med();
-		expect(await call(actions.given, { id: m })).toEqual({ doseLogged: 'Carprofen' });
+		expect(await call(actions.given, { id: m })).toMatchObject({ doseLogged: 'Carprofen' });
 		const [dose] = await doses(m);
 		const caretaker = await call(
 			detailActions.deleteDose,

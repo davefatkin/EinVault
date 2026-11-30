@@ -25,6 +25,7 @@
 	<QuickLogsManager
 		quickLogs={data.quickLogs}
 		companions={data.quickLogCompanions}
+		medications={data.quickLogMedications}
 		shareableUsers={data.shareableUsers}
 		{form}
 	/>

@@ -143,6 +143,31 @@ export const JournalRequest = z
 	.strict()
 	.openapi('JournalRequest');
 
+const quickLogItemBase = {
+	id: z.string().openapi({ description: 'Matches skipped[].itemId in an execute response.' }),
+	position: z.number().int()
+};
+
+export const QuickLogItem = z
+	.discriminatedUnion('kind', [
+		z.object({
+			...quickLogItemBase,
+			kind: z.literal('activity'),
+			type: DailyEventType,
+			subtypes: z.array(z.string()),
+			durationMinutes: z.number().int().nullable(),
+			note: z.string().nullable()
+		}),
+		z.object({
+			...quickLogItemBase,
+			kind: z.literal('dose'),
+			medicationId: z.string(),
+			medicationName: z.string(),
+			companionId: z.string()
+		})
+	])
+	.openapi('QuickLogItem');
+
 export const QuickLog = z
 	.object({
 		id: z.string(),
@@ -151,13 +176,44 @@ export const QuickLog = z
 		durationMinutes: z.number().int().nullable(),
 		subtypes: z.array(z.string()),
 		note: z.string().nullable(),
+		items: z.array(QuickLogItem).openapi({
+			description:
+				'The routine in order. type, durationMinutes, subtypes and note above mirror the first activity item.'
+		}),
 		companionIds: z.array(z.string())
 	})
 	.openapi('QuickLog');
 
 export const QuickLogList = z.object({ quickLogs: z.array(QuickLog) }).openapi('QuickLogList');
 
-export const ExecuteResponse = z.object({ ids: z.array(z.string()) }).openapi('ExecuteResponse');
+export const ExecuteResponse = z
+	.object({
+		ids: z.array(z.string()).openapi({ description: 'Ids of the logged activity events.' }),
+		doses: z.array(
+			z.object({
+				doseId: z.string(),
+				medicationId: z.string(),
+				companionId: z.string(),
+				completedReminderId: z.string().nullable()
+			})
+		),
+		skipped: z.array(
+			z.object({
+				itemId: z.string(),
+				reason: z.enum([
+					'alreadyGiven',
+					'ended',
+					'beforeStart',
+					'notFound',
+					'notTargeted',
+					'caretaker',
+					'speciesNotAllowed',
+					'notAllowed'
+				])
+			})
+		)
+	})
+	.openapi('ExecuteResponse');
 
 export const HealthEventType = z
 	.enum(['vet_visit', 'vaccination', 'medication', 'procedure', 'other', 'incident'])

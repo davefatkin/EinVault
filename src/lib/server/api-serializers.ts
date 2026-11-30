@@ -30,6 +30,8 @@ type UserRow = typeof users.$inferSelect;
 
 // Public shape for a quick log over the API (discovery for the execute route).
 // Drops the UI-only fields (rememberAlso, prefillCompanionIds).
+// `items` lists the whole routine in order. Top-level type, durationMinutes,
+// subtypes and note mirror the first activity item for older clients.
 export function toApiQuickLog(b: QuickLogButton) {
 	return {
 		id: b.id,
@@ -38,6 +40,26 @@ export function toApiQuickLog(b: QuickLogButton) {
 		durationMinutes: b.durationMinutes,
 		subtypes: b.subtypes,
 		note: b.note,
+		items: b.items.map((i) =>
+			i.kind === 'activity'
+				? {
+						id: i.id,
+						position: i.position,
+						kind: 'activity' as const,
+						type: i.type,
+						subtypes: i.subtypes,
+						durationMinutes: i.durationMinutes,
+						note: i.note
+					}
+				: {
+						id: i.id,
+						position: i.position,
+						kind: 'dose' as const,
+						medicationId: i.medicationId,
+						medicationName: i.medicationName,
+						companionId: i.companionId
+					}
+		),
 		companionIds: b.companionIds
 	};
 }

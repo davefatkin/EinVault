@@ -1051,34 +1051,48 @@ export function seedContent(
 	// ---- Quick logs: one-tap buttons on the dashboard and log pages. The member
 	// gets a few across both companions; the caretaker gets one for their
 	// assigned companion so the care views show the feature too. ----
-	db.insert(schema.quickLogs)
-		.values([
-			{
-				id: 'seed-ql-walk',
-				userId: jet,
-				name: 'Morning walk',
-				type: 'walk',
-				durationMinutes: 30,
-				sortOrder: 0
-			},
-			{ id: 'seed-ql-dinner', userId: jet, name: 'Dinner', type: 'meal', sortOrder: 1 },
-			{
-				id: 'seed-ql-play',
-				userId: jet,
-				name: 'Play time',
-				type: 'play',
-				durationMinutes: 15,
-				sortOrder: 2
-			},
-			{
-				id: 'seed-ql-care',
-				userId: faye,
-				name: 'Potty break',
-				type: 'bathroom',
-				subtypes: ['pee'],
-				sortOrder: 0
-			}
-		])
+	const quickLogRows: (typeof schema.quickLogs.$inferInsert)[] = [
+		{
+			id: 'seed-ql-walk',
+			userId: jet,
+			name: 'Morning walk',
+			type: 'walk',
+			durationMinutes: 30,
+			sortOrder: 0
+		},
+		{ id: 'seed-ql-dinner', userId: jet, name: 'Dinner', type: 'meal', sortOrder: 1 },
+		{
+			id: 'seed-ql-play',
+			userId: jet,
+			name: 'Play time',
+			type: 'play',
+			durationMinutes: 15,
+			sortOrder: 2
+		},
+		{
+			id: 'seed-ql-care',
+			userId: faye,
+			name: 'Potty break',
+			type: 'bathroom',
+			subtypes: ['pee'],
+			sortOrder: 0
+		}
+	];
+	db.insert(schema.quickLogs).values(quickLogRows).run();
+	// One activity item per quick log, mirroring its legacy columns.
+	db.insert(schema.quickLogItems)
+		.values(
+			quickLogRows.map((q) => ({
+				id: `${q.id}-item`,
+				quickLogId: q.id,
+				position: 0,
+				kind: 'activity' as const,
+				type: q.type,
+				subtypes: q.subtypes,
+				durationMinutes: q.durationMinutes,
+				note: q.note
+			}))
+		)
 		.run();
 	db.insert(schema.quickLogCompanions)
 		.values([

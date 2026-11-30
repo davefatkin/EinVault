@@ -275,6 +275,9 @@ const messages: Record<keyof Messages, string> = {
 	'layout.caretaker.requiresActiveShift': 'requiere turno activo',
 	'layout.caretaker.shiftCalendarEvent': 'Turno EinVault',
 
+	// Calendar feed
+	'calendar.feed.vetLabel': 'Veterinario',
+
 	// Page: 2FA
 	'page.twofa.title': 'Autenticación de dos factores',
 	'page.twofa.codeLabel': 'Código de autenticación',
@@ -406,6 +409,9 @@ const messages: Record<keyof Messages, string> = {
 	'settings.calendar.enabled': 'Tu feed de calendario está activado.',
 	'settings.calendar.help':
 		'Compatible con Apple Calendar, Google Calendar, Thunderbird y Home Assistant (Remote Calendar). El feed se actualiza cuando tu app de calendario se sincroniza.',
+	'settings.calendar.details': 'Incluir notas y ubicaciones',
+	'settings.calendar.detailsHelp':
+		'Añade a tu feed las notas de salud, los nombres de veterinarios, las clínicas y las descripciones de los recordatorios. Cada aplicación de calendario suscrita a la URL de tu feed recibe una copia. Desactivarlo surte efecto cuando cada calendario se actualice de nuevo.',
 	'settings.calendar.tzUnset':
 		'La zona horaria del servidor (TZ) no está definida, por lo que el feed usa UTC para las fechas de todo el día y los recordatorios recurrentes. Un administrador puede definir TZ para solucionarlo.',
 	'settings.calendar.tzInvalid':
@@ -1114,6 +1120,25 @@ const messages: Record<keyof Messages, string> = {
 		'Los destinatarios reciben su propia copia independiente. Los cambios posteriores aquí no les afectarán.',
 	'quickLogs.shareButton': 'Compartir copia',
 	'quickLogs.shareSuccess': 'Copiado a {count} usuario(s).',
+	'quickLog.error.needsActivity': 'Añade al menos una actividad.',
+	'quickLog.error.doseCompanion': 'Un medicamento necesita que su compañero esté seleccionado.',
+	'quickLog.error.duplicateDose': 'Cada medicamento solo se puede añadir una vez.',
+	'quickLog.error.tooManyItems': 'Un registro rápido puede tener como máximo 20 elementos.',
+	'quickLog.addActivity': 'Añadir actividad',
+	'quickLog.addMedication': 'Añadir medicamento',
+	'quickLog.itemMedicationGiven': '{name} administrado',
+	'quickLog.logged': '{name} registrado',
+	'quickLog.skipped.alreadyGiven': '{name} omitido: ya administrado',
+	'quickLog.skipped.ended': '{name} omitido: medicamento finalizado',
+	'quickLog.skipped.beforeStart': '{name} omitido: aún no ha empezado',
+	'quickLog.skipped.other': '{name} omitido',
+	'quickLog.minutes': '{minutes} min',
+	'quickLog.medicationLabel': 'Medicamento',
+	'quickLog.medicationPlaceholder': 'Elige un medicamento',
+	'quickLog.removeItem': 'Quitar elemento {position}',
+	'common.undone': 'Deshecho',
+	'common.undoTooLate': 'Demasiado tarde para deshacer. Elimínalo del historial.',
+	'error.mustBeOnShiftToUndoDose': 'Debes estar de turno para deshacer esta dosis.',
 	'quickLog.execute.targets': 'Registrar para',
 	'quickLog.execute.remember': 'Recordar esta selección',
 	'quickLog.execute.alwaysIncluded': 'Siempre incluido',
@@ -1554,7 +1579,6 @@ const messages: Record<keyof Messages, string> = {
 	'page.medications.givenAgainConfirmBy':
 		'{name} ya se dio ({when}, por {by}). ¿Registrar otra dosis?',
 	'page.medications.givenAgainButton': 'Registrar otra dosis',
-	'page.medications.doseLogged': 'Dosis de {name} registrada',
 	'page.medications.nextDue': 'Próxima dosis',
 	'page.medications.lastGiven': 'Última dosis',
 	'page.medications.notGivenYet': 'Aún no se ha dado',

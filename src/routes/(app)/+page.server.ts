@@ -16,7 +16,7 @@ import {
 import { MAX_NOTE_LEN } from '#lib/server/env.js';
 import { logDailyEvent } from '#lib/server/daily-events.js';
 import { listQuickLogButtons } from '#lib/server/quick-logs.js';
-import { handleQuickLogExecute } from '#lib/server/quick-log-actions.js';
+import { handleQuickLogExecute, handleQuickLogUndo } from '#lib/server/quick-log-actions.js';
 import { failCareError } from '#lib/server/care-errors.js';
 import { getGettingStartedView } from '#lib/server/getting-started.js';
 
@@ -198,5 +198,10 @@ export const actions: Actions = {
 	executeQuickLog: async ({ request, locals }) => {
 		if (!locals.user) return fail(401, { error: t(locals.locale, 'error.unauthorized') });
 		return handleQuickLogExecute(locals.user, request, locals.locale);
+	},
+
+	undoQuickLog: async ({ request, locals }) => {
+		if (!locals.user) return fail(401, { error: t(locals.locale, 'error.unauthorized') });
+		return handleQuickLogUndo(locals.user, request, locals.locale);
 	}
 };

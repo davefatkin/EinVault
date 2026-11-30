@@ -1,4 +1,4 @@
-import { and, eq, inArray } from 'drizzle-orm';
+import { and, asc, eq, inArray } from 'drizzle-orm';
 import { db, schema } from '#lib/server/db/index.js';
 import { generateId } from '#lib/server/utils.js';
 import { logDailyEvent } from '#lib/server/daily-events.js';
@@ -7,13 +7,14 @@ import type { DailyEventType, UserRole } from '#lib/server/validation.js';
 import { ACTIVITY_HAS_DURATION } from '#lib/i18n/labels.js';
 import { parseSubtypes } from '#lib/activitySubtypes.js';
 import { isActivityAllowed, toSpecies } from '#lib/species.js';
+import { isMedicationActive } from '#lib/medications.js';
+import { localDateISO } from '#lib/date.js';
+import { isDoseCovered, logDose } from '#lib/server/medications.js';
+import type { QuickLogItemInput, QuickLogItemView, QuickLogRun } from '#lib/quickLogItems.js';
 
 export interface QuickLogInput {
 	name: string;
-	type: DailyEventType;
-	durationMinutes: number | null;
-	subtypes: string[];
-	note: string | null;
+	items: QuickLogItemInput[];
 	isEnabled: boolean;
 	companionIds: string[];
 }
@@ -37,37 +38,157 @@ function parseLastCompanionIds(raw: string | null): string[] {
 	}
 }
 
-// Ids from `ids` whose species allows `type`. One query for the whole set.
-// Applied at save (so assignments stay clean) and again at run time (a
-// companion's species can change after the quick log was set up).
-async function filterBySpecies(ids: string[], type: DailyEventType): Promise<string[]> {
+// Ids from `ids` whose species allows at least one of `types`. One query for
+// the whole set. Applied at save (so assignments stay clean) and again at run
+// time (a companion's species can change after the quick log was set up).
+async function filterBySpecies(ids: string[], types: DailyEventType[]): Promise<string[]> {
 	if (ids.length === 0) return [];
 	const rows = await db.query.companions.findMany({
 		where: inArray(schema.companions.id, ids),
 		columns: { id: true, species: true }
 	});
 	const ok = new Set(
-		rows.filter((r) => isActivityAllowed(toSpecies(r.species), type)).map((r) => r.id)
+		rows
+			.filter((r) => types.some((type) => isActivityAllowed(toSpecies(r.species), type)))
+			.map((r) => r.id)
 	);
 	return ids.filter((id) => ok.has(id));
 }
 
-// Full list for the management page, assignments included.
+type ItemRow = typeof schema.quickLogItems.$inferSelect & {
+	medication: { name: string; companionId: string } | null;
+};
+
+function toItemViews(rows: ItemRow[]): QuickLogItemView[] {
+	const views: QuickLogItemView[] = [];
+	for (const r of [...rows].sort((a, b) => a.position - b.position)) {
+		if (r.kind === 'dose') {
+			if (!r.medicationId || !r.medication) continue;
+			views.push({
+				id: r.id,
+				position: r.position,
+				kind: 'dose',
+				medicationId: r.medicationId,
+				medicationName: r.medication.name,
+				companionId: r.medication.companionId
+			});
+		} else if (r.type) {
+			views.push({
+				id: r.id,
+				position: r.position,
+				kind: 'activity',
+				type: r.type,
+				subtypes: r.subtypes ?? [],
+				durationMinutes: r.durationMinutes,
+				note: r.note
+			});
+		}
+	}
+	return views;
+}
+
+// Active medications a quick log may give a dose of: those of the companions
+// the user may act on. Caretakers get none (dose items are owner-only).
+export async function listDoseMedicationOptions(user: { id: string; role: UserRole }) {
+	if (user.role === 'caretaker') return [];
+	const ids = await listAllowedCompanions(user);
+	if (ids.length === 0) return [];
+	const today = localDateISO();
+	const rows = await db.query.medications.findMany({
+		where: inArray(schema.medications.companionId, ids),
+		columns: { id: true, name: true, companionId: true, endedOn: true },
+		orderBy: (m, { asc }) => [asc(m.name), asc(m.id)]
+	});
+	return rows
+		.filter((m) => isMedicationActive(m.endedOn, today))
+		.map(({ id, name, companionId }) => ({ id, name, companionId }));
+}
+
+// Full list for the management page, assignments and items included.
 export async function listQuickLogs(userId: string) {
-	return db.query.quickLogs.findMany({
+	const rows = await db.query.quickLogs.findMany({
 		where: eq(schema.quickLogs.userId, userId),
-		with: { companions: { columns: { companionId: true } } },
+		with: {
+			companions: { columns: { companionId: true } },
+			items: { with: { medication: { columns: { name: true, companionId: true } } } }
+		},
 		orderBy: (q, { asc }) => [asc(q.sortOrder), asc(q.createdAt)]
 	});
+	return rows.map((row) => ({ ...row, items: toItemViews(row.items) }));
+}
+
+function activityTypes(items: { kind: string; type?: DailyEventType | null }[]): DailyEventType[] {
+	return items.flatMap((i) => (i.kind === 'activity' && i.type ? [i.type] : []));
+}
+
+/** A save the user has to correct; `code` names the quickLog.error.* message. */
+export class QuickLogItemsError extends Error {
+	constructor(readonly code: 'doseCompanion') {
+		super(`Quick log items rejected: ${code}`);
+	}
+}
+
+// Validates and normalizes submitted items for one save: at least one
+// activity; activity duration/subtypes normalized. Caretakers never keep
+// doses. A dose for a companion outside the (already filtered) assignment is
+// refused, not dropped; an ended medication's dose is kept (runs skip it).
+// Returns insert-ready rows plus the first activity, which the legacy
+// quick_logs columns mirror.
+async function prepareItems(
+	user: { id: string; role: UserRole },
+	items: QuickLogItemInput[],
+	companionIds: string[]
+) {
+	if (!items.some((i) => i.kind === 'activity')) {
+		throw new Error('A quick log needs at least one activity item');
+	}
+	const medIds = [...new Set(items.flatMap((i) => (i.kind === 'dose' ? [i.medicationId] : [])))];
+	const meds =
+		user.role !== 'caretaker' && medIds.length > 0
+			? await db.query.medications.findMany({
+					where: inArray(schema.medications.id, medIds),
+					columns: { id: true, companionId: true }
+				})
+			: [];
+	const companionOf = new Map(meds.map((m) => [m.id, m.companionId]));
+
+	const rows: Omit<typeof schema.quickLogItems.$inferInsert, 'quickLogId'>[] = [];
+	for (const item of items) {
+		if (item.kind === 'activity') {
+			rows.push({
+				id: generateId(15),
+				position: rows.length,
+				kind: 'activity',
+				type: item.type,
+				subtypes: normalizeSubtypes(item.type, item.subtypes),
+				durationMinutes: normalizeDuration(item.type, item.durationMinutes),
+				note: item.note
+			});
+			continue;
+		}
+		const companionId = companionOf.get(item.medicationId);
+		if (!companionId) continue; // caretaker, or no such medication
+		if (!companionIds.includes(companionId)) throw new QuickLogItemsError('doseCompanion');
+		rows.push({
+			id: generateId(15),
+			position: rows.length,
+			kind: 'dose',
+			medicationId: item.medicationId
+		});
+	}
+	const first = rows.find((r) => r.kind === 'activity')!;
+	return { rows, first: first as typeof first & { type: DailyEventType } };
 }
 
 export interface QuickLogButton {
 	id: string;
 	name: string;
+	// First activity item's type (the button icon).
 	type: DailyEventType;
 	durationMinutes: number | null;
 	subtypes: string[];
 	note: string | null;
+	items: QuickLogItemView[];
 	rememberAlso: boolean;
 	companionIds: string[];
 	// Resolved prefill: remembered targets ∩ allowed, seeded with the page's
@@ -84,7 +205,10 @@ export async function listQuickLogButtons(
 ): Promise<QuickLogButton[]> {
 	const rows = await db.query.quickLogs.findMany({
 		where: and(eq(schema.quickLogs.userId, user.id), eq(schema.quickLogs.isEnabled, true)),
-		with: { companions: { columns: { companionId: true } } },
+		with: {
+			companions: { columns: { companionId: true } },
+			items: { with: { medication: { columns: { name: true, companionId: true } } } }
+		},
 		orderBy: (q, { asc }) => [asc(q.sortOrder), asc(q.createdAt)]
 	});
 	const allowedIds = await listAllowedCompanions(user);
@@ -99,10 +223,15 @@ export async function listQuickLogButtons(
 
 	return rows
 		.map((row) => {
+			const items = toItemViews(row.items);
+			const firstActivity = items.find((i) => i.kind === 'activity');
+			const types = activityTypes(items);
 			const assigned = row.companions
 				.map((c) => c.companionId)
 				.filter(
-					(id) => allowed.has(id) && isActivityAllowed(speciesById.get(id) ?? 'dog', row.type)
+					(id) =>
+						allowed.has(id) &&
+						types.some((type) => isActivityAllowed(speciesById.get(id) ?? 'dog', type))
 				);
 			const remembered = parseLastCompanionIds(row.lastCompanionIds).filter((id) =>
 				assigned.includes(id)
@@ -114,10 +243,11 @@ export async function listQuickLogButtons(
 			return {
 				id: row.id,
 				name: row.name,
-				type: row.type,
+				type: firstActivity?.type ?? row.type,
 				durationMinutes: row.durationMinutes,
 				subtypes: row.subtypes ?? [],
 				note: row.note,
+				items,
 				rememberAlso: row.rememberAlso,
 				companionIds: assigned,
 				prefillCompanionIds: prefill
@@ -135,8 +265,9 @@ export async function createQuickLog(
 	const allowed = new Set(await listAllowedCompanions(user));
 	const companionIds = await filterBySpecies(
 		input.companionIds.filter((id) => allowed.has(id)),
-		input.type
+		activityTypes(input.items)
 	);
+	const { rows, first } = await prepareItems(user, input.items, companionIds);
 	const existing = await listQuickLogs(user.id);
 	const sortOrder = existing.length > 0 ? Math.max(...existing.map((q) => q.sortOrder)) + 1 : 0;
 	const id = generateId(15);
@@ -147,13 +278,16 @@ export async function createQuickLog(
 				id,
 				userId: user.id,
 				name: input.name,
-				type: input.type,
-				durationMinutes: normalizeDuration(input.type, input.durationMinutes),
-				subtypes: normalizeSubtypes(input.type, input.subtypes),
-				note: input.note,
+				type: first.type,
+				durationMinutes: first.durationMinutes,
+				subtypes: first.subtypes,
+				note: first.note,
 				sortOrder,
 				isEnabled: input.isEnabled
 			})
+			.run();
+		tx.insert(schema.quickLogItems)
+			.values(rows.map((r) => ({ ...r, quickLogId: id })))
 			.run();
 		if (companionIds.length > 0) {
 			tx.insert(schema.quickLogCompanions)
@@ -177,20 +311,25 @@ export async function updateQuickLog(
 	const allowed = new Set(await listAllowedCompanions(user));
 	const companionIds = await filterBySpecies(
 		input.companionIds.filter((idc) => allowed.has(idc)),
-		input.type
+		activityTypes(input.items)
 	);
+	const { rows, first } = await prepareItems(user, input.items, companionIds);
 
 	db.transaction((tx) => {
 		tx.update(schema.quickLogs)
 			.set({
 				name: input.name,
-				type: input.type,
-				durationMinutes: normalizeDuration(input.type, input.durationMinutes),
-				subtypes: normalizeSubtypes(input.type, input.subtypes),
-				note: input.note,
+				type: first.type,
+				durationMinutes: first.durationMinutes,
+				subtypes: first.subtypes,
+				note: first.note,
 				isEnabled: input.isEnabled
 			})
 			.where(eq(schema.quickLogs.id, id))
+			.run();
+		tx.delete(schema.quickLogItems).where(eq(schema.quickLogItems.quickLogId, id)).run();
+		tx.insert(schema.quickLogItems)
+			.values(rows.map((r) => ({ ...r, quickLogId: id })))
 			.run();
 		// Assignment set is replaced wholesale (delete-all-then-reinsert, same as
 		// admin caretaker assignment).
@@ -256,9 +395,13 @@ export async function shareQuickLog(
 ): Promise<number> {
 	const source = await db.query.quickLogs.findFirst({
 		where: and(eq(schema.quickLogs.id, id), eq(schema.quickLogs.userId, ownerId)),
-		with: { companions: { columns: { companionId: true } } }
+		with: {
+			companions: { columns: { companionId: true } },
+			items: { with: { medication: { columns: { name: true, companionId: true } } } }
+		}
 	});
 	if (!source) return 0;
+	const sourceItems = toItemViews(source.items);
 
 	const recipients = recipientUserIds.length
 		? await db.query.users.findMany({
@@ -279,6 +422,12 @@ export async function shareQuickLog(
 		// dead, unusable copy — skip them (and don't inflate the "copied to N"
 		// count) rather than inserting an empty quick log.
 		if (companionIds.length === 0) continue;
+		// Doses never reach caretakers or companions the recipient can't target.
+		const copyItems = sourceItems.filter(
+			(i) =>
+				i.kind === 'activity' ||
+				(recipient.role !== 'caretaker' && companionIds.includes(i.companionId))
+		);
 		const existing = await listQuickLogs(recipient.id);
 		const sortOrder = existing.length > 0 ? Math.max(...existing.map((q) => q.sortOrder)) + 1 : 0;
 		const copyId = generateId(15);
@@ -300,6 +449,21 @@ export async function shareQuickLog(
 					isEnabled: false
 				})
 				.run();
+			tx.insert(schema.quickLogItems)
+				.values(
+					copyItems.map((i, position) => ({
+						id: generateId(15),
+						quickLogId: copyId,
+						position,
+						kind: i.kind,
+						type: i.kind === 'activity' ? i.type : null,
+						subtypes: i.kind === 'activity' && i.subtypes.length ? i.subtypes : null,
+						durationMinutes: i.kind === 'activity' ? i.durationMinutes : null,
+						note: i.kind === 'activity' ? i.note : null,
+						medicationId: i.kind === 'dose' ? i.medicationId : null
+					}))
+				)
+				.run();
 			tx.insert(schema.quickLogCompanions)
 				.values(companionIds.map((companionId) => ({ quickLogId: copyId, companionId })))
 				.run();
@@ -318,38 +482,49 @@ export type ExecuteQuickLogError =
 	| 'typeNotAllowedForSpecies'
 	| 'invalidSubtype';
 
-// Run a quick log: resolve targets, delegate to logDailyEvent, then apply the
-// remember rule. companionIds omitted (API path) → the resolved prefill set.
-// rememberSelection omitted (API path) → the stored memory is never touched.
+// Run a quick log: resolve targets, run the activity items through
+// logDailyEvent, then the dose items through logDose (skipping doses already
+// covered), then apply the remember rule. companionIds omitted (API path) →
+// the resolved prefill set. rememberSelection omitted (API path) → the stored
+// memory is never touched.
 export async function executeQuickLog(opts: {
 	user: { id: string; role: UserRole };
 	quickLogId: string;
 	companionIds?: string[];
 	loggedAt?: Date;
 	rememberSelection?: boolean;
-}): Promise<{ ok: true; ids: string[] } | { ok: false; code: ExecuteQuickLogError }> {
+}): Promise<
+	{ ok: true; run: QuickLogRun; ids: string[] } | { ok: false; code: ExecuteQuickLogError }
+> {
 	const quickLog = await db.query.quickLogs.findFirst({
 		where: and(eq(schema.quickLogs.id, opts.quickLogId), eq(schema.quickLogs.userId, opts.user.id)),
-		with: { companions: { columns: { companionId: true } } }
+		with: {
+			companions: { columns: { companionId: true } },
+			items: { orderBy: asc(schema.quickLogItems.position) }
+		}
 	});
 	if (!quickLog) return { ok: false, code: 'notFound' };
 	if (!quickLog.isEnabled) return { ok: false, code: 'disabled' };
 
-	// Stored or submitted targets that can't have this activity (a companion's
+	const activities = quickLog.items.filter((i) => i.kind === 'activity' && i.type);
+	const allTypes = activityTypes(activities);
+
+	// Stored or submitted targets that no activity item allows (a companion's
 	// species changed after the quick log was set up) are skipped, like archived ones.
 	const assigned = new Set(quickLog.companions.map((c) => c.companionId));
+	const allowed = new Set(await listAllowedCompanions(opts.user));
+	const assignedAllowed = [...assigned].filter((id) => allowed.has(id));
 	let targets: string[];
 	if (opts.companionIds && opts.companionIds.length > 0) {
-		targets = opts.companionIds.filter((id) => assigned.has(id));
+		// Narrowed once to active, permitted companions so doses obey the same set as activities.
+		targets = opts.companionIds.filter((id) => assignedAllowed.includes(id));
 		if (targets.length === 0) return { ok: false, code: 'noTargets' };
-		targets = await filterBySpecies(targets, quickLog.type);
+		targets = await filterBySpecies(targets, allTypes);
 	} else {
-		const allowed = new Set(await listAllowedCompanions(opts.user));
-		const assignedAllowed = [...assigned].filter((id) => allowed.has(id));
 		if (assignedAllowed.length === 0) return { ok: false, code: 'noTargets' };
 		// Species first, so a remembered target that changed species falls back
 		// to the assigned set the same way listQuickLogButtons' prefill does.
-		const eligible = await filterBySpecies(assignedAllowed, quickLog.type);
+		const eligible = await filterBySpecies(assignedAllowed, allTypes);
 		const remembered = parseLastCompanionIds(quickLog.lastCompanionIds).filter((id) =>
 			eligible.includes(id)
 		);
@@ -357,14 +532,73 @@ export async function executeQuickLog(opts: {
 	}
 	if (targets.length === 0) return { ok: false, code: 'typeNotAllowedForSpecies' };
 
-	const result = await logDailyEvent(opts.user, targets, {
-		type: quickLog.type,
-		notes: quickLog.note,
-		durationMinutes: quickLog.durationMinutes,
-		subtypes: quickLog.subtypes,
-		loggedAt: opts.loggedAt ?? new Date()
-	});
-	if (!result.ok) return result;
+	const loggedAt = opts.loggedAt ?? new Date();
+	const run: QuickLogRun = { eventIds: [], doses: [], skipped: [] };
+	let firstError: ExecuteQuickLogError | null = null;
+	for (const item of activities) {
+		const type = item.type!;
+		const itemTargets = await filterBySpecies(targets, [type]);
+		if (itemTargets.length === 0) {
+			run.skipped.push({ itemId: item.id, reason: 'speciesNotAllowed' });
+			continue;
+		}
+		const result = await logDailyEvent(opts.user, itemTargets, {
+			type,
+			notes: item.note,
+			durationMinutes: item.durationMinutes,
+			subtypes: item.subtypes,
+			loggedAt
+		});
+		if (result.ok) run.eventIds.push(...result.ids);
+		else {
+			firstError ??= result.code;
+			run.skipped.push({ itemId: item.id, reason: 'notAllowed' });
+		}
+	}
+	if (run.eventIds.length === 0) {
+		return { ok: false, code: firstError ?? 'typeNotAllowedForSpecies' };
+	}
+
+	const doseItems = quickLog.items.filter((i) => i.kind === 'dose');
+	const meds = doseItems.length
+		? await db.query.medications.findMany({
+				where: inArray(
+					schema.medications.id,
+					doseItems.flatMap((i) => (i.medicationId ? [i.medicationId] : []))
+				),
+				columns: { id: true, companionId: true, endedOn: true }
+			})
+		: [];
+	const medById = new Map(meds.map((m) => [m.id, m]));
+	const today = localDateISO();
+	for (const item of doseItems) {
+		const medicationId = item.medicationId;
+		const med = medicationId ? medById.get(medicationId) : undefined;
+		if (opts.user.role === 'caretaker') {
+			run.skipped.push({ itemId: item.id, reason: 'caretaker' });
+		} else if (!medicationId || !med) {
+			run.skipped.push({ itemId: item.id, reason: 'notFound' });
+		} else if (!targets.includes(med.companionId)) {
+			run.skipped.push({ itemId: item.id, reason: 'notTargeted' });
+		} else if (!isMedicationActive(med.endedOn, today)) {
+			run.skipped.push({ itemId: item.id, reason: 'ended' });
+		} else if (await isDoseCovered(medicationId)) {
+			run.skipped.push({ itemId: item.id, reason: 'alreadyGiven' });
+		} else {
+			const res = await logDose(medicationId, opts.user);
+			if (typeof res === 'string') {
+				// 'future' needs a givenAt, which is never passed here.
+				run.skipped.push({ itemId: item.id, reason: res as Exclude<typeof res, 'future'> });
+			} else {
+				run.doses.push({
+					doseId: res.doseId,
+					medicationId,
+					companionId: med.companionId,
+					completedReminderId: res.completedReminderId
+				});
+			}
+		}
+	}
 
 	if (opts.rememberSelection !== undefined) {
 		await db
@@ -377,5 +611,5 @@ export async function executeQuickLog(opts: {
 			.where(eq(schema.quickLogs.id, quickLog.id));
 	}
 
-	return { ok: true, ids: result.ids };
+	return { ok: true, run, ids: run.eventIds };
 }

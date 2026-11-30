@@ -1,5 +1,6 @@
 import { db, schema } from '#lib/server/db/index.js';
-import { and, eq, isNotNull, isNull, lt } from 'drizzle-orm';
+import { and, eq, gt, isNotNull, isNull, lt } from 'drizzle-orm';
+import type { Tx } from '#lib/server/db/tx.js';
 import { generateId } from '#lib/server/utils.js';
 import { localDateISO } from '#lib/date.js';
 import { isMedicationActive } from '#lib/medications.js';
@@ -184,6 +185,34 @@ export function completeReminder(
 export function skipReminder(reminder: Reminder, userId: string): ResolveResult | null {
 	if (!reminder.isRecurring) return null;
 	return resolveReminder(reminder, userId, 'skipped');
+}
+
+/**
+ * Put a resolved occurrence back to open. A health event logged from it stays
+ * but no longer points at it. For a recurring one, the later occurrences of
+ * its series go too, so the series continues from this one. Spawned instances
+ * carry seriesId = origin.seriesId ?? origin.id, so match on the same
+ * fallback: rows whose own seriesId is null still own the instances their id
+ * seeded. Doses linked to it are the caller's job.
+ */
+export function reopenOccurrence(tx: Tx, reminder: Reminder): void {
+	tx.update(schema.healthEvents)
+		.set({ reminderId: null })
+		.where(eq(schema.healthEvents.reminderId, reminder.id))
+		.run();
+	tx.update(schema.reminders)
+		.set({ completedAt: null, completedBy: null, outcome: null })
+		.where(eq(schema.reminders.id, reminder.id))
+		.run();
+	if (!reminder.isRecurring) return;
+	tx.delete(schema.reminders)
+		.where(
+			and(
+				eq(schema.reminders.seriesId, reminder.seriesId ?? reminder.id),
+				gt(schema.reminders.dueAt, reminder.dueAt)
+			)
+		)
+		.run();
 }
 
 /**

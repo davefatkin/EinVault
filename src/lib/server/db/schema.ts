@@ -23,6 +23,9 @@ export const users = sqliteTable(
 		displayName: text('display_name').notNull(),
 		passwordHash: text('password_hash'),
 		calendarFeedToken: text('calendar_feed_token'),
+		calendarFeedDetails: integer('calendar_feed_details', { mode: 'boolean' })
+			.notNull()
+			.default(false),
 		role: text('role', { enum: ['admin', 'member', 'caretaker'] })
 			.notNull()
 			.default('member'),
@@ -812,6 +815,30 @@ export const quickLogs = sqliteTable(
 	})
 );
 
+// ordered items of a quick log: an activity or a medication dose
+
+export const quickLogItems = sqliteTable(
+	'quick_log_items',
+	{
+		id: text('id').primaryKey(),
+		quickLogId: text('quick_log_id')
+			.notNull()
+			.references(() => quickLogs.id, { onDelete: 'cascade' }),
+		position: integer('position').notNull(),
+		kind: text('kind', { enum: ['activity', 'dose'] }).notNull(),
+		type: text('type', { enum: DAILY_EVENT_TYPES }),
+		subtypes: text('subtypes', { mode: 'json' }).$type<string[]>(),
+		durationMinutes: integer('duration_minutes'),
+		note: text('note'),
+		medicationId: text('medication_id').references(() => medications.id, {
+			onDelete: 'cascade'
+		})
+	},
+	(t) => ({
+		logPositionIdx: index('quick_log_item_log_idx').on(t.quickLogId, t.position)
+	})
+);
+
 // quick log <-> companion assignments
 
 export const quickLogCompanions = sqliteTable(
@@ -964,7 +991,16 @@ export const caretakerShiftsRelations = relations(caretakerShifts, ({ one }) => 
 
 export const quickLogsRelations = relations(quickLogs, ({ one, many }) => ({
 	owner: one(users, { fields: [quickLogs.userId], references: [users.id] }),
-	companions: many(quickLogCompanions)
+	companions: many(quickLogCompanions),
+	items: many(quickLogItems)
+}));
+
+export const quickLogItemsRelations = relations(quickLogItems, ({ one }) => ({
+	quickLog: one(quickLogs, { fields: [quickLogItems.quickLogId], references: [quickLogs.id] }),
+	medication: one(medications, {
+		fields: [quickLogItems.medicationId],
+		references: [medications.id]
+	})
 }));
 
 export const quickLogCompanionsRelations = relations(quickLogCompanions, ({ one }) => ({

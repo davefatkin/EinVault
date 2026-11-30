@@ -583,7 +583,7 @@ test.describe('caretaker medications', () => {
 			await expect(card.getByRole('link')).toHaveCount(0);
 
 			await card.getByRole('button', { name: 'Given' }).click();
-			await expect(asCaretaker.getByText(/Dose of .* logged/).first()).toBeVisible({
+			await expect(asCaretaker.getByText(`${name} given`).first()).toBeVisible({
 				timeout: 8_000
 			});
 			await expect

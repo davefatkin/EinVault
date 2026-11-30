@@ -4,6 +4,7 @@ import { db, schema } from '#lib/server/db/index.js';
 import { getUpcomingShifts } from '#lib/server/shifts.js';
 import { isMidnightInZone, timezoneProblem, type TimezoneProblem } from '#lib/server/ics.js';
 import { reminderRecurrence, type Recurrence } from '#lib/server/calendarRrule.js';
+import { markdownToPlainText } from '#lib/markdown-plain.js';
 
 export type CalendarKind = 'health' | 'reminder' | 'shift';
 
@@ -18,6 +19,11 @@ export interface CalendarItem {
 	end?: Date;
 	allDay: boolean;
 	recurrence?: Recurrence;
+	/** Detail fields below are plain text and only set when the feed opts in. */
+	notes?: string;
+	vetName?: string;
+	vetClinic?: string;
+	description?: string;
 }
 
 export interface CalendarFilters {
@@ -25,11 +31,39 @@ export interface CalendarFilters {
 	companionIds: string[]; // empty = all visible
 	historyDays: number; // 0 = no lower bound
 	now: Date;
+	/** Include notes, vet details and reminder descriptions. */
+	details?: boolean;
 }
 
 interface FeedUser {
 	id: string;
 	role: 'admin' | 'member' | 'caretaker';
+}
+
+/** Caretakers never get details, whatever the stored flag says. */
+export function feedDetailsFor(user: { role: string; calendarFeedDetails: boolean }): boolean {
+	return user.calendarFeedDetails && user.role !== 'caretaker';
+}
+
+function trimmed(value: string | null): string | undefined {
+	const v = value?.trim();
+	return v ? v : undefined;
+}
+
+function plainText(markdown: string | null): string | undefined {
+	if (!markdown) return undefined;
+	try {
+		return trimmed(markdownToPlainText(markdown));
+	} catch {
+		// A pathological note (deeply nested markup) must not take the feed down.
+		return trimmed(markdown);
+	}
+}
+
+function defined<T extends object>(fields: T): Partial<T> {
+	return Object.fromEntries(
+		Object.entries(fields).filter(([, v]) => v !== undefined)
+	) as Partial<T>;
 }
 
 export function feedTimezone(): string {
@@ -75,6 +109,7 @@ export async function getCalendarItems(
 			? new Date(filters.now.getTime() - filters.historyDays * 24 * 60 * 60 * 1000)
 			: null;
 	const tz = feedTimezone();
+	const details = filters.details === true;
 	const items: CalendarItem[] = [];
 	// Reminders whose logged health event is in the feed; the event stands in for them.
 	const shownEventReminders = new Set<string>();
@@ -97,7 +132,14 @@ export async function getCalendarItems(
 				title: h.title,
 				start: h.occurredAt,
 				...(isIncident ? { end: h.resolvedAt ?? undefined } : {}),
-				allDay: isIncident || isMidnightInZone(h.occurredAt, tz)
+				allDay: isIncident || isMidnightInZone(h.occurredAt, tz),
+				...(details
+					? defined({
+							notes: plainText(h.notes),
+							vetName: trimmed(h.vetName),
+							vetClinic: trimmed(h.vetClinic)
+						})
+					: {})
 			});
 			if (h.reminderId) shownEventReminders.add(h.reminderId);
 		}
@@ -110,6 +152,7 @@ export async function getCalendarItems(
 		const seriesAnchored = new Set<string>();
 		for (const r of reminders) {
 			const companionName = nameById.get(r.companionId) ?? null;
+			const extra = () => (details ? defined({ description: plainText(r.description) }) : {});
 			if (r.isRecurring) {
 				const seriesKey = r.seriesId ?? r.id;
 				if (r.completedAt === null) {
@@ -123,7 +166,8 @@ export async function getCalendarItems(
 						title: r.title,
 						start: r.dueAt,
 						allDay: false,
-						recurrence: reminderRecurrence(r, r.dueAt, tz) ?? undefined
+						recurrence: reminderRecurrence(r, r.dueAt, tz) ?? undefined,
+						...extra()
 					});
 				} else {
 					// A skipped occurrence never happened — keep it off the calendar.
@@ -137,7 +181,8 @@ export async function getCalendarItems(
 						companionName,
 						title: r.title,
 						start: r.dueAt,
-						allDay: false
+						allDay: false,
+						...extra()
 					});
 				}
 			} else {
@@ -150,7 +195,8 @@ export async function getCalendarItems(
 					companionName,
 					title: r.title,
 					start: r.dueAt,
-					allDay: false
+					allDay: false,
+					...extra()
 				});
 			}
 		}
