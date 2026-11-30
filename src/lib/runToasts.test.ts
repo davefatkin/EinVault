@@ -2,14 +2,16 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 import type { QuickLogItemView } from '#lib/quickLogItems.js';
 
 const addToast = vi.fn();
+const deserialize = vi.fn();
+const invalidateAll = vi.fn();
 const pageState = { data: { reminderUndoSeconds: 10 } };
 
-vi.mock('$app/forms', () => ({ deserialize: vi.fn() }));
-vi.mock('$app/navigation', () => ({ invalidateAll: vi.fn() }));
+vi.mock('$app/forms', () => ({ deserialize }));
+vi.mock('$app/navigation', () => ({ invalidateAll }));
 vi.mock('$app/state', () => ({ page: pageState }));
 vi.mock('#lib/components/ui/toast/index.js', () => ({ addToast }));
 
-const { toastQuickLogRun } = await import('./runToasts');
+const { toastQuickLogRun, toastDoseGiven } = await import('./runToasts');
 
 const items: QuickLogItemView[] = [
 	{
@@ -71,6 +73,9 @@ describe('toastQuickLogRun', () => {
 		expect(t.description).toBe('Meal, Walk (30 min), Apoquel given');
 		expect(t.durationMs).toBe(10_000);
 		expect(typeof t.onUndo).toBe('function');
+		// Saved work: Esc dismisses instead of undoing, and there's an X.
+		expect(t.escapeUndoes).toBe(false);
+		expect(t.dismissLabel).toBe('Dismiss');
 	});
 
 	it('adds a line for a skipped dose', () => {
@@ -101,5 +106,54 @@ describe('toastQuickLogRun', () => {
 		const t = toast(run());
 		expect(t.onUndo).toBeUndefined();
 		expect(t.durationMs).toBe(4000);
+	});
+});
+
+describe('undo outcome', () => {
+	beforeEach(() => {
+		addToast.mockClear();
+		invalidateAll.mockClear();
+		pageState.data.reminderUndoSeconds = 10;
+		vi.stubGlobal('location', { href: 'http://localhost/c1' });
+		vi.stubGlobal(
+			'fetch',
+			vi.fn(async () => new Response(''))
+		);
+	});
+
+	async function undoWith(data: Record<string, unknown>, raise: () => void) {
+		deserialize.mockReturnValueOnce({ type: 'success', status: 200, data });
+		raise();
+		const raised = addToast.mock.calls.at(-1)![0];
+		expect(raised.escapeUndoes).toBe(false);
+		raised.onUndo();
+		await vi.waitFor(() => expect(invalidateAll).toHaveBeenCalled());
+		return addToast.mock.calls.at(-1)![0];
+	}
+	const runToast = () => toast(run());
+	const givenToast = () =>
+		toastDoseGiven({
+			locale: 'en',
+			name: 'Apoquel',
+			doseId: 'd1',
+			completedReminderId: null,
+			undoAction: '?/undoDose'
+		});
+	const tooLate = 'Too late to undo. Remove it from the history instead.';
+
+	it('says Undone when the run was reversed', async () => {
+		expect((await undoWith({ quickLogUndone: 3 }, runToast)).title).toBe('Undone');
+	});
+
+	it('says too late when nothing of the run was undone', async () => {
+		expect((await undoWith({ quickLogUndone: 0 }, runToast)).title).toBe(tooLate);
+	});
+
+	it('says Undone when the dose was removed', async () => {
+		expect((await undoWith({ doseUndone: true }, givenToast)).title).toBe('Undone');
+	});
+
+	it('says too late when the dose was not removed', async () => {
+		expect((await undoWith({ doseUndone: false }, givenToast)).title).toBe(tooLate);
 	});
 });

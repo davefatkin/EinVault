@@ -127,14 +127,17 @@
 				<form
 					method="POST"
 					{action}
-					use:enhance={() =>
-						async ({ result, update }) => {
+					use:enhance={() => {
+						submittingId = button.id;
+						return async ({ result, update }) => {
+							submittingId = null;
 							await update({ reset: false });
 							if (result.type === 'success') {
 								openId = null;
 								announce(button, result.data);
 							}
-						}}
+						};
+					}}
 					class="rounded-xl border bg-card p-3 space-y-3 animate-slide-up"
 				>
 					<input type="hidden" name="quickLogId" value={button.id} />
@@ -193,7 +196,8 @@
 					<Button
 						type="submit"
 						size="sm"
-						disabled={selectedIds.length === 0 && !primaryCompanionId}
+						disabled={(selectedIds.length === 0 && !primaryCompanionId) ||
+							submittingId === button.id}
 					>
 						{t(locale, 'quickLog.execute.logNow', { name: button.name })}
 					</Button>

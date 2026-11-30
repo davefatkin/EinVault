@@ -7,6 +7,7 @@ export {
 	resumeToast,
 	suppressNextPause,
 	undoToast,
+	escapeToast,
 	toasts,
 	type Toast as ToastData
 } from './toastStore.svelte';

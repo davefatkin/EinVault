@@ -32,6 +32,12 @@ async function postUndo(locale: Locale, url: URL, fields: Record<string, string>
 			failure = String(data.error ?? data.quickLogError ?? t(locale, 'media.actionFailed'));
 		} else if (result.type !== 'success') {
 			failure = t(locale, 'media.actionFailed');
+		} else {
+			// A success with nothing reversed: the grace period ran out.
+			const data = (result.data ?? {}) as { quickLogUndone?: unknown; doseUndone?: unknown };
+			if (data.quickLogUndone === 0 || data.doseUndone === false) {
+				failure = t(locale, 'common.undoTooLate');
+			}
 		}
 	} catch {
 		failure = t(locale, 'media.actionFailed');
@@ -42,6 +48,15 @@ async function postUndo(locale: Locale, url: URL, fields: Record<string, string>
 			: { title: t(locale, 'common.undone'), durationMs: 3000 }
 	);
 	await invalidateAll();
+}
+
+// The work is saved and Undo writes again, so Esc only dismisses (with an X).
+function savedToastOptions(locale: Locale) {
+	return {
+		undoLabel: t(locale, 'common.reminder.toastUndoLabel'),
+		dismissLabel: t(locale, 'common.reminder.toastDismiss'),
+		escapeUndoes: false
+	};
 }
 
 // Resolved now: the toast can outlive the page it was raised on.
@@ -91,7 +106,7 @@ export function toastQuickLogRun(opts: {
 		description: lines.length > 0 ? lines.join('\n') : undefined,
 		durationMs: canUndo ? windowMs : CONFIRM_MS,
 		onUndo: canUndo ? () => void postUndo(locale, url, { run: JSON.stringify(run) }) : undefined,
-		undoLabel: t(locale, 'common.reminder.toastUndoLabel')
+		...savedToastOptions(locale)
 	});
 }
 
@@ -117,6 +132,6 @@ export function toastDoseGiven(opts: {
 							completedReminderId: opts.completedReminderId ?? ''
 						})
 				: undefined,
-		undoLabel: t(locale, 'common.reminder.toastUndoLabel')
+		...savedToastOptions(locale)
 	});
 }
