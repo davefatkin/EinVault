@@ -22,6 +22,7 @@
 		prefill = { title: '', type: '', notes: '' },
 		oncancel,
 		medicationsHref,
+		reminderId,
 		error = null,
 		extra
 	}: {
@@ -34,6 +35,8 @@
 		oncancel: () => void;
 		/** New events don't take the Medication type; this points there instead. */
 		medicationsHref: string;
+		/** The reminder this event completes; sent so the server can link them. */
+		reminderId?: string;
 		/** A failed save's message, shown at the top of the form. */
 		error?: string | null;
 		/** Rendered above the buttons, e.g. the journal day's attach options. */
@@ -44,6 +47,9 @@
 </script>
 
 <form method="POST" {action} use:localDatetimes use:enhance={submit} class="space-y-4">
+	{#if reminderId}
+		<input type="hidden" name="reminderId" value={reminderId} />
+	{/if}
 	{#if error}
 		<p role="alert" class="text-sm text-destructive">{error}</p>
 	{/if}

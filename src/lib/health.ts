@@ -6,6 +6,7 @@
 // bundle stays clean.
 
 import type { UserRef } from '#lib/types.js';
+import { localDatetimeValue } from '#lib/date.js';
 
 export type HealthEventType =
 	'vet_visit' | 'vaccination' | 'medication' | 'procedure' | 'other' | 'incident';
@@ -85,6 +86,8 @@ export function reminderAllowsLogEvent(reminder: {
  * same rule as the button: no URL when reminderAllowsLogEvent says no.
  */
 export function reminderLogEventUrl(reminder: {
+	id: string;
+	dueAt: Date;
 	companionId: string;
 	type: ReminderType;
 	title: string;
@@ -96,7 +99,9 @@ export function reminderLogEventUrl(reminder: {
 	return healthEventPrefillUrl(reminder.companionId, {
 		title: reminder.title,
 		description: reminder.description,
-		type
+		type,
+		at: reminder.dueAt,
+		reminderId: reminder.id
 	});
 }
 
@@ -108,13 +113,32 @@ export function reminderLogEventUrl(reminder: {
  */
 export function healthEventPrefillUrl(
 	companionId: string,
-	opts: { title: string; description: string | null; type?: HealthEventType }
+	opts: {
+		title: string;
+		description: string | null;
+		type?: HealthEventType;
+		at?: Date;
+		reminderId?: string;
+	}
 ): string {
 	const parts = ['new=1', `title=${encodeURIComponent(opts.title.slice(0, 200))}`];
 	if (opts.type) parts.push(`type=${encodeURIComponent(opts.type)}`);
 	if (opts.description)
 		parts.push(`description=${encodeURIComponent(opts.description.slice(0, 2000))}`);
+	if (opts.at) parts.push(`at=${encodeURIComponent(opts.at.toISOString())}`);
+	if (opts.reminderId) parts.push(`reminder=${encodeURIComponent(opts.reminderId)}`);
 	return `/${companionId}/health?${parts.join('&')}`;
+}
+
+/**
+ * The form's date value for a ?at= prefill: the reminder's due time, capped at
+ * now so an early completion isn't logged in the future. '' when unusable.
+ */
+export function prefillAtValue(raw: string | null, now: Date = new Date()): string {
+	if (!raw) return '';
+	const parsed = new Date(raw);
+	if (Number.isNaN(parsed.getTime())) return '';
+	return localDatetimeValue(parsed < now ? parsed : now);
 }
 
 /** What the shared health/weight detail modal renders. */
