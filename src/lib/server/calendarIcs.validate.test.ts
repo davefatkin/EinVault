@@ -9,6 +9,7 @@ import type { CalendarItem } from './calendar';
 // calendar client / Home Assistant subscribed to this feed".
 
 const TZ = 'America/New_York';
+const LABELS = { shift: 'Care shift', vet: 'Vet' };
 
 function parse(ics: string) {
 	const comp = new ICAL.Component(ICAL.parse(ics));
@@ -30,7 +31,7 @@ function expand(event: ICAL.Event, count: number): ICAL.Time[] {
 
 describe('buildCalendar — real-parser validation', () => {
 	it('parses as a well-formed VCALENDAR with a usable VTIMEZONE and no METHOD', () => {
-		const ics = buildCalendar([], TZ, 'Care shift');
+		const ics = buildCalendar([], TZ, LABELS);
 		const comp = parse(ics);
 		expect(comp.name).toBe('vcalendar');
 		expect(comp.getFirstPropertyValue('version')).toBe('2.0');
@@ -50,7 +51,7 @@ describe('buildCalendar — real-parser validation', () => {
 			start: new Date('2026-06-15T13:00:00Z'),
 			allDay: true
 		};
-		const comp = parse(buildCalendar([item], TZ, 'Care shift'));
+		const comp = parse(buildCalendar([item], TZ, LABELS));
 		const ev = new ICAL.Event(comp.getFirstSubcomponent('vevent')!);
 		expect(ev.summary).toBe('[Biscuit] Vet visit');
 		expect(ev.startDate.isDate).toBe(true);
@@ -71,7 +72,7 @@ describe('buildCalendar — real-parser validation', () => {
 			allDay: false,
 			recurrence: { kind: 'rrule', rrule: 'FREQ=MONTHLY;INTERVAL=1;BYMONTHDAY=15' }
 		};
-		const comp = parse(buildCalendar([item], TZ, 'Care shift'));
+		const comp = parse(buildCalendar([item], TZ, LABELS));
 		const ev = new ICAL.Event(comp.getFirstSubcomponent('vevent')!);
 		expect(ev.isRecurring()).toBe(true);
 
@@ -109,7 +110,7 @@ describe('buildCalendar — real-parser validation', () => {
 			allDay: false,
 			recurrence: { kind: 'rdate', dates }
 		};
-		const comp = parse(buildCalendar([item], TZ, 'Care shift'));
+		const comp = parse(buildCalendar([item], TZ, LABELS));
 		const events = comp.getAllSubcomponents('vevent').map((c) => new ICAL.Event(c));
 		// One standalone VEVENT per occurrence, distinct UIDs, none recurring.
 		expect(events).toHaveLength(3);
@@ -138,7 +139,7 @@ describe('buildCalendar — real-parser validation', () => {
 			start: new Date('2026-06-15T13:00:00Z'),
 			allDay: false
 		};
-		const comp = parse(buildCalendar([item], TZ, 'Care shift'));
+		const comp = parse(buildCalendar([item], TZ, LABELS));
 		const ev = new ICAL.Event(comp.getFirstSubcomponent('vevent')!);
 		// Comma in the companion name survives folding + escaping intact.
 		expect(ev.summary).toBe(`[Rex, Jr] ${item.title}`);
@@ -159,15 +160,15 @@ describe('buildCalendar — real-parser validation', () => {
 			end: new Date('2026-06-15T21:00:00Z'),
 			allDay: false
 		};
-		const comp = parse(buildCalendar([item], TZ, 'Care shift'));
+		const comp = parse(buildCalendar([item], TZ, LABELS));
 		const ev = new ICAL.Event(comp.getFirstSubcomponent('vevent')!);
-		expect(ev.summary).toBe('Care shift');
+		expect(ev.summary).toBe(LABELS.shift);
 		expect(ev.startDate.hour).toBe(9); // 13:00Z -> 09:00 EDT
 		expect(ev.endDate.hour).toBe(17); // 21:00Z -> 17:00 EDT
 	});
 
 	function firstEvent(item: CalendarItem): ICAL.Event {
-		const comp = parse(buildCalendar([item], TZ, 'Care shift'));
+		const comp = parse(buildCalendar([item], TZ, LABELS));
 		return new ICAL.Event(comp.getFirstSubcomponent('vevent')!);
 	}
 
@@ -222,7 +223,7 @@ describe('buildCalendar — real-parser validation', () => {
 		const ics = buildCalendar(
 			[healthItem({ start: new Date('2026-06-10T18:30:00Z'), allDay: false })],
 			TZ,
-			'Care shift'
+			LABELS
 		);
 		const comp = parse(ics);
 		const ev = new ICAL.Event(comp.getFirstSubcomponent('vevent')!);
@@ -244,7 +245,7 @@ describe('buildCalendar — real-parser validation', () => {
 			start: new Date(iso),
 			allDay: false
 		};
-		const ics = buildCalendar([item], tz, 'Care shift');
+		const ics = buildCalendar([item], tz, LABELS);
 		const comp = parse(ics);
 		const vtz = comp.getFirstSubcomponent('vtimezone');
 		if (!vtz) return; // zone unknown to the library: feed falls back to floating times
@@ -253,5 +254,81 @@ describe('buildCalendar — real-parser validation', () => {
 		expect(ics).toContain(`DTSTART;TZID=${blockTzid}:`);
 		expect(ev.startDate.zone.tzid).toBe(blockTzid);
 		expect(ev.startDate.toJSDate().toISOString()).toBe(new Date(iso).toISOString());
+	});
+
+	describe('details', () => {
+		const base: CalendarItem = {
+			kind: 'health',
+			uid: 'health-d@einvault',
+			companionId: 'c1',
+			companionName: 'Biscuit',
+			title: 'Vet visit',
+			start: new Date('2026-06-10T18:30:00Z'),
+			allDay: false
+		};
+		const first = (item: CalendarItem) =>
+			new ICAL.Event(parse(buildCalendar([item], TZ, LABELS)).getFirstSubcomponent('vevent')!);
+
+		it('round-trips a description with newlines, commas, semicolons and a backslash', () => {
+			const text = 'Line one, with comma; semi\\colon \\ back\nLine two';
+			expect(first({ ...base, notes: text }).description).toBe(text);
+		});
+
+		it('composes notes, a blank line and the vet line', () => {
+			const ev = first({ ...base, notes: 'Bring stool sample', vetName: 'Dr. Lee' });
+			expect(ev.description).toBe('Bring stool sample\n\nVet: Dr. Lee');
+		});
+
+		it('emits only the vet line when there are no notes', () => {
+			expect(first({ ...base, vetName: 'Dr. Lee' }).description).toBe('Vet: Dr. Lee');
+		});
+
+		it('puts the clinic in LOCATION', () => {
+			expect(first({ ...base, vetClinic: 'Paws, Inc; Main St' }).location).toBe(
+				'Paws, Inc; Main St'
+			);
+		});
+
+		it('uses a reminder description as DESCRIPTION', () => {
+			const ev = first({ ...base, kind: 'reminder', description: 'Give with food' });
+			expect(ev.description).toBe('Give with food');
+		});
+
+		it('emits neither property when the item has no detail fields', () => {
+			const vevent = parse(buildCalendar([base], TZ, LABELS)).getFirstSubcomponent('vevent')!;
+			expect(vevent.getFirstProperty('description')).toBeNull();
+			expect(vevent.getFirstProperty('location')).toBeNull();
+		});
+
+		it('folds and round-trips a long multi-byte description', () => {
+			const text = 'caf\u00e9 \u{1F415} \u72ac '.repeat(30).trim();
+			expect(text.length).toBeGreaterThan(200);
+			const ics = buildCalendar([{ ...base, notes: text }], TZ, LABELS);
+			for (const line of ics.split('\r\n')) {
+				expect(new TextEncoder().encode(line).length).toBeLessThanOrEqual(75);
+			}
+			expect(first({ ...base, notes: text }).description).toBe(text);
+		});
+
+		it('gives every RDATE occurrence the series description', () => {
+			const dates = [new Date('2026-06-10T18:30:00Z'), new Date('2026-07-10T18:30:00Z')];
+			const comp = parse(
+				buildCalendar(
+					[
+						{
+							...base,
+							kind: 'reminder',
+							description: 'Half a tablet',
+							recurrence: { kind: 'rdate', dates }
+						}
+					],
+					TZ,
+					LABELS
+				)
+			);
+			const events = comp.getAllSubcomponents('vevent');
+			expect(events).toHaveLength(2);
+			for (const e of events) expect(new ICAL.Event(e).description).toBe('Half a tablet');
+		});
 	});
 });

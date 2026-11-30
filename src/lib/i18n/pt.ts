@@ -271,6 +271,7 @@ const messages: Record<keyof Messages, string> = {
 	'layout.caretaker.noUpcomingShifts': 'Sem turno. Nenhum turno agendado.',
 	'layout.caretaker.requiresActiveShift': 'requer turno ativo',
 	'layout.caretaker.shiftCalendarEvent': 'Turno EinVault',
+	'calendar.feed.vetLabel': 'Veterinário',
 
 	// Page: 2FA
 	'page.twofa.title': 'Autenticação de dois fatores',

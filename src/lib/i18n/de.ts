@@ -275,6 +275,7 @@ const messages: Record<keyof Messages, string> = {
 	'layout.caretaker.noUpcomingShifts': 'Nicht im Dienst. Keine Schichten geplant.',
 	'layout.caretaker.requiresActiveShift': 'erfordert aktive Schicht',
 	'layout.caretaker.shiftCalendarEvent': 'EinVault Schicht',
+	'calendar.feed.vetLabel': 'Tierarzt',
 
 	// Page: 2FA
 	'page.twofa.title': 'Zwei-Faktor-Authentifizierung',

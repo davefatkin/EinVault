@@ -273,6 +273,7 @@ const messages: Record<keyof Messages, string> = {
 	'layout.caretaker.noUpcomingShifts': 'Pas de garde. Aucune garde programmée.',
 	'layout.caretaker.requiresActiveShift': 'nécessite une garde active',
 	'layout.caretaker.shiftCalendarEvent': 'Garde EinVault',
+	'calendar.feed.vetLabel': 'Vétérinaire',
 
 	// Page: 2FA
 	'page.twofa.title': 'Authentification à deux facteurs',

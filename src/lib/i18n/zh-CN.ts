@@ -259,6 +259,7 @@ const messages = {
 	'layout.caretaker.noUpcomingShifts': '当前未值班，暂无后续班次安排。',
 	'layout.caretaker.requiresActiveShift': '需要在值班期间操作',
 	'layout.caretaker.shiftCalendarEvent': 'EinVault 照护班次',
+	'calendar.feed.vetLabel': '兽医',
 
 	// Page: 2FA
 	'page.twofa.title': '双重身份验证',

@@ -261,6 +261,7 @@ const messages = {
 	'layout.caretaker.noUpcomingShifts': 'Not on shift. No upcoming shifts scheduled.',
 	'layout.caretaker.requiresActiveShift': 'requires active shift',
 	'layout.caretaker.shiftCalendarEvent': 'EinVault Shift',
+	'calendar.feed.vetLabel': 'Vet',
 
 	// Page: 2FA
 	'page.twofa.title': 'Two-factor authentication',

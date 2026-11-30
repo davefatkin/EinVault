@@ -3,11 +3,11 @@ import { buildCalendar } from './calendarIcs';
 import type { CalendarItem } from './calendar';
 
 const TZ = 'America/New_York';
-const shiftLabel = 'Care shift';
+const labels = { shift: 'Care shift', vet: 'Vet' };
 
 describe('buildCalendar', () => {
 	it('emits a valid VCALENDAR without METHOD and with one VTIMEZONE', () => {
-		const ics = buildCalendar([], TZ, shiftLabel);
+		const ics = buildCalendar([], TZ, labels);
 		expect(ics).toContain('BEGIN:VCALENDAR');
 		expect(ics).toContain('VERSION:2.0');
 		expect(ics).toContain('BEGIN:VTIMEZONE');
@@ -25,7 +25,7 @@ describe('buildCalendar', () => {
 			start: new Date('2026-06-15T13:00:00Z'),
 			allDay: true
 		};
-		const ics = buildCalendar([item], TZ, shiftLabel);
+		const ics = buildCalendar([item], TZ, labels);
 		expect(ics).toContain('DTSTART;VALUE=DATE:20260615');
 		expect(ics).toContain('DTEND;VALUE=DATE:20260616');
 		expect(ics).toContain('SUMMARY:[Biscuit] Vet visit');
@@ -43,7 +43,7 @@ describe('buildCalendar', () => {
 			allDay: false,
 			recurrence: { kind: 'rrule', rrule: 'FREQ=MONTHLY;INTERVAL=1;BYMONTHDAY=15' }
 		};
-		const ics = buildCalendar([item], TZ, shiftLabel);
+		const ics = buildCalendar([item], TZ, labels);
 		expect(ics).toContain('DTSTART;TZID=America/New_York:20260615T090000');
 		expect(ics).toContain('RRULE:FREQ=MONTHLY;INTERVAL=1;BYMONTHDAY=15');
 	});
@@ -66,7 +66,7 @@ describe('buildCalendar', () => {
 				]
 			}
 		};
-		const ics = buildCalendar([item], TZ, shiftLabel);
+		const ics = buildCalendar([item], TZ, labels);
 		// No RDATE/RRULE: each occurrence is its own VEVENT with a distinct, stable UID.
 		expect(ics).not.toContain('RDATE');
 		expect((ics.match(/BEGIN:VEVENT/g) ?? []).length).toBe(3);
@@ -88,13 +88,13 @@ describe('buildCalendar', () => {
 			start: new Date('2026-06-15T13:00:00Z'),
 			allDay: true
 		};
-		const ics = buildCalendar([item], TZ, shiftLabel);
+		const ics = buildCalendar([item], TZ, labels);
 		expect(ics).toContain('CATEGORIES:health,Rex\\, Jr');
 		expect(ics).toContain('SUMMARY:[Rex\\, Jr] Checkup');
 	});
 
 	it('keeps VTIMEZONE lines intact after folding (not space-continued blobs)', () => {
-		const lines = buildCalendar([], TZ, shiftLabel).split('\r\n');
+		const lines = buildCalendar([], TZ, labels).split('\r\n');
 		expect(lines.includes('BEGIN:VTIMEZONE')).toBe(true);
 		expect(lines.includes('END:VTIMEZONE')).toBe(true);
 	});
@@ -110,7 +110,7 @@ describe('buildCalendar', () => {
 			end: new Date('2026-06-15T21:00:00Z'),
 			allDay: false
 		};
-		const ics = buildCalendar([item], TZ, shiftLabel);
+		const ics = buildCalendar([item], TZ, labels);
 		expect(ics).toContain('SUMMARY:Care shift');
 	});
 });

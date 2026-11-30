@@ -1,7 +1,7 @@
 import { describe, it, expect, beforeEach, vi } from 'vitest';
 import { eq } from 'drizzle-orm';
 import { db, schema } from '#lib/server/db/index.js';
-import { getCalendarItems } from './calendar';
+import { getCalendarItems, feedDetailsFor } from './calendar';
 
 vi.mock(
 	'$app/env/private',
@@ -350,5 +350,104 @@ describe('getCalendarItems linked reminders', () => {
 		await logEvent('h-f', 'r-oneoff', '2026-06-10T13:05:00Z');
 		await db.delete(schema.healthEvents).where(eq(schema.healthEvents.id, 'h-f'));
 		expect(await uids()).toContain('reminder-r-oneoff@einvault');
+	});
+});
+
+describe('getCalendarItems details', () => {
+	const FILTERS = { types: [], companionIds: [], historyDays: 0, now: NOW };
+
+	beforeEach(async () => {
+		await db.delete(schema.reminders);
+		await db.delete(schema.healthEvents);
+		await db.delete(schema.companionCaretakers);
+		await db.delete(schema.companions);
+		await db.delete(schema.users);
+		await db
+			.insert(schema.users)
+			.values({ id: 'm1', username: 'm1', displayName: 'M', role: 'member' });
+		await db.insert(schema.companions).values({ id: 'c1', name: 'Rex', isActive: true });
+		await db.insert(schema.healthEvents).values([
+			{
+				id: 'hd1',
+				companionId: 'c1',
+				type: 'vet_visit',
+				title: 'Checkup',
+				notes: 'Temp > 39.5 **ok**',
+				vetName: ' Dr. Lee ',
+				vetClinic: 'Paws Clinic',
+				occurredAt: new Date('2026-06-10T12:00:00Z')
+			},
+			{
+				id: 'hd2',
+				companionId: 'c1',
+				type: 'other',
+				title: 'Empty notes',
+				notes: '***',
+				vetName: '  ',
+				occurredAt: new Date('2026-06-11T12:00:00Z')
+			}
+		]);
+		await db.insert(schema.reminders).values([
+			{
+				id: 'rd1',
+				companionId: 'c1',
+				title: 'One-off',
+				description: 'Give with **food**',
+				type: 'medication',
+				dueAt: new Date('2026-06-20T13:00:00Z'),
+				isRecurring: false
+			},
+			{
+				id: 'rd2',
+				companionId: 'c1',
+				title: 'Daily',
+				description: 'Half a tablet',
+				type: 'medication',
+				dueAt: new Date('2026-06-21T13:00:00Z'),
+				isRecurring: true,
+				recurrenceUnit: 'day',
+				recurrenceInterval: 1,
+				seriesId: 'sd1'
+			}
+		]);
+	});
+
+	const byUid = (items: Awaited<ReturnType<typeof getCalendarItems>>, uid: string) =>
+		items.find((i) => i.uid === uid)!;
+
+	it('adds no detail fields by default', async () => {
+		const items = await getCalendarItems(MEMBER, FILTERS);
+		expect(items.length).toBeGreaterThan(0);
+		for (const i of items) {
+			for (const k of ['notes', 'vetName', 'vetClinic', 'description']) {
+				expect(k in i).toBe(false);
+			}
+		}
+	});
+
+	it('adds plain-text notes, vet and clinic to health items when details is on', async () => {
+		const items = await getCalendarItems(MEMBER, { ...FILTERS, details: true });
+		const h = byUid(items, 'health-hd1@einvault');
+		expect(h.notes).toBe('Temp > 39.5 ok');
+		expect(h.vetName).toBe('Dr. Lee');
+		expect(h.vetClinic).toBe('Paws Clinic');
+	});
+
+	it('adds the description to reminders and series anchors when details is on', async () => {
+		const items = await getCalendarItems(MEMBER, { ...FILTERS, details: true });
+		expect(byUid(items, 'reminder-rd1@einvault').description).toBe('Give with food');
+		expect(byUid(items, 'reminder-series-sd1@einvault').description).toBe('Half a tablet');
+	});
+
+	it('leaves out parts that are empty after trimming', async () => {
+		const items = await getCalendarItems(MEMBER, { ...FILTERS, details: true });
+		const h = byUid(items, 'health-hd2@einvault');
+		for (const k of ['notes', 'vetName', 'vetClinic']) expect(k in h).toBe(false);
+	});
+
+	it('feedDetailsFor never gives caretakers details', () => {
+		expect(feedDetailsFor({ role: 'caretaker', calendarFeedDetails: true })).toBe(false);
+		expect(feedDetailsFor({ role: 'member', calendarFeedDetails: true })).toBe(true);
+		expect(feedDetailsFor({ role: 'member', calendarFeedDetails: false })).toBe(false);
 	});
 });
