@@ -1,6 +1,8 @@
+import { eq } from 'drizzle-orm';
 import { db, schema } from '#lib/server/db/index.js';
 import { generateId } from '#lib/server/utils.js';
 import { t, type Locale } from '#lib/i18n/index.js';
+import { reminderAllowsLogEvent } from '#lib/health.js';
 import { MAX_NOTE_LEN } from '#lib/textLimits.js';
 import {
 	exceedsLen,
@@ -22,13 +24,42 @@ export interface HealthEventInput {
 // Pure insert: one health_events row. Scope/permission checks are the caller's
 // responsibility (the form enforces access via the companion layout; the API
 // route calls authorizeCompanions), so both write paths share this one insert.
+// With a reminderId the row links to that reminder when it qualifies (a
+// completed, non-skipped reminder of this companion that allows a logged
+// event and has none yet); otherwise it is saved unlinked.
 export async function createHealthEvent(
 	companionId: string,
 	input: HealthEventInput,
-	loggedBy: string | null
+	loggedBy: string | null,
+	reminderId?: string | null
 ): Promise<string> {
 	const id = generateId(15);
-	await db.insert(schema.healthEvents).values({ id, companionId, ...input, loggedBy });
+	if (!reminderId) {
+		await db.insert(schema.healthEvents).values({ id, companionId, ...input, loggedBy });
+		return id;
+	}
+	db.transaction((tx) => {
+		const reminder = tx
+			.select()
+			.from(schema.reminders)
+			.where(eq(schema.reminders.id, reminderId))
+			.get();
+		const taken = tx
+			.select({ id: schema.healthEvents.id })
+			.from(schema.healthEvents)
+			.where(eq(schema.healthEvents.reminderId, reminderId))
+			.get();
+		const linkable =
+			!!reminder &&
+			reminder.companionId === companionId &&
+			reminder.completedAt !== null &&
+			reminder.outcome !== 'skipped' &&
+			reminderAllowsLogEvent(reminder) &&
+			!taken;
+		tx.insert(schema.healthEvents)
+			.values({ id, companionId, ...input, loggedBy, reminderId: linkable ? reminderId : null })
+			.run();
+	});
 	return id;
 }
 
