@@ -20,7 +20,16 @@ export async function enableFeedToken(userId: string): Promise<string> {
 }
 
 export async function disableFeedToken(userId: string): Promise<void> {
-	await db.update(schema.users).set({ calendarFeedToken: null }).where(eq(schema.users.id, userId));
+	await db
+		.update(schema.users)
+		.set({ calendarFeedToken: null, calendarFeedDetails: false })
+		.where(eq(schema.users.id, userId));
+}
+
+// Opt in or out of including notes in the feed. Regenerating the token leaves
+// this alone; disabling the feed resets it.
+export async function setFeedDetails(userId: string, on: boolean): Promise<void> {
+	await db.update(schema.users).set({ calendarFeedDetails: on }).where(eq(schema.users.id, userId));
 }
 
 // Resolve a raw token to its owning user, or null. Lookup is by hash, so match

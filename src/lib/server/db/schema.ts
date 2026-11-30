@@ -23,6 +23,9 @@ export const users = sqliteTable(
 		displayName: text('display_name').notNull(),
 		passwordHash: text('password_hash'),
 		calendarFeedToken: text('calendar_feed_token'),
+		calendarFeedDetails: integer('calendar_feed_details', { mode: 'boolean' })
+			.notNull()
+			.default(false),
 		role: text('role', { enum: ['admin', 'member', 'caretaker'] })
 			.notNull()
 			.default('member'),
