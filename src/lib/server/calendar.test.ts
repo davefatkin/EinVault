@@ -1,4 +1,5 @@
 import { describe, it, expect, beforeEach, vi } from 'vitest';
+import { eq } from 'drizzle-orm';
 import { db, schema } from '#lib/server/db/index.js';
 import { getCalendarItems } from './calendar';
 
@@ -234,5 +235,124 @@ describe('getCalendarItems health timing', () => {
 	it('keeps an ongoing incident older than the window', async () => {
 		await add('i5', 'incident', '2026-01-01T12:00:00Z');
 		expect(await find('i5', 30)).toBeDefined();
+	});
+});
+
+describe('getCalendarItems linked reminders', () => {
+	const FILTERS: Parameters<typeof getCalendarItems>[1] = {
+		types: [],
+		companionIds: [],
+		historyDays: 90,
+		now: NOW
+	};
+
+	beforeEach(async () => {
+		await db.delete(schema.reminders);
+		await db.delete(schema.healthEvents);
+		await db.delete(schema.companionCaretakers);
+		await db.delete(schema.companions);
+		await db.delete(schema.users);
+		await db
+			.insert(schema.users)
+			.values({ id: 'm1', username: 'm1', displayName: 'M', role: 'member' });
+		await db.insert(schema.companions).values({ id: 'c-active', name: 'Active', isActive: true });
+		await db.insert(schema.reminders).values([
+			{
+				id: 'r-oneoff',
+				companionId: 'c-active',
+				title: 'One-off',
+				type: 'medication',
+				dueAt: new Date('2026-06-10T13:00:00Z'),
+				isRecurring: false,
+				completedAt: new Date('2026-06-10T13:05:00Z'),
+				outcome: 'completed'
+			},
+			{
+				id: 'r-occ',
+				companionId: 'c-active',
+				title: 'Occurrence',
+				type: 'medication',
+				dueAt: new Date('2026-06-11T13:00:00Z'),
+				isRecurring: true,
+				seriesId: 'ser1',
+				completedAt: new Date('2026-06-11T13:05:00Z'),
+				outcome: 'completed'
+			},
+			{
+				id: 'r-open',
+				companionId: 'c-active',
+				title: 'Open',
+				type: 'medication',
+				dueAt: new Date('2026-06-18T13:00:00Z'),
+				isRecurring: true,
+				seriesId: 'ser1'
+			},
+			{
+				id: 'r-plain',
+				companionId: 'c-active',
+				title: 'Plain',
+				type: 'medication',
+				dueAt: new Date('2026-06-12T13:00:00Z'),
+				isRecurring: false,
+				completedAt: new Date('2026-06-12T13:05:00Z'),
+				outcome: 'completed'
+			}
+		]);
+	});
+
+	function logEvent(id: string, reminderId: string | null, occurredAt: string) {
+		return db.insert(schema.healthEvents).values({
+			id,
+			companionId: 'c-active',
+			type: 'vet_visit',
+			title: id,
+			occurredAt: new Date(occurredAt),
+			reminderId
+		});
+	}
+
+	async function uids(filters = FILTERS) {
+		return (await getCalendarItems(MEMBER, filters)).map((i) => i.uid);
+	}
+
+	it('hides a completed one-off whose linked event is in the feed', async () => {
+		await logEvent('h-a', 'r-oneoff', '2026-06-10T13:05:00Z');
+		const got = await uids();
+		expect(got).toContain('health-h-a@einvault');
+		expect(got).not.toContain('reminder-r-oneoff@einvault');
+	});
+
+	it('hides a completed recurring occurrence whose linked event is in the feed', async () => {
+		await logEvent('h-b', 'r-occ', '2026-06-11T13:05:00Z');
+		const got = await uids();
+		expect(got).not.toContain('reminder-r-occ@einvault');
+		expect(got).toContain('reminder-series-ser1@einvault');
+	});
+
+	it('keeps an unlinked completed reminder', async () => {
+		await logEvent('h-c', 'r-oneoff', '2026-06-10T13:05:00Z');
+		expect(await uids()).toContain('reminder-r-plain@einvault');
+	});
+
+	it('keeps the linked reminder in a reminders-only feed', async () => {
+		await logEvent('h-d', 'r-oneoff', '2026-06-10T13:05:00Z');
+		expect(await uids({ ...FILTERS, types: ['reminder'] })).toContain('reminder-r-oneoff@einvault');
+	});
+
+	it('keeps the linked reminder when the event is outside the history window', async () => {
+		await db
+			.update(schema.reminders)
+			.set({ dueAt: new Date('2026-06-10T13:00:00Z') })
+			.where(eq(schema.reminders.id, 'r-oneoff'));
+		await logEvent('h-e', 'r-oneoff', '2026-04-16T13:00:00Z');
+		const got = await uids({ ...FILTERS, historyDays: 30 });
+		expect(got).not.toContain('health-h-e@einvault');
+		expect(got).toContain('reminder-r-oneoff@einvault');
+	});
+
+	it('shows the reminder again once the linked event is deleted', async () => {
+		await logEvent('h-f', 'r-oneoff', '2026-06-10T13:05:00Z');
+		await db.delete(schema.healthEvents).where(eq(schema.healthEvents.id, 'h-f'));
+		expect(await uids()).toContain('reminder-r-oneoff@einvault');
 	});
 });

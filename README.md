@@ -62,7 +62,7 @@ Want a look before you self-host? There's a read-only demo at **[demo.einvault.a
 - **Bearer-token API:** log activities and journal entries, manage notes, record health and weight, manage reminders, list medications and log doses, and read companion, shift, and roster data headlessly from smart buttons, scripts, and devices
 - **Reminders:** recurring and one-time reminders for medications, vaccinations, grooming, and more
 - **Search:** full-text search across journals, notes, health, activity, reminders, medications, supplies, documents, and media, with `@companion`, `#type`, and date-range filters (members and admins)
-- **Calendar feed:** subscribe to health events, reminders (with recurrence), and shifts from any calendar app or Home Assistant via a personal, revocable ICS URL
+- **Calendar feed:** subscribe to health events, reminders (with recurrence), and shifts from any calendar app or Home Assistant via a personal, revocable ICS URL. Completed reminders stay in the feed as history unless a health event was logged from them (one-offs until 30 days after completion, recurring occurrences within `CALENDAR_FEED_HISTORY_DAYS`)
 - **Role-based access:** admins manage the app, members track health, caretakers log activities
 - **Self-contained:** single Docker container, SQLite database, no external dependencies
 - **Localization:** English, German, Spanish, French, Italian, Portuguese, and Simplified Chinese (non-English translations are AI-assisted and may contain errors)

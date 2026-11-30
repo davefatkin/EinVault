@@ -76,6 +76,8 @@ export async function getCalendarItems(
 			: null;
 	const tz = feedTimezone();
 	const items: CalendarItem[] = [];
+	// Reminders whose logged health event is in the feed; the event stands in for them.
+	const shownEventReminders = new Set<string>();
 
 	if (ids.length > 0 && wants(filters, 'health')) {
 		const health = await db.query.healthEvents.findMany({
@@ -97,6 +99,7 @@ export async function getCalendarItems(
 				...(isIncident ? { end: h.resolvedAt ?? undefined } : {}),
 				allDay: isIncident || isMidnightInZone(h.occurredAt, tz)
 			});
+			if (h.reminderId) shownEventReminders.add(h.reminderId);
 		}
 	}
 
@@ -125,6 +128,7 @@ export async function getCalendarItems(
 				} else {
 					// A skipped occurrence never happened — keep it off the calendar.
 					if (r.outcome === 'skipped') continue;
+					if (shownEventReminders.has(r.id)) continue;
 					if (lower && r.dueAt < lower) continue;
 					items.push({
 						kind: 'reminder',
@@ -137,6 +141,7 @@ export async function getCalendarItems(
 					});
 				}
 			} else {
+				if (r.completedAt !== null && shownEventReminders.has(r.id)) continue;
 				if (lower && r.dueAt < lower) continue;
 				items.push({
 					kind: 'reminder',
