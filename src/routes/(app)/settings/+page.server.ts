@@ -25,6 +25,7 @@ import {
 	API_TOKENS_ENABLED,
 	DEMO_MODE
 } from '#lib/server/env.js';
+import { feedTimezoneProblem } from '#lib/server/calendar.js';
 import { enableFeedToken, disableFeedToken } from '#lib/server/calendarToken.js';
 import { listApiTokens } from '#lib/server/api-tokens.js';
 import {
@@ -98,6 +99,7 @@ export const load: PageServerLoad = async ({ locals }) => {
 		mailEnabled: isMailEnabled(),
 		ntfyEnabled: isNtfyEnabled(),
 		calendarFeedAvailable: CALENDAR_FEED_ENABLED,
+		calendarTimezoneProblem: CALENDAR_FEED_ENABLED ? feedTimezoneProblem() : null,
 		calendarFeedEnabled: calUser?.calendarFeedToken != null,
 		apiTokensAvailable: API_TOKENS_ENABLED,
 		apiAccessEnabled: locals.user.apiAccessEnabled,

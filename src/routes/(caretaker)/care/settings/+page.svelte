@@ -222,6 +222,7 @@
 		<CalendarFeedCard
 			calendarToken={form?.calendarToken}
 			calendarFeedEnabled={data.calendarFeedEnabled}
+			timezoneProblem={data.calendarTimezoneProblem}
 		/>
 	{/if}
 

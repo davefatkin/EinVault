@@ -7,10 +7,12 @@
 
 	let {
 		calendarToken,
-		calendarFeedEnabled
+		calendarFeedEnabled,
+		timezoneProblem = null
 	}: {
 		calendarToken?: string | null;
 		calendarFeedEnabled: boolean;
+		timezoneProblem?: 'unset' | 'invalid' | null;
 	} = $props();
 
 	const locale = getLocale();
@@ -23,6 +25,19 @@
 	</CardHeader>
 	<CardContent class="space-y-4">
 		<p class="text-sm text-muted-foreground">{t(locale, 'settings.calendar.description')}</p>
+
+		{#if timezoneProblem}
+			<Alert variant={timezoneProblem === 'invalid' ? 'coral' : 'default'}>
+				<AlertDescription class="text-xs">
+					{t(
+						locale,
+						timezoneProblem === 'unset'
+							? 'settings.calendar.tzUnset'
+							: 'settings.calendar.tzInvalid'
+					)}
+				</AlertDescription>
+			</Alert>
+		{/if}
 
 		{#snippet manageButtons()}
 			<div class="flex gap-2">

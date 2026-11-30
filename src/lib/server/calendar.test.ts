@@ -1,6 +1,15 @@
-import { describe, it, expect, beforeEach } from 'vitest';
+import { describe, it, expect, beforeEach, vi } from 'vitest';
 import { db, schema } from '#lib/server/db/index.js';
 import { getCalendarItems } from './calendar';
+
+vi.mock(
+	'$app/env/private',
+	() =>
+		new Proxy({} as Record<string, string | undefined>, {
+			get: (_, key: string) => (key === 'TZ' ? 'America/New_York' : process.env[key]),
+			has: () => true
+		})
+);
 
 const MEMBER = { id: 'm1', role: 'member' as const };
 const NOW = new Date('2026-06-15T12:00:00Z');
@@ -153,5 +162,77 @@ describe('getCalendarItems', () => {
 			{ types: [], companionIds: ['c-active'], historyDays: 90, now: NOW }
 		);
 		expect(items.every((i) => i.kind !== 'shift')).toBe(true);
+	});
+});
+
+describe('getCalendarItems health timing', () => {
+	beforeEach(async () => {
+		await seed();
+		await db.delete(schema.healthEvents);
+	});
+
+	async function add(
+		id: string,
+		type: 'vet_visit' | 'incident',
+		occurredAt: string,
+		resolvedAt: string | null = null
+	) {
+		await db.insert(schema.healthEvents).values({
+			id,
+			companionId: 'c-active',
+			type,
+			title: id,
+			occurredAt: new Date(occurredAt),
+			resolvedAt: resolvedAt ? new Date(resolvedAt) : null
+		});
+	}
+
+	async function find(id: string, historyDays = 0) {
+		const items = await getCalendarItems(MEMBER, {
+			types: ['health'],
+			companionIds: [],
+			historyDays,
+			now: NOW
+		});
+		return items.find((i) => i.uid === `health-${id}@einvault`);
+	}
+
+	it('sends a non-incident health event as timed', async () => {
+		await add('t1', 'vet_visit', '2026-06-10T18:30:00Z');
+		const item = await find('t1');
+		expect(item?.allDay).toBe(false);
+		expect(item?.end).toBeUndefined();
+	});
+
+	it('keeps a health event at local midnight all-day', async () => {
+		await add('t2', 'vet_visit', '2026-06-10T04:00:00Z');
+		expect((await find('t2'))?.allDay).toBe(true);
+	});
+
+	it('keeps an incident all-day even with a time', async () => {
+		await add('i1', 'incident', '2026-06-10T18:30:00Z');
+		const item = await find('i1');
+		expect(item?.allDay).toBe(true);
+		expect(item?.end).toBeUndefined();
+	});
+
+	it('carries resolvedAt as the end of a resolved incident', async () => {
+		await add('i2', 'incident', '2026-06-10T18:30:00Z', '2026-06-12T15:00:00Z');
+		expect((await find('i2'))?.end).toEqual(new Date('2026-06-12T15:00:00Z'));
+	});
+
+	it('includes an incident that started before the window but resolved inside it', async () => {
+		await add('i3', 'incident', '2026-04-01T12:00:00Z', '2026-06-01T12:00:00Z');
+		expect(await find('i3', 30)).toBeDefined();
+	});
+
+	it('drops an incident resolved before the window', async () => {
+		await add('i4', 'incident', '2026-04-01T12:00:00Z', '2026-04-02T12:00:00Z');
+		expect(await find('i4', 30)).toBeUndefined();
+	});
+
+	it('keeps an ongoing incident older than the window', async () => {
+		await add('i5', 'incident', '2026-01-01T12:00:00Z');
+		expect(await find('i5', 30)).toBeDefined();
 	});
 });

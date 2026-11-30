@@ -405,6 +405,10 @@ const messages: Record<keyof Messages, string> = {
 	'settings.calendar.enabled': 'Votre flux de calendrier est activé.',
 	'settings.calendar.help':
 		'Compatible avec Apple Calendar, Google Calendar, Thunderbird et Home Assistant (Remote Calendar). Le flux se met à jour quand votre application de calendrier se synchronise.',
+	'settings.calendar.tzUnset':
+		"Le fuseau horaire du serveur (TZ) n'est pas défini, donc le flux utilise UTC pour les dates sur la journée entière et les rappels récurrents. Un administrateur peut définir TZ pour corriger cela.",
+	'settings.calendar.tzInvalid':
+		"Le fuseau horaire du serveur (TZ) n'est pas un fuseau horaire reconnu, donc le flux est vide. Un administrateur peut corriger TZ pour résoudre cela.",
 
 	// Page: Login
 	'page.login.title': 'Se connecter',

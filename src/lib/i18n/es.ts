@@ -406,6 +406,10 @@ const messages: Record<keyof Messages, string> = {
 	'settings.calendar.enabled': 'Tu feed de calendario está activado.',
 	'settings.calendar.help':
 		'Compatible con Apple Calendar, Google Calendar, Thunderbird y Home Assistant (Remote Calendar). El feed se actualiza cuando tu app de calendario se sincroniza.',
+	'settings.calendar.tzUnset':
+		'La zona horaria del servidor (TZ) no está definida, por lo que el feed usa UTC para las fechas de todo el día y los recordatorios recurrentes. Un administrador puede definir TZ para solucionarlo.',
+	'settings.calendar.tzInvalid':
+		'La zona horaria del servidor (TZ) no es una zona horaria válida, por lo que el feed está vacío. Un administrador puede corregir TZ para solucionarlo.',
 
 	// Page: Login
 	'page.login.title': 'Iniciar sesión',
