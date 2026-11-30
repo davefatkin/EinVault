@@ -11,6 +11,7 @@ import {
 	exceedsLen,
 	type UserRole
 } from '#lib/server/validation.js';
+import type { QuickLogItemInput } from '#lib/quickLogItems.js';
 import { MAX_NOTE_LEN } from '#lib/server/env.js';
 import {
 	createQuickLog,
@@ -28,34 +29,91 @@ import {
 
 type ActionUser = { id: string; role: UserRole };
 
+// Items arrive as indexed fields (`items[i].kind`, `.type`, `.subtypes`,
+// repeated, `.durationMinutes`, `.note`, `.medicationId`) in submit order. The
+// legacy single-activity encoding (top-level `type`, `subtypes`, ...) is still
+// accepted as one activity item.
+function parseItems(
+	data: FormData,
+	locale: Locale
+): { items: QuickLogItemInput[] } | { error: ReturnType<typeof fail> } {
+	const indexes = new Set<number>();
+	for (const key of data.keys()) {
+		const m = /^items\[(\d+)\]\./.exec(key);
+		if (m) indexes.add(Number(m[1]));
+	}
+	const items: QuickLogItemInput[] = [];
+	if (indexes.size === 0) {
+		const type = parseDailyEventType(String(data.get('type') ?? ''));
+		if (!type) return { error: fail(400, { quickLogError: t(locale, 'error.typeRequired') }) };
+		const note = parseItemNote(data.get('note'), locale);
+		if ('error' in note) return note;
+		items.push({
+			kind: 'activity',
+			type,
+			subtypes: data.getAll('subtypes').map(String),
+			durationMinutes: parseDurationMinutes(data.get('durationMinutes')),
+			note: note.value
+		});
+		return { items };
+	}
+	for (const i of [...indexes].sort((a, b) => a - b)) {
+		const field = (name: string) => data.get(`items[${i}].${name}`);
+		if (String(field('kind') ?? '') === 'dose') {
+			const medicationId = String(field('medicationId') ?? '').trim();
+			if (medicationId) items.push({ kind: 'dose', medicationId });
+			continue;
+		}
+		const type = parseDailyEventType(String(field('type') ?? ''));
+		if (!type) return { error: fail(400, { quickLogError: t(locale, 'error.typeRequired') }) };
+		const note = parseItemNote(field('note'), locale);
+		if ('error' in note) return note;
+		items.push({
+			kind: 'activity',
+			type,
+			subtypes: data.getAll(`items[${i}].subtypes`).map(String),
+			durationMinutes: parseDurationMinutes(field('durationMinutes')),
+			note: note.value
+		});
+	}
+	if (!items.some((i) => i.kind === 'activity')) {
+		return { error: fail(400, { quickLogError: t(locale, 'quickLog.error.needsActivity') }) };
+	}
+	return { items };
+}
+
+function parseItemNote(
+	raw: string | File | null,
+	locale: Locale
+): { value: string | null } | { error: ReturnType<typeof fail> } {
+	const text = String(raw ?? '');
+	if (exceedsLen(text, MAX_NOTE_LEN)) {
+		return {
+			error: fail(400, { quickLogError: t(locale, 'error.noteTooLong', { max: MAX_NOTE_LEN }) })
+		};
+	}
+	return { value: text.trim() || null };
+}
+
 function parseQuickLogForm(
 	data: FormData,
 	locale: Locale
 ): { input: QuickLogInput } | { error: ReturnType<typeof fail> } {
 	const name = parseShortName(data.get('name'));
-	const type = parseDailyEventType(String(data.get('type') ?? ''));
 	if (!name) return { error: fail(400, { quickLogError: t(locale, 'error.nameRequired') }) };
-	if (!type) return { error: fail(400, { quickLogError: t(locale, 'error.typeRequired') }) };
+
+	const parsedItems = parseItems(data, locale);
+	if ('error' in parsedItems) return parsedItems;
 
 	const companionIds = parseIdArray(data.getAll('companionIds').map(String));
 	if (companionIds.length === 0) {
 		return { error: fail(400, { quickLogError: t(locale, 'error.noCompanionsSelected') }) };
 	}
 
-	const rawNote = String(data.get('note') ?? '');
-	if (exceedsLen(rawNote, MAX_NOTE_LEN)) {
-		return {
-			error: fail(400, { quickLogError: t(locale, 'error.noteTooLong', { max: MAX_NOTE_LEN }) })
-		};
-	}
-
 	return {
 		input: {
 			name,
-			type,
-			durationMinutes: parseDurationMinutes(data.get('durationMinutes')),
-			subtypes: data.getAll('subtypes').map(String),
-			note: rawNote.trim() || null,
+			items: parsedItems.items,
 			isEnabled: data.get('isEnabled') !== 'false',
 			companionIds
 		}

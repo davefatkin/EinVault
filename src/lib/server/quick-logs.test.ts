@@ -1,5 +1,7 @@
 import { describe, it, expect, beforeAll } from 'vitest';
 import { eq, inArray } from 'drizzle-orm';
+import type { DailyEventType } from '#lib/activityTypes.js';
+import type { QuickLogItemInput } from '#lib/quickLogItems.js';
 import { db, schema } from '#lib/server/db/index.js';
 import {
 	createQuickLog,
@@ -18,6 +20,13 @@ const HOUR = 60 * 60 * 1000;
 const OWNER = { id: 'ql-owner', role: 'member' as const };
 const OTHER = { id: 'ql-other', role: 'member' as const };
 const CT = { id: 'ql-ct', role: 'caretaker' as const };
+
+function act(
+	type: DailyEventType,
+	over: Partial<{ subtypes: string[]; durationMinutes: number | null; note: string | null }> = {}
+): QuickLogItemInput {
+	return { kind: 'activity', type, subtypes: [], durationMinutes: null, note: null, ...over };
+}
 
 describe('quick logs', () => {
 	beforeAll(async () => {
@@ -43,17 +52,18 @@ describe('quick logs', () => {
 
 	const baseInput = {
 		name: 'Evening walk',
-		type: 'walk' as const,
-		durationMinutes: 30,
-		note: 'around the block',
+		items: [act('walk', { durationMinutes: 30, note: 'around the block' })],
 		isEnabled: true,
-		subtypes: [],
 		companionIds: ['ql-c1', 'ql-c2']
 	};
 
 	it('create assigns companions and appends sortOrder', async () => {
 		const id1 = await createQuickLog(OWNER, baseInput);
-		const id2 = await createQuickLog(OWNER, { ...baseInput, name: 'Breakfast', type: 'meal' });
+		const id2 = await createQuickLog(OWNER, {
+			...baseInput,
+			name: 'Breakfast',
+			items: [act('meal', { durationMinutes: 20 })]
+		});
 
 		const list = await listQuickLogs(OWNER.id);
 		const q1 = list.find((q) => q.id === id1)!;
@@ -256,13 +266,12 @@ describe('quick logs', () => {
 		const id = await createQuickLog(OWNER, {
 			...baseInput,
 			name: 'Pee break',
-			type: 'bathroom',
-			durationMinutes: null,
-			subtypes: ['pee'],
+			items: [act('bathroom', { subtypes: ['pee'] })],
 			companionIds: ['ql-c1']
 		});
 		const list = await listQuickLogs(OWNER.id);
 		expect(list.find((q) => q.id === id)?.subtypes).toEqual(['pee']);
+		expect(list.find((q) => q.id === id)?.items[0].kind).toBe('activity');
 
 		const res = await executeQuickLog({ user: OWNER, quickLogId: id, companionIds: ['ql-c1'] });
 		expect(res.ok).toBe(true);
@@ -277,7 +286,7 @@ describe('quick logs', () => {
 		const id = await createQuickLog(OWNER, {
 			...baseInput,
 			name: 'Bad subtype',
-			subtypes: ['pee'] // walk has no 'pee'
+			items: [act('walk', { subtypes: ['pee'] })] // walk has no 'pee'
 		});
 		const list = await listQuickLogs(OWNER.id);
 		expect(list.find((q) => q.id === id)?.subtypes).toBeNull();
@@ -306,10 +315,7 @@ describe('quick logs and species', () => {
 	it('create and update drop targets whose species cannot have the type', async () => {
 		const input = {
 			name: 'Potty save',
-			type: 'bathroom' as const,
-			durationMinutes: null,
-			subtypes: [],
-			note: null,
+			items: [act('bathroom')],
 			isEnabled: true,
 			companionIds: [dogId, catId]
 		};
@@ -318,7 +324,7 @@ describe('quick logs and species', () => {
 			(await listQuickLogs(user.id)).find((q) => q.id === id)!.companions.map((c) => c.companionId);
 		expect(await assignedIds()).toEqual([dogId]);
 
-		await updateQuickLog(user, id, { ...input, type: 'litter' });
+		await updateQuickLog(user, id, { ...input, items: [act('litter')] });
 		expect(await assignedIds()).toEqual([catId]);
 		await deleteQuickLog(user.id, id);
 	});
@@ -326,10 +332,7 @@ describe('quick logs and species', () => {
 	it('executeQuickLog skips a cat for a bathroom quick log', async () => {
 		const id = await createQuickLog(user, {
 			name: 'Potty',
-			type: 'bathroom',
-			durationMinutes: null,
-			subtypes: [],
-			note: null,
+			items: [act('bathroom')],
 			isEnabled: true,
 			companionIds: [dogId]
 		});
@@ -346,10 +349,7 @@ describe('quick logs and species', () => {
 	it('executeQuickLog returns typeNotAllowedForSpecies when every target is disallowed', async () => {
 		const id = await createQuickLog(user, {
 			name: 'Potty cat',
-			type: 'bathroom',
-			durationMinutes: null,
-			subtypes: [],
-			note: null,
+			items: [act('bathroom')],
 			isEnabled: true,
 			companionIds: []
 		});
@@ -368,10 +368,7 @@ describe('quick logs and species', () => {
 		} as typeof schema.companions.$inferInsert);
 		const id = await createQuickLog(user, {
 			name: 'Potty remembered',
-			type: 'bathroom',
-			durationMinutes: null,
-			subtypes: [],
-			note: null,
+			items: [act('bathroom')],
 			isEnabled: true,
 			companionIds: [dogId, pupId]
 		});
@@ -400,10 +397,7 @@ describe('quick logs and species', () => {
 	it('listQuickLogButtons filters targets and hides buttons by species', async () => {
 		const id = await createQuickLog(user, {
 			name: 'Potty both',
-			type: 'bathroom',
-			durationMinutes: null,
-			subtypes: [],
-			note: null,
+			items: [act('bathroom')],
 			isEnabled: true,
 			companionIds: [dogId]
 		});
@@ -419,5 +413,146 @@ describe('quick logs and species', () => {
 		expect(onDog.find((x) => x.id === id)).toBeDefined();
 
 		await deleteQuickLog(user.id, id);
+	});
+});
+
+describe('quick log items', () => {
+	const owner = { id: 'qi-owner', role: 'member' as const };
+	const member2 = { id: 'qi-member', role: 'member' as const };
+	const ct = { id: 'qi-ct', role: 'caretaker' as const };
+	const dog = 'qi-dog';
+	const dog2 = 'qi-dog2';
+	const cat = 'qi-cat';
+	const medActive = 'qi-med-active';
+	const medEnded = 'qi-med-ended';
+	const medOther = 'qi-med-other';
+
+	beforeAll(async () => {
+		await db.insert(schema.users).values([
+			{ id: owner.id, username: owner.id, displayName: 'O', role: 'member' },
+			{ id: member2.id, username: member2.id, displayName: 'M', role: 'member' },
+			{ id: ct.id, username: ct.id, displayName: 'C', role: 'caretaker' }
+		] as (typeof schema.users.$inferInsert)[]);
+		await db.insert(schema.companions).values([
+			{ id: dog, name: 'Dog', species: 'dog' },
+			{ id: dog2, name: 'Dog2', species: 'dog' },
+			{ id: cat, name: 'Cat', species: 'cat' }
+		] as (typeof schema.companions.$inferInsert)[]);
+		await db.insert(schema.companionCaretakers).values({ companionId: dog, userId: ct.id });
+		await db.insert(schema.caretakerShifts).values({
+			id: 'qi-shift',
+			userId: ct.id,
+			startAt: new Date(Date.now() - HOUR),
+			endAt: new Date(Date.now() + HOUR)
+		} as typeof schema.caretakerShifts.$inferInsert);
+		await db.insert(schema.medications).values([
+			{ id: medActive, companionId: dog, name: 'Apoquel', startedOn: '2020-01-01' },
+			{
+				id: medEnded,
+				companionId: dog,
+				name: 'Old',
+				startedOn: '2020-01-01',
+				endedOn: '2021-01-01'
+			},
+			{ id: medOther, companionId: dog2, name: 'Other', startedOn: '2020-01-01' }
+		] as (typeof schema.medications.$inferInsert)[]);
+	});
+
+	const dose = (medicationId: string): QuickLogItemInput => ({ kind: 'dose', medicationId });
+	const input = (items: QuickLogItemInput[], companionIds = [dog]) => ({
+		name: 'Routine',
+		items,
+		isEnabled: true,
+		companionIds
+	});
+	const itemsOf = async (userId: string, id: string) =>
+		(await listQuickLogs(userId)).find((q) => q.id === id)!.items;
+
+	it('stores meal, walk and dose in order and mirrors the first activity', async () => {
+		const id = await createQuickLog(
+			owner,
+			input([
+				act('meal', { note: 'kibble' }),
+				act('walk', { durationMinutes: 15 }),
+				dose(medActive)
+			])
+		);
+		const items = await itemsOf(owner.id, id);
+		expect(items.map((i) => [i.position, i.kind])).toEqual([
+			[0, 'activity'],
+			[1, 'activity'],
+			[2, 'dose']
+		]);
+		expect(items[0]).toMatchObject({ type: 'meal', note: 'kibble', durationMinutes: null });
+		expect(items[1]).toMatchObject({ type: 'walk', durationMinutes: 15 });
+		expect(items[2]).toMatchObject({ medicationId: medActive, medicationName: 'Apoquel' });
+		const row = (await listQuickLogs(owner.id)).find((q) => q.id === id)!;
+		expect(row.type).toBe('meal');
+		expect(row.note).toBe('kibble');
+		await deleteQuickLog(owner.id, id);
+	});
+
+	it('rejects a quick log with no activity item', async () => {
+		await expect(createQuickLog(owner, input([dose(medActive)]))).rejects.toThrow(/activity/);
+		const id = await createQuickLog(owner, input([act('meal')]));
+		await expect(updateQuickLog(owner, id, input([dose(medActive)]))).rejects.toThrow(/activity/);
+		await deleteQuickLog(owner.id, id);
+	});
+
+	it('caretakers never keep dose items', async () => {
+		const id = await createQuickLog(ct, input([act('meal'), dose(medActive)]));
+		expect((await itemsOf(ct.id, id)).map((i) => i.kind)).toEqual(['activity']);
+		await deleteQuickLog(ct.id, id);
+	});
+
+	it('drops doses for ended or unassigned-companion medications', async () => {
+		const id = await createQuickLog(
+			owner,
+			input([act('meal'), dose(medEnded), dose(medOther), dose(medActive)])
+		);
+		const items = await itemsOf(owner.id, id);
+		expect(items.map((i) => i.kind)).toEqual(['activity', 'dose']);
+		expect(items[1]).toMatchObject({ medicationId: medActive, position: 1 });
+		await deleteQuickLog(owner.id, id);
+	});
+
+	it('update replaces all items', async () => {
+		const id = await createQuickLog(owner, input([act('meal'), dose(medActive)]));
+		await updateQuickLog(owner, id, input([act('walk', { durationMinutes: 10 })]));
+		const items = await itemsOf(owner.id, id);
+		expect(items).toHaveLength(1);
+		expect(items[0]).toMatchObject({ type: 'walk', position: 0, durationMinutes: 10 });
+		const row = (await listQuickLogs(owner.id)).find((q) => q.id === id)!;
+		expect(row.type).toBe('walk');
+		await deleteQuickLog(owner.id, id);
+	});
+
+	it('buttons carry items with medication names and the first activity type', async () => {
+		const id = await createQuickLog(owner, input([dose(medActive), act('walk')]));
+		// dose first is allowed as long as an activity exists somewhere
+		const b = (await listQuickLogButtons(owner)).find((x) => x.id === id)!;
+		expect(b.type).toBe('walk');
+		expect(b.items.map((i) => i.kind)).toEqual(['dose', 'activity']);
+		expect(b.items[0]).toMatchObject({ medicationName: 'Apoquel', companionId: dog });
+		await deleteQuickLog(owner.id, id);
+	});
+
+	it('keeps a cat assigned when any activity item allows its species', async () => {
+		const id = await createQuickLog(owner, input([act('walk'), act('litter')], [dog, cat]));
+		const q = (await listQuickLogs(owner.id)).find((x) => x.id === id)!;
+		expect(q.companions.map((c) => c.companionId).sort()).toEqual([cat, dog].sort());
+		await deleteQuickLog(owner.id, id);
+	});
+
+	it('share drops doses for caretaker recipients and keeps them for members', async () => {
+		const id = await createQuickLog(owner, input([act('meal'), dose(medActive)]));
+		expect(await shareQuickLog(owner.id, id, [ct.id, member2.id])).toBe(2);
+		const ctCopy = (await listQuickLogs(ct.id)).find((q) => q.name === 'Routine')!;
+		expect(ctCopy.items.map((i) => i.kind)).toEqual(['activity']);
+		const mCopy = (await listQuickLogs(member2.id)).find((q) => q.name === 'Routine')!;
+		expect(mCopy.items.map((i) => i.kind)).toEqual(['activity', 'dose']);
+		expect(mCopy.items[1]).toMatchObject({ medicationId: medActive, position: 1 });
+		expect(mCopy.items[1].id).not.toBe((await itemsOf(owner.id, id))[1].id);
+		await deleteQuickLog(owner.id, id);
 	});
 });

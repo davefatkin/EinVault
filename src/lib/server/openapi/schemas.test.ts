@@ -81,6 +81,7 @@ describe('response schemas match their serializers', () => {
 			type: 'walk' as const,
 			durationMinutes: 20,
 			subtypes: [],
+			items: [],
 			note: null,
 			rememberAlso: false,
 			companionIds: ['comp-1'],

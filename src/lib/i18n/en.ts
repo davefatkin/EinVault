@@ -1103,6 +1103,7 @@ const messages = {
 		"Recipients get their own independent copy. Later edits here won't affect them.",
 	'quickLogs.shareButton': 'Share copy',
 	'quickLogs.shareSuccess': 'Copied to {count} user(s).',
+	'quickLog.error.needsActivity': 'Add at least one activity.',
 	'quickLog.execute.targets': 'Log for',
 	'quickLog.execute.remember': 'Remember this selection',
 	'quickLog.execute.alwaysIncluded': 'Always included',

@@ -1117,6 +1117,7 @@ const messages: Record<keyof Messages, string> = {
 		'I destinatari ricevono una copia indipendente. Le modifiche successive qui non li riguarderanno.',
 	'quickLogs.shareButton': 'Condividi copia',
 	'quickLogs.shareSuccess': 'Copiato a {count} utente/i.',
+	'quickLog.error.needsActivity': "Aggiungi almeno un'attività.",
 	'quickLog.execute.targets': 'Registra per',
 	'quickLog.execute.remember': 'Ricorda questa selezione',
 	'quickLog.execute.alwaysIncluded': 'Sempre incluso',

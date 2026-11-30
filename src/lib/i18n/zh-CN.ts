@@ -1078,6 +1078,7 @@ const messages = {
 	'quickLogs.shareHint': '对方会获得一份独立的快速记录，之后你修改自己的设置，不会影响对方。',
 	'quickLogs.shareButton': '共享副本',
 	'quickLogs.shareSuccess': '已共享给 {count} 位用户。',
+	'quickLog.error.needsActivity': '请至少添加一项活动。',
 	'quickLog.execute.targets': '记录对象',
 	'quickLog.execute.remember': '记住这次选择',
 	'quickLog.execute.alwaysIncluded': '始终包含',
