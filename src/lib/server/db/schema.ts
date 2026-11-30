@@ -304,11 +304,15 @@ export const healthEvents = sqliteTable(
 		createdAt: integer('created_at', { mode: 'timestamp' })
 			.notNull()
 			.default(sql`(unixepoch())`),
-		loggedBy: text('logged_by').references(() => users.id, { onDelete: 'set null' })
+		loggedBy: text('logged_by').references(() => users.id, { onDelete: 'set null' }),
+		// The reminder this event was logged from ("Done & Log Event"), if any.
+		reminderId: text('reminder_id').references(() => reminders.id, { onDelete: 'set null' })
 	},
 	(t) => ({
 		companionIdx: index('health_companion_idx').on(t.companionId),
-		typeIdx: index('health_type_idx').on(t.type)
+		typeIdx: index('health_type_idx').on(t.type),
+		// NULLs are distinct in SQLite, so only non-null reminder ids collide.
+		reminderUnique: uniqueIndex('health_event_reminder_uniq').on(t.reminderId)
 	})
 );
 

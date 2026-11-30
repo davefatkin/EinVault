@@ -191,7 +191,8 @@ describe('response schemas match their serializers', () => {
 			severity: null,
 			resolvedAt: null,
 			createdAt: new Date(),
-			loggedBy: 'user-1'
+			loggedBy: 'user-1',
+			reminderId: null
 		};
 		const result = toApiHealthEvent(row);
 		expect(Object.keys(result).sort()).toEqual(Object.keys(HealthEvent.shape).sort());

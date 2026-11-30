@@ -1,0 +1,2 @@
+ALTER TABLE `health_events` ADD `reminder_id` text REFERENCES reminders(id) ON DELETE SET NULL;--> statement-breakpoint
+CREATE UNIQUE INDEX `health_event_reminder_uniq` ON `health_events` (`reminder_id`);
