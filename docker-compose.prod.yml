@@ -2,8 +2,9 @@
 # https://github.com/davefatkin/einvault
 #
 # 1. Edit ORIGIN below to match your domain
-# 2. mkdir -p ./data
-# 3. docker compose -f docker-compose.prod.yml up -d
+# 2. Set TZ below to your timezone
+# 3. mkdir -p ./data
+# 4. docker compose -f docker-compose.prod.yml up -d
 
 services:
   einvault:
@@ -23,6 +24,11 @@ services:
       # Your public URL — must match the address you access EinVault from.
       # Used for CSRF protection; the app will reject form submissions without it.
       ORIGIN: https://einvault.yourdomain.com
+
+      # Set to your timezone. It sets displayed dates, all-day dates and recurring
+      # reminders in the calendar feed, and when celebration notifications go out.
+      # Defaults to UTC if omitted. Example: America/New_York, Europe/London
+      # TZ: America/New_York
 
       NODE_ENV: production
       DATABASE_URL: /data/einvault.db
@@ -56,10 +62,6 @@ services:
       # VIDEO_TRANSCODE_MAX_WIDTH: 4096
       # VIDEO_TRANSCODE_MAX_HEIGHT: 4096
       # VIDEO_TMP_DIR: /data/transcode-tmp
-
-      # Set to your local timezone so dates and times display correctly.
-      # Defaults to UTC if omitted. Example: America/New_York, Europe/London
-      # TZ: America/New_York
 
       # Optional: external image storage (S3-compatible)
       # By default avatars and journal photos are written to /data/uploads.

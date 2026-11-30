@@ -379,6 +379,10 @@ const messages = {
 	'settings.calendar.enabled': '日历订阅已启用。',
 	'settings.calendar.help':
 		'支持 Apple 日历、Google 日历、Thunderbird 和 Home Assistant（远程日历）。日历应用刷新时会同步更新。',
+	'settings.calendar.tzUnset':
+		'服务器时区 (TZ) 未设置，因此订阅源对全天日期和重复提醒使用 UTC。管理员可以设置 TZ 来解决此问题。',
+	'settings.calendar.tzInvalid':
+		'服务器时区 (TZ) 不是有效的时区，因此订阅源为空。管理员可以修正 TZ 来解决此问题。',
 
 	// Errors: OIDC
 	'error.oidc.notProvisioned': '你的账户尚未开通，请联系管理员。',

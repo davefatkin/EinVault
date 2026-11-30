@@ -23,6 +23,8 @@ export async function startAppServer(opts: {
 	env?: Record<string, string>;
 	/** Boot without ORIGIN, e.g. to test operator proxy headers. */
 	omitOrigin?: boolean;
+	/** Boot without TZ, e.g. to test the unset-timezone warning. */
+	omitTz?: boolean;
 }): Promise<AppServer> {
 	// Caller may pre-allocate the port (needed when other env vars must embed
 	// it, e.g. OIDC_REDIRECT_URI); a collision on that port can't be retried here.
@@ -42,7 +44,7 @@ export async function startAppServer(opts: {
 
 async function launch(
 	port: number,
-	opts: { dbPath: string; env?: Record<string, string>; omitOrigin?: boolean }
+	opts: { dbPath: string; env?: Record<string, string>; omitOrigin?: boolean; omitTz?: boolean }
 ): Promise<AppServer> {
 	const baseURL = `http://localhost:${port}`;
 
@@ -59,6 +61,7 @@ async function launch(
 		PORT: String(port)
 	};
 	if (opts.omitOrigin) delete childEnv.ORIGIN;
+	if (opts.omitTz) delete childEnv.TZ;
 
 	const logs: string[] = [];
 	const child: ChildProcess = spawn('node', ['serve.js'], {

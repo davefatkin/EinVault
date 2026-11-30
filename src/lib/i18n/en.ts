@@ -389,6 +389,10 @@ const messages = {
 	'settings.calendar.enabled': 'Your calendar feed is enabled.',
 	'settings.calendar.help':
 		'Works with Apple Calendar, Google Calendar, Thunderbird, and Home Assistant (Remote Calendar). The feed updates when your calendar app refreshes.',
+	'settings.calendar.tzUnset':
+		"The server timezone (TZ) isn't set, so the feed uses UTC for all-day dates and recurring reminders. An admin can set TZ to fix this.",
+	'settings.calendar.tzInvalid':
+		"The server timezone (TZ) isn't a recognized timezone, so the feed is empty. An admin can correct TZ to fix this.",
 
 	// Errors: OIDC
 	'error.oidc.notProvisioned':

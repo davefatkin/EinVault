@@ -402,6 +402,10 @@ const messages: Record<keyof Messages, string> = {
 	'settings.calendar.enabled': 'Il tuo feed calendario è attivo.',
 	'settings.calendar.help':
 		'Compatibile con Apple Calendar, Google Calendar, Thunderbird e Home Assistant (Remote Calendar). Il feed si aggiorna quando la tua app di calendario si sincronizza.',
+	'settings.calendar.tzUnset':
+		'Il fuso orario del server (TZ) non è impostato, quindi il feed usa UTC per le date di tutto il giorno e i promemoria ricorrenti. Un amministratore può impostare TZ per risolvere il problema.',
+	'settings.calendar.tzInvalid':
+		'Il fuso orario del server (TZ) non è un fuso orario riconosciuto, quindi il feed è vuoto. Un amministratore può correggere TZ per risolvere il problema.',
 
 	// Page: Login
 	'page.login.title': 'Accedi',

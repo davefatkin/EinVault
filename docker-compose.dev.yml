@@ -27,6 +27,11 @@ services:
       # Used for CSRF protection; the app will reject form submissions without it.
       ORIGIN: ${ORIGIN:-http://localhost:3000}
 
+      # Set to your timezone. It sets displayed dates, all-day dates and recurring
+      # reminders in the calendar feed, and when celebration notifications go out.
+      # Defaults to UTC if omitted. Example: America/New_York, Europe/London
+      # TZ: ${TZ:-America/New_York}
+
       NODE_ENV: production
       DATABASE_URL: /data/einvault.db
       # Maximum image upload size in MB. BODY_SIZE_LIMIT is derived automatically.
@@ -51,10 +56,6 @@ services:
       VIDEO_KEEP_ORIGINAL: ${VIDEO_KEEP_ORIGINAL:-true}
       # VIDEO_TRANSCODE_MAX_MB / _MAX_SECONDS / _MAX_WIDTH / _MAX_HEIGHT cap cost.
       # VIDEO_TMP_DIR defaults to /data/transcode-tmp.
-
-      # Set to your local timezone so dates and times display correctly.
-      # Defaults to UTC if omitted. Example: America/New_York, Europe/London
-      # TZ: ${TZ:-America/New_York}
 
       # Optional: external image storage (S3-compatible).
       # Set STORAGE_BACKEND=s3 + the S3_* vars to route new uploads to a
