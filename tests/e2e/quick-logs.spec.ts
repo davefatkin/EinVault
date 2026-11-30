@@ -280,6 +280,13 @@ test.describe('custom quick logs', () => {
 			await asMember.locator('label').filter({ hasText: /Meal/i }).first().click();
 			await asMember.getByRole('button', { name: 'Add medication' }).click();
 			await asMember.locator('select[name="items[1].medicationId"]').selectOption(medId);
+			// Deselecting the medication's companion removes its dose from the editor.
+			const einChip = asMember.locator(`input[name="companionIds"][value="${EIN}"]`);
+			await einChip.click({ force: true });
+			await expect(asMember.locator('select[name="items[1].medicationId"]')).toHaveCount(0);
+			await einChip.click({ force: true });
+			await asMember.getByRole('button', { name: 'Add medication' }).click();
+			await asMember.locator('select[name="items[1].medicationId"]').selectOption(medId);
 			await asMember.getByRole('button', { name: 'Add activity' }).click();
 			await asMember.locator('input[name="items[2].type"][value="walk"]').click({ force: true });
 			await asMember.locator('input[name="items[2].durationMinutes"]').fill('30');

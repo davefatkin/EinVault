@@ -3,6 +3,7 @@ import * as dailyEvents from '#lib/server/daily-events.js';
 import { eq, inArray } from 'drizzle-orm';
 import type { DailyEventType } from '#lib/activityTypes.js';
 import type { QuickLogItemInput } from '#lib/quickLogItems.js';
+import { localDateISO } from '#lib/date.js';
 import { db, schema } from '#lib/server/db/index.js';
 import {
 	createQuickLog,
@@ -512,14 +513,29 @@ describe('quick log items', () => {
 		await deleteQuickLog(ct.id, id);
 	});
 
-	it('drops doses for ended or unassigned-companion medications', async () => {
-		const id = await createQuickLog(
-			owner,
-			input([act('meal'), dose(medEnded), dose(medOther), dose(medActive)])
-		);
+	it('keeps a dose for an ended medication (run time skips it)', async () => {
+		const id = await createQuickLog(owner, input([act('meal'), dose(medEnded), dose(medActive)]));
 		const items = await itemsOf(owner.id, id);
-		expect(items.map((i) => i.kind)).toEqual(['activity', 'dose']);
-		expect(items[1]).toMatchObject({ medicationId: medActive, position: 1 });
+		expect(items.map((i) => i.kind)).toEqual(['activity', 'dose', 'dose']);
+		expect(items[1]).toMatchObject({ medicationId: medEnded, position: 1 });
+		await updateQuickLog(owner, id, input([act('meal'), dose(medEnded)]));
+		expect((await itemsOf(owner.id, id)).map((i) => i.kind)).toEqual(['activity', 'dose']);
+		await deleteQuickLog(owner.id, id);
+	});
+
+	it("refuses a dose whose companion isn't selected instead of dropping it", async () => {
+		await expect(createQuickLog(owner, input([act('meal'), dose(medOther)]))).rejects.toThrow(
+			expect.objectContaining({ code: 'doseCompanion' })
+		);
+		const id = await createQuickLog(owner, input([act('meal'), dose(medActive)]));
+		await expect(
+			updateQuickLog(owner, id, input([act('meal'), dose(medActive)], [dog2]))
+		).rejects.toThrow(expect.objectContaining({ code: 'doseCompanion' }));
+		// A companion pruned for species counts as not selected.
+		await expect(
+			updateQuickLog(owner, id, input([act('litter'), dose(medActive)], [dog, cat]))
+		).rejects.toThrow(expect.objectContaining({ code: 'doseCompanion' }));
+		expect((await itemsOf(owner.id, id)).map((i) => i.kind)).toEqual(['activity', 'dose']);
 		await deleteQuickLog(owner.id, id);
 	});
 
@@ -628,6 +644,23 @@ describe('quick log items', () => {
 				.where(eq(schema.medications.id, medActive));
 			expect(run.eventIds).toHaveLength(1);
 			expect(run.skipped.map((s) => s.reason)).toEqual(['ended']);
+			await deleteQuickLog(owner.id, id);
+		});
+
+		it('gives a dose on a backdated run of a medication that started today', async () => {
+			const medToday = 'qi-med-today';
+			await db.insert(schema.medications).values({
+				id: medToday,
+				companionId: dog,
+				name: 'New',
+				startedOn: localDateISO()
+			} as typeof schema.medications.$inferInsert);
+			const id = await createQuickLog(owner, input([act('meal'), dose(medToday)]));
+			const run = await runQuickLog(owner.id, id, {
+				loggedAt: new Date(Date.now() - 2 * 24 * HOUR)
+			});
+			expect(run.skipped).toEqual([]);
+			expect(run.doses.map((d) => d.medicationId)).toEqual([medToday]);
 			await deleteQuickLog(owner.id, id);
 		});
 

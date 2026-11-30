@@ -121,11 +121,19 @@ function activityTypes(items: { kind: string; type?: DailyEventType | null }[]):
 	return items.flatMap((i) => (i.kind === 'activity' && i.type ? [i.type] : []));
 }
 
+/** A save the user has to correct; `code` names the quickLog.error.* message. */
+export class QuickLogItemsError extends Error {
+	constructor(readonly code: 'doseCompanion') {
+		super(`Quick log items rejected: ${code}`);
+	}
+}
+
 // Validates and normalizes submitted items for one save: at least one
-// activity; activity duration/subtypes normalized; doses kept only for
-// non-caretakers and active medications of the (already filtered) assigned
-// companions. Returns insert-ready rows (positions renumbered after drops)
-// plus the first activity, which the legacy quick_logs columns mirror.
+// activity; activity duration/subtypes normalized. Caretakers never keep
+// doses. A dose for a companion outside the (already filtered) assignment is
+// refused, not dropped; an ended medication's dose is kept (runs skip it).
+// Returns insert-ready rows plus the first activity, which the legacy
+// quick_logs columns mirror.
 async function prepareItems(
 	user: { id: string; role: UserRole },
 	items: QuickLogItemInput[],
@@ -136,17 +144,13 @@ async function prepareItems(
 	}
 	const medIds = [...new Set(items.flatMap((i) => (i.kind === 'dose' ? [i.medicationId] : [])))];
 	const meds =
-		user.role !== 'caretaker' && medIds.length > 0 && companionIds.length > 0
+		user.role !== 'caretaker' && medIds.length > 0
 			? await db.query.medications.findMany({
-					where: and(
-						inArray(schema.medications.id, medIds),
-						inArray(schema.medications.companionId, companionIds)
-					),
-					columns: { id: true, endedOn: true }
+					where: inArray(schema.medications.id, medIds),
+					columns: { id: true, companionId: true }
 				})
 			: [];
-	const today = localDateISO();
-	const okMeds = new Set(meds.filter((m) => isMedicationActive(m.endedOn, today)).map((m) => m.id));
+	const companionOf = new Map(meds.map((m) => [m.id, m.companionId]));
 
 	const rows: Omit<typeof schema.quickLogItems.$inferInsert, 'quickLogId'>[] = [];
 	for (const item of items) {
@@ -160,14 +164,17 @@ async function prepareItems(
 				durationMinutes: normalizeDuration(item.type, item.durationMinutes),
 				note: item.note
 			});
-		} else if (okMeds.has(item.medicationId)) {
-			rows.push({
-				id: generateId(15),
-				position: rows.length,
-				kind: 'dose',
-				medicationId: item.medicationId
-			});
+			continue;
 		}
+		const companionId = companionOf.get(item.medicationId);
+		if (!companionId) continue; // caretaker, or no such medication
+		if (!companionIds.includes(companionId)) throw new QuickLogItemsError('doseCompanion');
+		rows.push({
+			id: generateId(15),
+			position: rows.length,
+			kind: 'dose',
+			medicationId: item.medicationId
+		});
 	}
 	const first = rows.find((r) => r.kind === 'activity')!;
 	return { rows, first: first as typeof first & { type: DailyEventType } };
@@ -559,7 +566,7 @@ export async function executeQuickLog(opts: {
 					schema.medications.id,
 					doseItems.flatMap((i) => (i.medicationId ? [i.medicationId] : []))
 				),
-				columns: { id: true, companionId: true, startedOn: true, endedOn: true }
+				columns: { id: true, companionId: true, endedOn: true }
 			})
 		: [];
 	const medById = new Map(meds.map((m) => [m.id, m]));
@@ -575,8 +582,6 @@ export async function executeQuickLog(opts: {
 			run.skipped.push({ itemId: item.id, reason: 'notTargeted' });
 		} else if (!isMedicationActive(med.endedOn, today)) {
 			run.skipped.push({ itemId: item.id, reason: 'ended' });
-		} else if (localDateISO(loggedAt) < med.startedOn) {
-			run.skipped.push({ itemId: item.id, reason: 'beforeStart' });
 		} else if (await isDoseCovered(medicationId)) {
 			run.skipped.push({ itemId: item.id, reason: 'alreadyGiven' });
 		} else {

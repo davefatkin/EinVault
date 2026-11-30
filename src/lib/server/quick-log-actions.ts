@@ -22,6 +22,7 @@ import {
 	moveQuickLog,
 	shareQuickLog,
 	executeQuickLog,
+	QuickLogItemsError,
 	type QuickLogInput
 } from '#lib/server/quick-logs.js';
 
@@ -29,6 +30,8 @@ import {
 // the caretaker /care/settings twin both delegate here so behavior can't drift.
 
 type ActionUser = { id: string; role: UserRole };
+
+const MAX_ITEMS = 20;
 
 // Items arrive as indexed fields (`items[i].kind`, `.type`, `.subtypes`,
 // repeated, `.durationMinutes`, `.note`, `.medicationId`) in submit order.
@@ -41,12 +44,19 @@ function parseItems(
 		const m = /^items\[(\d+)\]\./.exec(key);
 		if (m) indexes.add(Number(m[1]));
 	}
+	if (indexes.size > MAX_ITEMS) {
+		return { error: fail(400, { quickLogError: t(locale, 'quickLog.error.tooManyItems') }) };
+	}
 	const items: QuickLogItemInput[] = [];
 	for (const i of [...indexes].sort((a, b) => a - b)) {
 		const field = (name: string) => data.get(`items[${i}].${name}`);
 		if (String(field('kind') ?? '') === 'dose') {
 			const medicationId = String(field('medicationId') ?? '').trim();
-			if (medicationId) items.push({ kind: 'dose', medicationId });
+			if (!medicationId) continue;
+			if (items.some((x) => x.kind === 'dose' && x.medicationId === medicationId)) {
+				return { error: fail(400, { quickLogError: t(locale, 'quickLog.error.duplicateDose') }) };
+			}
+			items.push({ kind: 'dose', medicationId });
 			continue;
 		}
 		const type = parseDailyEventType(String(field('type') ?? ''));
@@ -105,11 +115,21 @@ function parseQuickLogForm(
 	};
 }
 
+// A save the items check refused, as the form error to show.
+function itemsFailure(err: unknown, locale: Locale) {
+	if (!(err instanceof QuickLogItemsError)) throw err;
+	return fail(400, { quickLogError: t(locale, `quickLog.error.${err.code}`) });
+}
+
 export async function handleQuickLogCreate(user: ActionUser, request: Request, locale: Locale) {
 	const data = await request.formData();
 	const parsed = parseQuickLogForm(data, locale);
 	if ('error' in parsed) return parsed.error;
-	await createQuickLog(user, parsed.input);
+	try {
+		await createQuickLog(user, parsed.input);
+	} catch (err) {
+		return itemsFailure(err, locale);
+	}
 	return { quickLogSaved: true };
 }
 
@@ -119,7 +139,12 @@ export async function handleQuickLogUpdate(user: ActionUser, request: Request, l
 	if (!id) return fail(400, { quickLogError: t(locale, 'error.missingId') });
 	const parsed = parseQuickLogForm(data, locale);
 	if ('error' in parsed) return parsed.error;
-	const ok = await updateQuickLog(user, id, parsed.input);
+	let ok: boolean;
+	try {
+		ok = await updateQuickLog(user, id, parsed.input);
+	} catch (err) {
+		return itemsFailure(err, locale);
+	}
 	if (!ok) return fail(404, { quickLogError: t(locale, 'error.quickLogNotFound') });
 	return { quickLogSaved: true };
 }

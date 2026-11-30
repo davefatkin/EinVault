@@ -27,12 +27,65 @@ describe('quick log form parsing', () => {
 			name: 'Dog',
 			species: 'dog'
 		} as typeof schema.companions.$inferInsert);
-		await db.insert(schema.medications).values({
-			id: 'qa-med',
-			companionId: 'qa-dog',
-			name: 'Pill',
-			startedOn: '2020-01-01'
-		} as typeof schema.medications.$inferInsert);
+		await db.insert(schema.companions).values({
+			id: 'qa-dog2',
+			name: 'Dog2',
+			species: 'dog'
+		} as typeof schema.companions.$inferInsert);
+		await db.insert(schema.medications).values([
+			{ id: 'qa-med', companionId: 'qa-dog', name: 'Pill', startedOn: '2020-01-01' },
+			{ id: 'qa-med2', companionId: 'qa-dog2', name: 'Other', startedOn: '2020-01-01' }
+		] as (typeof schema.medications.$inferInsert)[]);
+	});
+
+	const refused = async (name: string, fields: [string, string][]) => {
+		const res = (await handleQuickLogCreate(
+			USER,
+			post([['name', name], ['companionIds', 'qa-dog'], ...fields]),
+			'en'
+		)) as { status: number; data: { quickLogError: string } };
+		expect(res.status).toBe(400);
+		expect((await listQuickLogs(USER.id)).some((q) => q.name === name)).toBe(false);
+		return res.data.quickLogError;
+	};
+
+	it("refuses a dose whose companion isn't selected", async () => {
+		expect(
+			await refused('Wrong dog', [
+				['items[0].kind', 'activity'],
+				['items[0].type', 'meal'],
+				['items[1].kind', 'dose'],
+				['items[1].medicationId', 'qa-med2']
+			])
+		).toBe('A medication needs its companion selected.');
+	});
+
+	it('refuses the same medication twice', async () => {
+		expect(
+			await refused('Twice', [
+				['items[0].kind', 'activity'],
+				['items[0].type', 'meal'],
+				['items[1].kind', 'dose'],
+				['items[1].medicationId', 'qa-med'],
+				['items[2].kind', 'dose'],
+				['items[2].medicationId', 'qa-med']
+			])
+		).toBe('Each medication can only be added once.');
+	});
+
+	it('refuses more than 20 items', async () => {
+		const items = (n: number) =>
+			Array.from({ length: n }, (_, i): [string, string][] => [
+				[`items[${i}].kind`, 'activity'],
+				[`items[${i}].type`, 'meal']
+			]).flat();
+		expect(await refused('Too many', items(21))).toBe('A quick log can have at most 20 items.');
+		const res = await handleQuickLogCreate(
+			USER,
+			post([['name', 'Twenty'], ['companionIds', 'qa-dog'], ...items(20)]),
+			'en'
+		);
+		expect(res).toEqual({ quickLogSaved: true });
 	});
 
 	it('refuses the old single-type encoding', async () => {

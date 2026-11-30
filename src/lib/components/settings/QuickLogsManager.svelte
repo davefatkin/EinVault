@@ -89,7 +89,7 @@
 
 	// A dose whose medication has since ended stays selectable, but only in the
 	// editor of the quick log that already uses it.
-	let medicationOptions = $derived.by(() => {
+	let allMedicationOptions = $derived.by(() => {
 		const options = [...medications];
 		const editing = quickLogs.find((row) => row.id === editorOpen);
 		for (const item of editing?.items ?? []) {
@@ -103,6 +103,10 @@
 		}
 		return options;
 	});
+	// A dose is for one companion, so only selected companions' medications are on offer.
+	let medicationOptions = $derived(
+		allMedicationOptions.filter((m) => editCompanionIds.includes(m.companionId))
+	);
 
 	function newActivity(type: DailyEventType = typeList[0] ?? 'meal'): EditItem {
 		return {
@@ -145,6 +149,16 @@
 	$effect(() => {
 		const pruned = editCompanionIds.filter((id) => editCompanions.some((c) => c.id === id));
 		if (pruned.length !== editCompanionIds.length) editCompanionIds = pruned;
+	});
+
+	// Deselecting a companion (or pruning it) removes the doses of its medications.
+	$effect(() => {
+		const companionOf = new Map(allMedicationOptions.map((m) => [m.id, m.companionId]));
+		const kept = editItems.filter((i) => {
+			const companionId = i.kind === 'dose' ? companionOf.get(i.medicationId) : undefined;
+			return !companionId || editCompanionIds.includes(companionId);
+		});
+		if (kept.length !== editItems.length) editItems = kept;
 	});
 
 	function openCreate() {
@@ -249,7 +263,7 @@
 					<Plus class="mr-1 h-4 w-4" />
 					{t(locale, 'quickLog.addActivity')}
 				</Button>
-				{#if medications.length > 0}
+				{#if medicationOptions.length > 0}
 					<Button
 						type="button"
 						variant="outline"
