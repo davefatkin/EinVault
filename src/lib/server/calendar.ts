@@ -51,7 +51,13 @@ function trimmed(value: string | null): string | undefined {
 }
 
 function plainText(markdown: string | null): string | undefined {
-	return markdown ? trimmed(markdownToPlainText(markdown)) : undefined;
+	if (!markdown) return undefined;
+	try {
+		return trimmed(markdownToPlainText(markdown));
+	} catch {
+		// A pathological note (deeply nested markup) must not take the feed down.
+		return trimmed(markdown);
+	}
 }
 
 function defined<T extends object>(fields: T): Partial<T> {
@@ -146,7 +152,7 @@ export async function getCalendarItems(
 		const seriesAnchored = new Set<string>();
 		for (const r of reminders) {
 			const companionName = nameById.get(r.companionId) ?? null;
-			const extra = details ? defined({ description: plainText(r.description) }) : {};
+			const extra = () => (details ? defined({ description: plainText(r.description) }) : {});
 			if (r.isRecurring) {
 				const seriesKey = r.seriesId ?? r.id;
 				if (r.completedAt === null) {
@@ -161,7 +167,7 @@ export async function getCalendarItems(
 						start: r.dueAt,
 						allDay: false,
 						recurrence: reminderRecurrence(r, r.dueAt, tz) ?? undefined,
-						...extra
+						...extra()
 					});
 				} else {
 					// A skipped occurrence never happened — keep it off the calendar.
@@ -176,7 +182,7 @@ export async function getCalendarItems(
 						title: r.title,
 						start: r.dueAt,
 						allDay: false,
-						...extra
+						...extra()
 					});
 				}
 			} else {
@@ -190,7 +196,7 @@ export async function getCalendarItems(
 					title: r.title,
 					start: r.dueAt,
 					allDay: false,
-					...extra
+					...extra()
 				});
 			}
 		}

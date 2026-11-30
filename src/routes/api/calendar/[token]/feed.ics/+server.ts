@@ -16,7 +16,7 @@ function notFound(): Response {
 	return new Response('Not found', { status: 404 });
 }
 
-export const GET: RequestHandler = async ({ params, url, locals }) => {
+export const GET: RequestHandler = async ({ params, url }) => {
 	if (!CALENDAR_FEED_ENABLED) return notFound();
 
 	const user = await userByFeedToken(params.token);
@@ -33,7 +33,7 @@ export const GET: RequestHandler = async ({ params, url, locals }) => {
 		.filter(Boolean);
 
 	const tz = feedTimezone();
-	const locale = user.locale ?? locals.locale;
+	const locale = user.locale;
 	const labels = {
 		shift: t(locale, 'layout.caretaker.shiftCalendarEvent'),
 		vet: t(locale, 'calendar.feed.vetLabel')

@@ -270,6 +270,8 @@ const messages: Record<keyof Messages, string> = {
 	'layout.caretaker.noUpcomingShifts': 'Non in turno. Nessun turno programmato.',
 	'layout.caretaker.requiresActiveShift': 'richiede un turno attivo',
 	'layout.caretaker.shiftCalendarEvent': 'Turno EinVault',
+
+	// Calendar feed
 	'calendar.feed.vetLabel': 'Veterinario',
 
 	// Page: 2FA
@@ -405,7 +407,7 @@ const messages: Record<keyof Messages, string> = {
 		'Compatibile con Apple Calendar, Google Calendar, Thunderbird e Home Assistant (Remote Calendar). Il feed si aggiorna quando la tua app di calendario si sincronizza.',
 	'settings.calendar.details': 'Includi note e luoghi',
 	'settings.calendar.detailsHelp':
-		'Aggiunge al tuo feed le note sulla salute, i nomi dei veterinari, le cliniche e le descrizioni dei promemoria. Ogni app di calendario iscritta a questo URL riceve una copia. La disattivazione ha effetto al prossimo aggiornamento di ciascun calendario.',
+		"Aggiunge al tuo feed le note sulla salute, i nomi dei veterinari, le cliniche e le descrizioni dei promemoria. Ogni app di calendario iscritta all'URL del tuo feed riceve una copia. La disattivazione ha effetto al prossimo aggiornamento di ciascun calendario.",
 	'settings.calendar.tzUnset':
 		'Il fuso orario del server (TZ) non è impostato, quindi il feed usa UTC per le date di tutto il giorno e i promemoria ricorrenti. Un amministratore può impostare TZ per risolvere il problema.',
 	'settings.calendar.tzInvalid':

@@ -275,6 +275,8 @@ const messages: Record<keyof Messages, string> = {
 	'layout.caretaker.noUpcomingShifts': 'Nicht im Dienst. Keine Schichten geplant.',
 	'layout.caretaker.requiresActiveShift': 'erfordert aktive Schicht',
 	'layout.caretaker.shiftCalendarEvent': 'EinVault Schicht',
+
+	// Calendar feed
 	'calendar.feed.vetLabel': 'Tierarzt',
 
 	// Page: 2FA
@@ -411,7 +413,7 @@ const messages: Record<keyof Messages, string> = {
 		'Funktioniert mit Apple Calendar, Google Calendar, Thunderbird und Home Assistant (Remote Calendar). Der Feed wird aktualisiert, wenn deine Kalender-App synchronisiert.',
 	'settings.calendar.details': 'Notizen und Orte einbeziehen',
 	'settings.calendar.detailsHelp':
-		'Fügt deinem Feed Gesundheitsnotizen, Tierarztnamen, Praxen und Erinnerungsbeschreibungen hinzu. Jede Kalender-App, die diese URL abonniert hat, erhält eine Kopie. Das Ausschalten wirkt, sobald jeder Kalender das nächste Mal aktualisiert.',
+		'Fügt deinem Feed Gesundheitsnotizen, Tierarztnamen, Praxen und Erinnerungsbeschreibungen hinzu. Jede Kalender-App, die die URL deines Feeds abonniert hat, erhält eine Kopie. Das Ausschalten wirkt, sobald sich jeder Kalender das nächste Mal aktualisiert.',
 	'settings.calendar.tzUnset':
 		'Die Server-Zeitzone (TZ) ist nicht gesetzt, daher verwendet der Feed UTC für ganztägige Termine und wiederkehrende Erinnerungen. Ein Admin kann TZ setzen, um das zu beheben.',
 	'settings.calendar.tzInvalid':

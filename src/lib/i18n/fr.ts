@@ -273,6 +273,8 @@ const messages: Record<keyof Messages, string> = {
 	'layout.caretaker.noUpcomingShifts': 'Pas de garde. Aucune garde programmée.',
 	'layout.caretaker.requiresActiveShift': 'nécessite une garde active',
 	'layout.caretaker.shiftCalendarEvent': 'Garde EinVault',
+
+	// Calendar feed
 	'calendar.feed.vetLabel': 'Vétérinaire',
 
 	// Page: 2FA
@@ -408,7 +410,7 @@ const messages: Record<keyof Messages, string> = {
 		'Compatible avec Apple Calendar, Google Calendar, Thunderbird et Home Assistant (Remote Calendar). Le flux se met à jour quand votre application de calendrier se synchronise.',
 	'settings.calendar.details': 'Inclure les notes et les lieux',
 	'settings.calendar.detailsHelp':
-		'Ajoute à votre flux les notes de santé, les noms de vétérinaires, les cliniques et les descriptions des rappels. Chaque application de calendrier abonnée à cette URL en reçoit une copie. La désactivation prend effet à la prochaine actualisation de chaque calendrier.',
+		"Ajoute à votre flux les notes de santé, les noms de vétérinaires, les cliniques et les descriptions des rappels. Chaque application de calendrier abonnée à l'URL de votre flux en reçoit une copie. La désactivation prend effet à la prochaine actualisation de chaque calendrier.",
 	'settings.calendar.tzUnset':
 		"Le fuseau horaire du serveur (TZ) n'est pas défini, donc le flux utilise UTC pour les dates sur la journée entière et les rappels récurrents. Un administrateur peut définir TZ pour corriger cela.",
 	'settings.calendar.tzInvalid':

@@ -41,6 +41,31 @@ describe('markdownToPlainText', () => {
 		expect(markdownToPlainText('***')).toBe('');
 	});
 
+	it('numbers ordered lists from their start', () => {
+		expect(markdownToPlainText('1. one\n2. two')).toBe('1. one\n2. two');
+		expect(markdownToPlainText('3. c\n4. d')).toBe('3. c\n4. d');
+	});
+
+	it('keeps task list checkboxes', () => {
+		expect(markdownToPlainText('- [ ] a\n- [x] b')).toBe('- [ ] a\n- [x] b');
+	});
+
+	it('does not repeat autolinked urls and addresses', () => {
+		expect(markdownToPlainText('www.example.com')).toBe('www.example.com');
+		expect(markdownToPlainText('me@x.com')).toBe('me@x.com');
+	});
+
+	it('turns non-breaking space entities into spaces', () => {
+		expect(markdownToPlainText('a&nbsp;b')).toBe('a b');
+	});
+
+	it('keeps single line breaks, tables and blockquotes', () => {
+		expect(markdownToPlainText('a\nb')).toBe('a\nb');
+		expect(markdownToPlainText('| a | b |\n|---|---|\n| 1 | 2 |')).toBe('a | b\n1 | 2');
+		expect(markdownToPlainText('> quoted\n>\n> more')).toBe('quoted\n\nmore');
+	});
+
+	// Tripwire on this module's own imports only; it does not check transitive ones.
 	it('does not load jsdom', () => {
 		const src = readFileSync(new URL('./markdown-plain.ts', import.meta.url), 'utf8');
 		const imports = src.match(/^\s*import[^;]*;/gm) ?? [];

@@ -24,6 +24,7 @@
 
 	const locale = getLocale();
 	let formEl: HTMLFormElement | undefined = $state();
+	let boxEl: HTMLInputElement | undefined = $state();
 
 	// Only invalidate on success: update() would replace `form` and drop the
 	// one-time revealed URL.
@@ -32,6 +33,8 @@
 			if (result.type === 'success') {
 				await invalidateAll();
 			} else {
+				// A refused save leaves the box showing a state the server never stored.
+				if (boxEl) boxEl.checked = calendarFeedDetails;
 				await applyAction(result);
 			}
 		};
@@ -129,6 +132,7 @@
 					<input
 						type="checkbox"
 						name="details"
+						bind:this={boxEl}
 						checked={calendarFeedDetails}
 						onchange={() => formEl?.requestSubmit()}
 						class="h-4 w-4 rounded border-input accent-primary"

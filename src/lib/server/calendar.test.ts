@@ -385,6 +385,15 @@ describe('getCalendarItems details', () => {
 				notes: '***',
 				vetName: '  ',
 				occurredAt: new Date('2026-06-11T12:00:00Z')
+			},
+			{
+				id: 'hd3',
+				companionId: 'c1',
+				type: 'incident',
+				title: 'Limp',
+				notes: 'Favoring **left** paw',
+				occurredAt: new Date('2026-06-05T12:00:00Z'),
+				resolvedAt: new Date('2026-06-08T12:00:00Z')
 			}
 		]);
 		await db.insert(schema.reminders).values([
@@ -437,6 +446,26 @@ describe('getCalendarItems details', () => {
 		const items = await getCalendarItems(MEMBER, { ...FILTERS, details: true });
 		expect(byUid(items, 'reminder-rd1@einvault').description).toBe('Give with food');
 		expect(byUid(items, 'reminder-series-sd1@einvault').description).toBe('Half a tablet');
+	});
+
+	it('adds notes to a resolved incident without changing its end', async () => {
+		const plain = byUid(await getCalendarItems(MEMBER, FILTERS), 'health-hd3@einvault');
+		const items = await getCalendarItems(MEMBER, { ...FILTERS, details: true });
+		const h = byUid(items, 'health-hd3@einvault');
+		expect(h.notes).toBe('Favoring left paw');
+		expect(h.end).toEqual(new Date('2026-06-08T12:00:00Z'));
+		expect(h.end).toEqual(plain.end);
+	});
+
+	it('keeps the feed when one note cannot be parsed', async () => {
+		await db
+			.update(schema.healthEvents)
+			.set({ notes: '>'.repeat(3000) })
+			.where(eq(schema.healthEvents.id, 'hd1'));
+		const items = await getCalendarItems(MEMBER, { ...FILTERS, details: true });
+		expect(byUid(items, 'health-hd1@einvault')).toBeDefined();
+		expect(byUid(items, 'health-hd2@einvault')).toBeDefined();
+		expect(byUid(items, 'reminder-rd1@einvault').description).toBe('Give with food');
 	});
 
 	it('leaves out parts that are empty after trimming', async () => {

@@ -10,11 +10,12 @@ const ENTITIES: Record<string, string> = {
 	'&lt;': '<',
 	'&gt;': '>',
 	'&quot;': '"',
-	'&#39;': "'"
+	'&#39;': "'",
+	'&nbsp;': ' '
 };
 
 function decode(text: string): string {
-	return text.replace(/&(?:amp|lt|gt|quot|#39);/g, (m) => ENTITIES[m]);
+	return text.replace(/&(?:amp|lt|gt|quot|#39|nbsp);/g, (m) => ENTITIES[m]);
 }
 
 function inline(tokens: Token[] | undefined, fallback = ''): string {
@@ -34,7 +35,9 @@ function inline(tokens: Token[] | undefined, fallback = ''): string {
 			case 'link': {
 				const link = t as Tokens.Link;
 				const text = inline(link.tokens, link.text);
-				out += text === link.href ? text : `${text} (${link.href})`;
+				const bare = [link.href, `http://${text}`, `https://${text}`, `mailto:${text}`];
+				out +=
+					text === link.href || bare.slice(1).includes(link.href) ? text : `${text} (${link.href})`;
 				break;
 			}
 			case 'image':
@@ -50,10 +53,12 @@ function inline(tokens: Token[] | undefined, fallback = ''): string {
 }
 
 function list(token: Tokens.List): string {
+	const start = typeof token.start === 'number' ? token.start : 1;
 	return token.items
-		.map((item) => {
+		.map((item, i) => {
 			const body = blocks(item.tokens, '\n').replace(/\n/g, '\n  ');
-			return `- ${body}`;
+			const box = item.task ? (item.checked ? '[x] ' : '[ ] ') : '';
+			return `${token.ordered ? `${start + i}.` : '-'} ${box}${body}`;
 		})
 		.join('\n');
 }
