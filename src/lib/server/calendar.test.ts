@@ -340,10 +340,6 @@ describe('getCalendarItems linked reminders', () => {
 	});
 
 	it('keeps the linked reminder when the event is outside the history window', async () => {
-		await db
-			.update(schema.reminders)
-			.set({ dueAt: new Date('2026-06-10T13:00:00Z') })
-			.where(eq(schema.reminders.id, 'r-oneoff'));
 		await logEvent('h-e', 'r-oneoff', '2026-04-16T13:00:00Z');
 		const got = await uids({ ...FILTERS, historyDays: 30 });
 		expect(got).not.toContain('health-h-e@einvault');

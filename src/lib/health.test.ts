@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import {
+	healthEventPrefillUrl,
 	medicationReminderPrefillUrl,
 	reminderAllowsLogEvent,
 	reminderLogEventUrl,
@@ -59,8 +60,13 @@ describe('Log event for reminders', () => {
 	});
 	it('carries the due time and reminder id', () => {
 		const url = reminderLogEventUrl(base);
-		expect(url).toContain('at=2026-06-10T14%3A30%3A00.000Z');
-		expect(url).toContain('reminder=r1');
+		expect(url).toBe(
+			'/c1/health?new=1&title=Checkup&type=vet_visit&at=2026-06-10T14%3A30%3A00.000Z&reminder=r1'
+		);
+	});
+	it('omits at and reminder when not given', () => {
+		const url = healthEventPrefillUrl('c1', { title: 'Checkup', description: null });
+		expect(url).toBe('/c1/health?new=1&title=Checkup');
 	});
 });
 

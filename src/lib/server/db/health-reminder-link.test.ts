@@ -50,7 +50,7 @@ describe('health event reminder link', () => {
 	it('two events cannot link the same reminder', async () => {
 		await makeReminder('r-2');
 		await makeEvent('e-2', 'r-2');
-		await expect(makeEvent('e-3', 'r-2')).rejects.toThrow();
+		await expect(makeEvent('e-3', 'r-2')).rejects.toThrow(/UNIQUE/);
 	});
 
 	it('unlinked events may coexist', async () => {

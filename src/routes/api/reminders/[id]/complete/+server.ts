@@ -53,7 +53,7 @@ export const POST = apiRoute(async ({ event, user, tokenId, locale }) => {
 			if (!result) error(409, t(locale, 'error.alreadyCompleted'), { code: 'alreadyCompleted' });
 			const { completedAt, nextReminderId } = result;
 
-			// Mirror the form: prune completed one-off reminders older than 30 days.
+			// Mirror the form: prune completed one-off reminders completed more than 30 days ago.
 			pruneCompletedOneOffs(reminder.companionId);
 
 			return {

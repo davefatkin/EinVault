@@ -187,7 +187,7 @@ export const actions: Actions = {
 
 		completeReminder(existing, locals.user.id);
 
-		// Prune completed non-recurring reminders older than 30 days
+		// Prune completed non-recurring reminders completed more than 30 days ago
 		pruneCompletedOneOffs(params.companionId);
 
 		const logEventUrl = andEvent ? reminderLogEventUrl(existing) : null;
