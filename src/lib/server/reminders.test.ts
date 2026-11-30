@@ -2,7 +2,12 @@ import { describe, it, expect, beforeAll } from 'vitest';
 import { and, eq, isNull } from 'drizzle-orm';
 import { db, schema } from '#lib/server/db/index.js';
 import { localDateISO } from '#lib/date.js';
-import { computeNextDueAt, completeReminder, skipReminder } from './reminders';
+import {
+	computeNextDueAt,
+	completeReminder,
+	skipReminder,
+	pruneCompletedOneOffs
+} from './reminders';
 
 type Reminder = typeof schema.reminders.$inferSelect;
 
@@ -618,5 +623,79 @@ describe('medication-linked reminders', () => {
 		skipReminder(await linked(m), 'u-rem');
 		expect(await stock(s)).toBe(10);
 		expect(await usesOf(s)).toEqual([]);
+	});
+});
+
+describe('pruneCompletedOneOffs', () => {
+	const now = new Date('2026-06-15T12:00:00Z');
+	const daysBefore = (n: number) => new Date(now.getTime() - n * 86_400_000);
+
+	beforeAll(async () => {
+		await db
+			.insert(schema.users)
+			.values({
+				id: 'u-prune',
+				username: 'prune-user',
+				displayName: 'Prune User',
+				role: 'member'
+			} as typeof schema.users.$inferInsert)
+			.onConflictDoNothing();
+		for (const id of ['c-prune', 'c-prune-other']) {
+			await db
+				.insert(schema.companions)
+				.values({ id, name: id } as typeof schema.companions.$inferInsert);
+		}
+	});
+
+	async function seed(
+		id: string,
+		opts: { companionId?: string; isRecurring?: boolean; createdAt: Date; completedAt: Date }
+	) {
+		await db.insert(schema.reminders).values({
+			id,
+			companionId: opts.companionId ?? 'c-prune',
+			title: id,
+			type: 'other',
+			dueAt: opts.createdAt,
+			isRecurring: opts.isRecurring ?? false,
+			createdAt: opts.createdAt,
+			completedAt: opts.completedAt,
+			loggedBy: 'u-prune'
+		} as typeof schema.reminders.$inferInsert);
+	}
+
+	const exists = async (id: string) =>
+		!!(await db.query.reminders.findFirst({ where: eq(schema.reminders.id, id) }));
+
+	it('keeps a one-off created long ago but completed now', async () => {
+		await seed('p-keep', { createdAt: daysBefore(60), completedAt: now });
+		pruneCompletedOneOffs('c-prune', now);
+		expect(await exists('p-keep')).toBe(true);
+	});
+
+	it('removes a one-off completed over 30 days ago', async () => {
+		await seed('p-old', { createdAt: daysBefore(60), completedAt: daysBefore(31) });
+		expect(pruneCompletedOneOffs('c-prune', now)).toBe(1);
+		expect(await exists('p-old')).toBe(false);
+	});
+
+	it('never removes recurring occurrences', async () => {
+		await seed('p-rec', {
+			isRecurring: true,
+			createdAt: daysBefore(90),
+			completedAt: daysBefore(60)
+		});
+		pruneCompletedOneOffs('c-prune', now);
+		expect(await exists('p-rec')).toBe(true);
+	});
+
+	it('only touches the given companion', async () => {
+		await seed('p-other', {
+			companionId: 'c-prune-other',
+			createdAt: daysBefore(90),
+			completedAt: daysBefore(31)
+		});
+		pruneCompletedOneOffs('c-prune', now);
+		expect(await exists('p-other')).toBe(true);
 	});
 });

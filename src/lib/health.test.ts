@@ -1,9 +1,12 @@
 import { describe, it, expect } from 'vitest';
 import {
+	healthEventPrefillUrl,
 	medicationReminderPrefillUrl,
 	reminderAllowsLogEvent,
-	reminderLogEventUrl
+	reminderLogEventUrl,
+	prefillAtValue
 } from '#lib/health.js';
+import { localDatetimeValue } from '#lib/date.js';
 
 describe('medicationReminderPrefillUrl', () => {
 	it('prefills a medication reminder linked to the medication', () => {
@@ -28,6 +31,8 @@ describe('medicationReminderPrefillUrl', () => {
 
 describe('Log event for reminders', () => {
 	const base = {
+		id: 'r1',
+		dueAt: new Date('2026-06-10T14:30:00Z'),
 		companionId: 'c1',
 		type: 'vet' as const,
 		title: 'Checkup',
@@ -44,7 +49,7 @@ describe('Log event for reminders', () => {
 		expect(reminderAllowsLogEvent({ type: 'medication', medicationId: 'm1' })).toBe(false);
 	});
 	it('has a follow-up URL exactly when the button is offered', () => {
-		expect(reminderLogEventUrl(base)).toBe('/c1/health?new=1&title=Checkup&type=vet_visit');
+		expect(reminderLogEventUrl(base)).toMatch(/^\/c1\/health\?new=1&title=Checkup&type=vet_visit&/);
 		for (const r of [
 			{ ...base, type: 'other' as const },
 			{ ...base, type: 'medication' as const },
@@ -52,5 +57,30 @@ describe('Log event for reminders', () => {
 			{ ...base, medicationId: 'm1' }
 		])
 			expect(reminderLogEventUrl(r)).toBeNull();
+	});
+	it('carries the due time and reminder id', () => {
+		const url = reminderLogEventUrl(base);
+		expect(url).toBe(
+			'/c1/health?new=1&title=Checkup&type=vet_visit&at=2026-06-10T14%3A30%3A00.000Z&reminder=r1'
+		);
+	});
+	it('omits at and reminder when not given', () => {
+		const url = healthEventPrefillUrl('c1', { title: 'Checkup', description: null });
+		expect(url).toBe('/c1/health?new=1&title=Checkup');
+	});
+});
+
+describe('prefillAtValue', () => {
+	it('uses the due time when it has passed', () => {
+		expect(prefillAtValue('2026-06-10T14:30:00.000Z', new Date('2026-06-11T09:00:00Z'))).toBe(
+			localDatetimeValue(new Date('2026-06-10T14:30:00Z'))
+		);
+	});
+	it('uses now for an early completion', () => {
+		const now = new Date('2026-12-20T09:00:00Z');
+		expect(prefillAtValue('2027-01-15T10:00:00.000Z', now)).toBe(localDatetimeValue(now));
+	});
+	it('ignores bad input', () => {
+		for (const raw of [null, '', 'nope']) expect(prefillAtValue(raw)).toBe('');
 	});
 });

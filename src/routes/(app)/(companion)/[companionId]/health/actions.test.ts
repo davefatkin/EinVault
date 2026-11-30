@@ -104,6 +104,55 @@ describe('health page actions', () => {
 		expect(res.reminderUrl).toBe(reminderPrefillUrl(C, 'vet_visit', 'Checkup', 'All good'));
 	});
 
+	describe('reminder link', () => {
+		const done = new Date(2026, 2, 1, 9);
+		async function reminder(id: string, over: Partial<typeof schema.reminders.$inferInsert> = {}) {
+			await db.insert(schema.reminders).values({
+				id,
+				companionId: C,
+				title: id,
+				type: 'vet',
+				dueAt: done,
+				completedAt: done,
+				outcome: 'completed',
+				...over
+			} as typeof schema.reminders.$inferInsert);
+			return id;
+		}
+		async function log(title: string, reminderId: string) {
+			await call('addHealth', { ...form, title, reminderId });
+			return (await db.query.healthEvents.findFirst({
+				where: eq(schema.healthEvents.title, title)
+			}))!;
+		}
+
+		it('links a completed vet reminder on the same companion', async () => {
+			const r = await reminder('ha-r-ok');
+			expect((await log('lnk-ok', r)).reminderId).toBe(r);
+		});
+
+		it('does not link a reminder that does not qualify', async () => {
+			await db.insert(schema.companions).values({ id: 'ha-other', name: 'Other' } as never);
+			const cases: [string, string][] = [
+				['other companion', await reminder('ha-r-oc', { companionId: 'ha-other' })],
+				['open', await reminder('ha-r-open', { completedAt: null, outcome: null })],
+				['skipped', await reminder('ha-r-skip', { outcome: 'skipped' })],
+				['grooming', await reminder('ha-r-groom', { type: 'grooming' })],
+				['unknown', 'ha-r-nope']
+			];
+			for (const [name, id] of cases) {
+				const ev = await log(`lnk-no-${name}`, id);
+				expect(ev.reminderId, name).toBeNull();
+			}
+		});
+
+		it('does not link a second log from an already-linked reminder', async () => {
+			const r = await reminder('ha-r-twice');
+			expect((await log('lnk-first', r)).reminderId).toBe(r);
+			expect((await log('lnk-second', r)).reminderId).toBeNull();
+		});
+	});
+
 	it("updateHealth returns the updated event's day", async () => {
 		const res = await call('updateHealth', {
 			...form,

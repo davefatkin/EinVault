@@ -2,10 +2,10 @@ import { fail, redirect } from '@sveltejs/kit';
 import type { PageServerLoad, Actions } from './$types';
 import { t } from '#lib/i18n/index.js';
 import { db, schema } from '#lib/server/db/index.js';
-import { eq, and, lt, gt, isNotNull } from 'drizzle-orm';
+import { eq, and, gt } from 'drizzle-orm';
 import { generateId } from '#lib/server/utils.js';
 import { parseReminderType, parseRecurrence } from '#lib/server/validation.js';
-import { completeReminder, skipReminder } from '#lib/server/reminders.js';
+import { completeReminder, pruneCompletedOneOffs, skipReminder } from '#lib/server/reminders.js';
 import { validateLeadDays } from '#lib/reminderLeadTimes.js';
 import { reminderLogEventUrl } from '#lib/health.js';
 import { getMedication } from '#lib/server/medications.js';
@@ -187,19 +187,8 @@ export const actions: Actions = {
 
 		completeReminder(existing, locals.user.id);
 
-		// Prune completed non-recurring reminders older than 30 days
-		const thirtyDaysAgo = new Date();
-		thirtyDaysAgo.setDate(thirtyDaysAgo.getDate() - 30);
-		await db
-			.delete(schema.reminders)
-			.where(
-				and(
-					eq(schema.reminders.companionId, params.companionId),
-					isNotNull(schema.reminders.completedAt),
-					eq(schema.reminders.isRecurring, false),
-					lt(schema.reminders.createdAt, thirtyDaysAgo)
-				)
-			);
+		// Prune completed non-recurring reminders completed more than 30 days ago
+		pruneCompletedOneOffs(params.companionId);
 
 		const logEventUrl = andEvent ? reminderLogEventUrl(existing) : null;
 		if (logEventUrl) redirect(303, logEventUrl);
@@ -259,6 +248,12 @@ export const actions: Actions = {
 					.map((d) => d.id);
 				restoreDoseStock(tx, doseIds);
 				tx.delete(schema.medicationDoses).where(eq(schema.medicationDoses.reminderId, id)).run();
+
+				// The logged health event stays; it just no longer points at an open reminder.
+				tx.update(schema.healthEvents)
+					.set({ reminderId: null })
+					.where(eq(schema.healthEvents.reminderId, id))
+					.run();
 
 				tx.update(schema.reminders)
 					.set({ completedAt: null, completedBy: null, outcome: null })

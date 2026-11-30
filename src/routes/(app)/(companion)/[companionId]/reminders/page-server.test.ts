@@ -322,6 +322,34 @@ describe('reminders linked to a medication', () => {
 		});
 	});
 
+	it('restore unlinks the health event logged from the reminder', async () => {
+		await db.insert(schema.reminders).values({
+			id: 'rl-evlink',
+			companionId,
+			title: 'Checkup',
+			type: 'vet',
+			dueAt: day(1),
+			completedAt: day(1),
+			outcome: 'completed'
+		} as typeof schema.reminders.$inferInsert);
+		await db.insert(schema.healthEvents).values({
+			id: 'rl-ev',
+			companionId,
+			type: 'vet_visit',
+			title: 'Checkup',
+			occurredAt: day(1),
+			reminderId: 'rl-evlink'
+		} as typeof schema.healthEvents.$inferInsert);
+
+		expect(await call('restore', { id: 'rl-evlink' })).toEqual({ restoreSuccess: true });
+		expect((await row('rl-evlink')).completedAt).toBeNull();
+		const ev = await db.query.healthEvents.findFirst({
+			where: eq(schema.healthEvents.id, 'rl-ev')
+		});
+		expect(ev).toBeDefined();
+		expect(ev!.reminderId).toBeNull();
+	});
+
 	it("restore puts back only the restored occurrence's dose stock", async () => {
 		const m = await med();
 		await db

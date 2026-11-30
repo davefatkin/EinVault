@@ -1,5 +1,5 @@
 import { db, schema } from '#lib/server/db/index.js';
-import { and, eq, isNull } from 'drizzle-orm';
+import { and, eq, isNotNull, isNull, lt } from 'drizzle-orm';
 import { generateId } from '#lib/server/utils.js';
 import { localDateISO } from '#lib/date.js';
 import { isMedicationActive } from '#lib/medications.js';
@@ -184,4 +184,25 @@ export function completeReminder(
 export function skipReminder(reminder: Reminder, userId: string): ResolveResult | null {
 	if (!reminder.isRecurring) return null;
 	return resolveReminder(reminder, userId, 'skipped');
+}
+
+/**
+ * Delete a companion's non-recurring reminders completed more than 30 days
+ * ago. Keyed on completedAt, not createdAt, so a long-lived reminder survives
+ * the request that completes it. Returns the number of rows deleted.
+ */
+export function pruneCompletedOneOffs(companionId: string, now: Date = new Date()): number {
+	const cutoff = new Date(now);
+	cutoff.setDate(cutoff.getDate() - 30);
+	return db
+		.delete(schema.reminders)
+		.where(
+			and(
+				eq(schema.reminders.companionId, companionId),
+				isNotNull(schema.reminders.completedAt),
+				eq(schema.reminders.isRecurring, false),
+				lt(schema.reminders.completedAt, cutoff)
+			)
+		)
+		.run().changes;
 }

@@ -137,7 +137,12 @@ export const actions: Actions = {
 		const parsed = parseHealthEventForm(data, locals.locale);
 		if (!parsed.ok) return fail(400, { healthError: parsed.message });
 
-		const healthEventId = await createHealthEvent(params.companionId, parsed.value, locals.user.id);
+		const healthEventId = await createHealthEvent(
+			params.companionId,
+			parsed.value,
+			locals.user.id,
+			String(data.get('reminderId') ?? '').trim() || null
+		);
 		const { type, title, notes } = parsed.value;
 		const reminderUrl =
 			data.get('andReminder') === '1'

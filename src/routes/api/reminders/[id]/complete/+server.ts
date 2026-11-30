@@ -1,12 +1,12 @@
 import { error } from '@sveltejs/kit';
-import { and, eq, isNotNull, lt } from 'drizzle-orm';
+import { eq } from 'drizzle-orm';
 import { t } from '#lib/i18n/index.js';
 import { db, schema } from '#lib/server/db/index.js';
 import { apiRoute } from '#lib/server/auth/api-request.js';
 import { withIdempotency } from '#lib/server/api-idempotency.js';
 import { throwCareError } from '#lib/server/care-errors.js';
 import { authorizeCompanions, listAllowedCompanions } from '#lib/server/companion-scope.js';
-import { completeReminder } from '#lib/server/reminders.js';
+import { completeReminder, pruneCompletedOneOffs } from '#lib/server/reminders.js';
 
 // POST /api/reminders/{id}/complete: mark a reminder done. Recurring reminders
 // spawn their next occurrence (via completeReminder). The token acts as its
@@ -53,19 +53,8 @@ export const POST = apiRoute(async ({ event, user, tokenId, locale }) => {
 			if (!result) error(409, t(locale, 'error.alreadyCompleted'), { code: 'alreadyCompleted' });
 			const { completedAt, nextReminderId } = result;
 
-			// Mirror the form: prune completed one-off reminders older than 30 days.
-			const cutoff = new Date();
-			cutoff.setDate(cutoff.getDate() - 30);
-			await db
-				.delete(schema.reminders)
-				.where(
-					and(
-						eq(schema.reminders.companionId, reminder.companionId),
-						isNotNull(schema.reminders.completedAt),
-						eq(schema.reminders.isRecurring, false),
-						lt(schema.reminders.createdAt, cutoff)
-					)
-				);
+			// Mirror the form: prune completed one-off reminders completed more than 30 days ago.
+			pruneCompletedOneOffs(reminder.companionId);
 
 			return {
 				status: 200,

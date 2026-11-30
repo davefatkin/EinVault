@@ -36,7 +36,12 @@
 	import { localDatetimes } from '#lib/actions/localDatetimes.js';
 	import { t, getLocale } from '#lib/i18n/index.js';
 	import { healthTypeOptions, healthTypeLabel } from '#lib/i18n/labels.js';
-	import { reminderPrefillUrl, type HealthEventType, type HealthDetail } from '#lib/health.js';
+	import {
+		reminderPrefillUrl,
+		prefillAtValue,
+		type HealthEventType,
+		type HealthDetail
+	} from '#lib/health.js';
 	import { WEIGHT_UNITS } from '#lib/activityTypes.js';
 
 	let { data, form }: { data: PageData; form: ActionData } = $props();
@@ -77,12 +82,16 @@
 	let prefillTitle = $state('');
 	let prefillType = $state<HealthEventType | ''>('');
 	let prefillDescription = $state('');
+	let prefillAt = $state('');
+	let prefillReminderId = $state('');
 	let prefillApplied = $state(false);
 
 	function resetHealthPrefill() {
 		prefillTitle = '';
 		prefillType = '';
 		prefillDescription = '';
+		prefillAt = '';
+		prefillReminderId = '';
 	}
 
 	let todayISO = $state(localDatetimeValue());
@@ -186,12 +195,14 @@
 				? (rawType as HealthEventType)
 				: '';
 			prefillDescription = (params.get('description') ?? '').slice(0, 2000);
+			prefillAt = prefillAtValue(params.get('at'));
+			prefillReminderId = (params.get('reminder') ?? '').slice(0, 64);
 
 			untrack(() => setHealthForm(true));
 			showWeightForm = false;
 		}
 		prefillApplied = true;
-		tick().then(() => stripUrlParams('new', 'title', 'type', 'description'));
+		tick().then(() => stripUrlParams('new', 'title', 'type', 'description', 'at', 'reminder'));
 	});
 
 	// Track the last id we opened so the effect re-fires when a search result
@@ -430,7 +441,8 @@
 				{:else}
 					<HealthEventForm
 						action="?/addHealth"
-						defaultAt={todayISO}
+						defaultAt={prefillAt || todayISO}
+						reminderId={prefillReminderId}
 						submitting={createSave.phase === 'saving'}
 						error={createSave.error}
 						prefill={{ title: prefillTitle, type: prefillType, notes: prefillDescription }}
