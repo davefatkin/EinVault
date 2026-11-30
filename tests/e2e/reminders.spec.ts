@@ -1,5 +1,6 @@
 import { test, expect } from '../lib/fixtures';
 import { waitForHydration } from '../lib/hydration';
+import { enableAndGetUrl } from '../lib/calendar';
 import {
 	insertMedication,
 	insertCountedSupply,
@@ -141,6 +142,60 @@ test.describe('reminders', () => {
 		// check that this specific reminder is absent from it instead.)
 		await completedSection(asMember).locator('summary').click();
 		await expect(completedSection(asMember).getByText('e2e-rem-undo')).toHaveCount(0);
+	});
+
+	test('Done & Log Event prefills the due time and replaces the reminder in the feed', async ({
+		asMember,
+		app,
+		browser
+	}) => {
+		const title = `e2e-logev-${Math.random().toString(36).slice(2, 8)}`;
+		// Due a few hours back, clamped to the same day so it is never near midnight.
+		const due = new Date(Date.now() - 3 * 3_600_000);
+		if (due.getHours() < 1) due.setHours(1, 30, 0, 0);
+		const pad = (n: number) => String(n).padStart(2, '0');
+		const dueAt = `${due.getFullYear()}-${pad(due.getMonth() + 1)}-${pad(due.getDate())}T${pad(due.getHours())}:${pad(due.getMinutes())}`;
+
+		await asMember.goto(BASE);
+		await addReminder(asMember, { title, type: 'vet', dueAt });
+		await expect(activeSection(asMember).getByText(title)).toBeVisible({ timeout: 8_000 });
+
+		const card = activeSection(asMember).locator('div').filter({ hasText: title }).first();
+		await card.getByRole('button', { name: 'Mark as done', exact: true }).click();
+		const toast = asMember.locator('[role="status"]');
+		await expect(toast).toBeVisible({ timeout: 5_000 });
+		await toast.getByRole('button', { name: 'Done & Log Event' }).click();
+
+		await expect(asMember).toHaveURL(new RegExp(`/${COMP}/health`), { timeout: 10_000 });
+		await waitForHydration(asMember);
+		const occurredAt = asMember.locator('#occurredAt');
+		await expect(occurredAt).toBeVisible({ timeout: 8_000 });
+
+		// Same YYYY-MM-DDTHH:mm local formatting as localDatetimeValue.
+		const expected = await asMember.evaluate((s) => {
+			const d = new Date(s);
+			const p = (n: number) => String(n).padStart(2, '0');
+			return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}T${p(d.getHours())}:${p(d.getMinutes())}`;
+		}, dueAt);
+		await expect(occurredAt).toHaveValue(expected);
+
+		await asMember.getByRole('button', { name: 'Save Event' }).click();
+		await expect(asMember.getByRole('button', { name: 'Save Event' })).toHaveCount(0, {
+			timeout: 8_000
+		});
+
+		const feedUrl = await enableAndGetUrl(asMember, '/settings');
+		const ctx = await browser.newContext({ baseURL: app.server.baseURL });
+		const res = await ctx.request.get(feedUrl);
+		expect(res.status()).toBe(200);
+		const body = (await res.text()).replace(/\r?\n[ \t]/g, '');
+		await ctx.close();
+		const blocks = body
+			.split('BEGIN:VEVENT')
+			.slice(1)
+			.filter((b) => /^SUMMARY.*$/m.exec(b)?.[0].includes(title));
+		expect(blocks).toHaveLength(1);
+		expect(blocks[0]).toMatch(/^CATEGORIES:health/m);
 	});
 
 	test('complete without undo commits to completed section', async ({ asMember }) => {
