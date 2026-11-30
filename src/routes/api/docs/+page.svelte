@@ -235,8 +235,9 @@
 							{#if prop.description}<div>{prop.description}</div>{/if}
 							{#each constraints(prop) as c (c)}<span
 									class="mr-1 inline-block rounded bg-muted px-1.5 py-0.5 font-mono text-xs"
-									>{c}</span
-								>{/each}
+								>
+									{c}
+								</span>{/each}
 						</td>
 					</tr>
 				{/each}
@@ -264,15 +265,16 @@
 						{p.name}{#if p.required}<span class="text-destructive" title="required">*</span>{/if}
 					</td>
 					<td class="py-1.5 pr-4 font-mono text-muted-foreground">{p.in}</td>
-					<td class="py-1.5 pr-4 font-mono text-muted-foreground"
-						>{p.schema ? typeLabel(p.schema) : 'string'}</td
-					>
+					<td class="py-1.5 pr-4 font-mono text-muted-foreground">
+						{p.schema ? typeLabel(p.schema) : 'string'}
+					</td>
 					<td class="py-1.5 text-muted-foreground">
 						{#if p.description}<div>{p.description}</div>{/if}
 						{#if p.schema}{#each constraints(p.schema) as c (c)}<span
 									class="mr-1 inline-block rounded bg-muted px-1.5 py-0.5 font-mono text-xs"
-									>{c}</span
-								>{/each}{/if}
+								>
+									{c}
+								</span>{/each}{/if}
 					</td>
 				</tr>
 			{/each}
@@ -292,9 +294,9 @@
 			<div class="flex items-baseline gap-3">
 				<h1 class="text-2xl font-semibold">{spec.info?.title}</h1>
 				{#if spec.info?.version}
-					<span class="rounded bg-muted px-2 py-0.5 font-mono text-xs text-muted-foreground"
-						>v{spec.info.version}</span
-					>
+					<span class="rounded bg-muted px-2 py-0.5 font-mono text-xs text-muted-foreground">
+						v{spec.info.version}
+					</span>
 				{/if}
 			</div>
 			{#if spec.info?.description}
@@ -331,13 +333,17 @@
 							<span
 								class="rounded px-2 py-1 font-mono text-xs font-bold uppercase {METHOD_COLOR[
 									o.method
-								] ?? 'bg-muted'}">{o.method}</span
+								] ?? 'bg-muted'}"
 							>
+								{o.method}
+							</span>
 							<code class="font-mono text-sm">{o.path}</code>
 							{#if secured}<span
 									class="ml-auto text-xs text-muted-foreground"
-									title="requires Bearer token">🔒</span
-								>{/if}
+									title="requires Bearer token"
+								>
+									🔒
+								</span>{/if}
 						</div>
 						<div class="space-y-4 p-4">
 							{#if o.op.summary}<p class="font-medium">{o.op.summary}</p>{/if}
@@ -362,8 +368,8 @@
 										class="mb-1 text-xs font-semibold tracking-wide text-muted-foreground uppercase"
 									>
 										Request body{#if o.op.requestBody?.required}<span class="text-destructive">
-												*</span
-											>{/if}
+												*
+											</span>{/if}
 									</h3>
 									{@render schemaTable(reqSchema)}
 								</div>
@@ -383,12 +389,16 @@
 												<span
 													class="font-mono {code.startsWith('2')
 														? 'text-emerald-600 dark:text-emerald-400'
-														: 'text-muted-foreground'}">{code}</span
+														: 'text-muted-foreground'}"
 												>
+													{code}
+												</span>
 												<span class="text-muted-foreground">{resp.description}</span>
-												{#if rs && refName(rs)}<code class="font-mono text-xs text-muted-foreground"
-														>→ {refName(rs)}</code
-													>{/if}
+												{#if rs && refName(rs)}<code
+														class="font-mono text-xs text-muted-foreground"
+													>
+														→ {refName(rs)}
+													</code>{/if}
 											</li>
 										{/each}
 									</ul>
@@ -397,9 +407,9 @@
 
 							<!-- Try It: fires a real request from the browser using the token above. -->
 							<details class="rounded border border-border" ontoggle={() => initTry(o)}>
-								<summary class="cursor-pointer px-3 py-2 text-sm font-medium select-none"
-									>Try it</summary
-								>
+								<summary class="cursor-pointer px-3 py-2 text-sm font-medium select-none">
+									Try it
+								</summary>
 								<div class="space-y-3 border-t border-border p-3">
 									{#if tryParams[o.key]}
 										{#each tryableParams(o.op) as p (p.in + ':' + p.name)}

@@ -125,13 +125,13 @@
 		>
 			<div class="mx-auto max-w-3xl px-4 sm:px-6 py-2 flex items-center gap-2 text-sm text-teal">
 				<span class="inline-block w-2 h-2 rounded-full bg-teal shrink-0" aria-hidden="true"></span>
-				<span
-					>{t(locale, 'layout.caretaker.onShift')}
-					<LocalTime date={data.activeShift.endAt} format="datetime" /></span
-				>
-				{#if data.activeShift.notes}<span class="text-xs opacity-70"
-						>· {data.activeShift.notes}</span
-					>{/if}
+				<span>
+					{t(locale, 'layout.caretaker.onShift')}
+					<LocalTime date={data.activeShift.endAt} format="datetime" />
+				</span>
+				{#if data.activeShift.notes}<span class="text-xs opacity-70">
+						· {data.activeShift.notes}
+					</span>{/if}
 				<ChevronRight class="h-3.5 w-3.5 ml-auto shrink-0 opacity-50" />
 			</div>
 		</a>
@@ -148,8 +148,8 @@
 					aria-hidden="true"
 				></span>
 				{#if data.nextShift}
-					<span
-						>{t(locale, 'layout.caretaker.notOnShift')}
+					<span>
+						{t(locale, 'layout.caretaker.notOnShift')}
 						<LocalTime date={data.nextShift.startAt} format="datetime" />
 						{#if data.nextShift.notes}<span class="opacity-70"> · {data.nextShift.notes}</span>{/if}
 					</span>

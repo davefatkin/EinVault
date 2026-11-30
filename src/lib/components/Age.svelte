@@ -104,8 +104,10 @@
 			onfocus={(e) => {
 				if (e.currentTarget.matches(':focus-visible')) setOpen(true);
 			}}
-			onblur={() => setOpen(false)}>{label}</button
-		><span
+			onblur={() => setOpen(false)}
+		>
+			{label}
+		</button><span
 			bind:this={tip}
 			id={tipId}
 			popover="auto"
@@ -122,8 +124,8 @@
 			{#each hint as line (line)}<span class="block">{line}</span>{/each}
 		</span>
 	{:else}
-		<span title={hint.join('\n')} class="underline decoration-dotted underline-offset-2"
-			>{label}</span
-		><span class="sr-only"> ({hint.join('; ')})</span>
+		<span title={hint.join('\n')} class="underline decoration-dotted underline-offset-2">
+			{label}
+		</span><span class="sr-only"> ({hint.join('; ')})</span>
 	{/if}
 {/if}

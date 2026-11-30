@@ -27,8 +27,9 @@
 						class="flex flex-wrap items-center justify-between gap-x-3 gap-y-0.5 rounded-lg px-3 py-2 transition-colors hover:bg-gold/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
 					>
 						<span class="flex min-w-0 flex-wrap items-center gap-2">
-							<span class="break-words text-sm font-semibold text-foreground">{incident.title}</span
-							>
+							<span class="break-words text-sm font-semibold text-foreground">
+								{incident.title}
+							</span>
 							{#if incident.currentSeverity}
 								<SeverityChip severity={incident.currentSeverity} />
 							{/if}

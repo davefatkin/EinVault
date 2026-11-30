@@ -279,9 +279,9 @@
 		</div>
 
 		<fieldset class="space-y-1.5">
-			<legend class="text-sm font-medium text-foreground"
-				>{t(locale, 'quickLogs.companionsLabel')}</legend
-			>
+			<legend class="text-sm font-medium text-foreground">
+				{t(locale, 'quickLogs.companionsLabel')}
+			</legend>
 			<div class="flex flex-wrap gap-2">
 				{#each editCompanions as companion (companion.id)}
 					{@const checked = editCompanionIds.includes(companion.id)}
@@ -367,8 +367,9 @@
 						<div class="flex min-w-0 items-center gap-3 sm:flex-1">
 							<span
 								class="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-gold/15 text-lg"
-								>{activityDisplayIcon(row.type, row.subtypes)}</span
 							>
+								{activityDisplayIcon(row.type, row.subtypes)}
+							</span>
 							<div class="flex-1 min-w-0">
 								<p class="font-medium truncate {row.isEnabled ? '' : 'text-muted-foreground'}">
 									{row.name}

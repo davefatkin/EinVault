@@ -53,12 +53,12 @@
 							<HeartPulse class="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden="true" />
 							<span class="min-w-0 flex-1">
 								<span class="block truncate text-sm font-medium text-foreground">{item.title}</span>
-								<span class="block text-xs text-muted-foreground"
-									>{healthTypeLabel(locale, item.type)} · <LocalTime
+								<span class="block text-xs text-muted-foreground">
+									{healthTypeLabel(locale, item.type)} · <LocalTime
 										date={item.at}
 										format={item.fromLink ? 'datetime' : 'time'}
-									/></span
-								>
+									/>
+								</span>
 							</span>
 							{#if item.documents.length > 0}
 								<span
@@ -67,27 +67,28 @@
 								>
 									<Paperclip class="h-3.5 w-3.5" />{item.documents.length}
 								</span>
-								<span class="sr-only"
-									>, {t(
+								<span class="sr-only">
+									, {t(
 										locale,
 										item.documents.length === 1
 											? 'page.journal.dayItem.attachments.one'
 											: 'page.journal.dayItem.attachments.other',
 										{ count: item.documents.length }
-									)}</span
-								>
+									)}
+								</span>
 							{/if}
 						</button>
 					{:else if item.kind === 'weight'}
 						<button type="button" class={rowClass} onclick={() => onOpenRecord(item)}>
 							<Scale class="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden="true" />
 							<span class="min-w-0 flex-1">
-								<span class="block text-sm font-medium text-foreground"
-									>{item.weight} {item.unit}</span
-								>
-								<span class="block text-xs text-muted-foreground"
-									><LocalTime date={item.at} format="time" /></span
-								>
+								<span class="block text-sm font-medium text-foreground">
+									{item.weight}
+									{item.unit}
+								</span>
+								<span class="block text-xs text-muted-foreground">
+									<LocalTime date={item.at} format="time" />
+								</span>
 							</span>
 						</button>
 					{:else}
@@ -95,9 +96,9 @@
 							<FileText class="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden="true" />
 							<span class="min-w-0 flex-1">
 								<span class="block truncate text-sm font-medium text-foreground">{item.title}</span>
-								<span class="block truncate text-xs text-muted-foreground"
-									>{documentCategoryLabel(locale, item.category)}{#if item.eventTitle}&nbsp;· {item.eventTitle}{/if}</span
-								>
+								<span class="block truncate text-xs text-muted-foreground">
+									{documentCategoryLabel(locale, item.category)}{#if item.eventTitle}&nbsp;· {item.eventTitle}{/if}
+								</span>
 							</span>
 						</button>
 					{/if}

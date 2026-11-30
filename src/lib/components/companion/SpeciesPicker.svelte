@@ -17,9 +17,9 @@
 </script>
 
 <fieldset class="space-y-2">
-	<legend class="text-sm font-medium text-foreground"
-		>{t(locale, 'page.companion.labelSpecies')}</legend
-	>
+	<legend class="text-sm font-medium text-foreground">
+		{t(locale, 'page.companion.labelSpecies')}
+	</legend>
 	<div class="grid grid-cols-3 gap-2">
 		{#each options as opt (opt.value)}
 			<label class="cursor-pointer">

@@ -170,15 +170,15 @@
 						disabled={!data.twoFactorAvailable}
 						onchange={(e) => (e.currentTarget as HTMLSelectElement).form?.requestSubmit()}
 					>
-						<option value="off" selected={data.require2fa === 'off'}
-							>{t(locale, 'page.admin.require2faOff')}</option
-						>
-						<option value="admins" selected={data.require2fa === 'admins'}
-							>{t(locale, 'page.admin.require2faAdmins')}</option
-						>
-						<option value="everyone" selected={data.require2fa === 'everyone'}
-							>{t(locale, 'page.admin.require2faEveryone')}</option
-						>
+						<option value="off" selected={data.require2fa === 'off'}>
+							{t(locale, 'page.admin.require2faOff')}
+						</option>
+						<option value="admins" selected={data.require2fa === 'admins'}>
+							{t(locale, 'page.admin.require2faAdmins')}
+						</option>
+						<option value="everyone" selected={data.require2fa === 'everyone'}>
+							{t(locale, 'page.admin.require2faEveryone')}
+						</option>
 					</Select>
 					<p class="text-xs text-muted-foreground">
 						{#if !data.twoFactorAvailable}
@@ -218,27 +218,29 @@
 					<div class="flex flex-wrap items-center gap-x-2 gap-y-1">
 						<span class="font-medium text-foreground">{user.displayName}</span>
 						<Badge variant="secondary" class="font-mono">{user.username}</Badge>
-						<Badge variant={roleBadge[user.role]}
-							>{t(
+						<Badge variant={roleBadge[user.role]}>
+							{t(
 								locale,
 								user.role === 'admin'
 									? 'enum.role.admin'
 									: user.role === 'caretaker'
 										? 'enum.role.caretaker'
 										: 'enum.role.member'
-							)}</Badge
-						>
+							)}
+						</Badge>
 						{#if !user.isActive}
 							<Badge variant="coral">{t(locale, 'page.admin.inactiveBadge')}</Badge>
 						{/if}
 					</div>
 					{#if user.email || user.phone}
 						<p class="text-xs mt-0.5 text-muted-foreground">
-							{#if user.email}<a href="mailto:{user.email}" class="hover:underline">{user.email}</a
-								>{/if}
+							{#if user.email}<a href="mailto:{user.email}" class="hover:underline">
+									{user.email}
+								</a>{/if}
 							{#if user.email && user.phone}&ensp;·&ensp;{/if}
-							{#if user.phone}<a href="tel:{user.phone}" class="hover:underline">{user.phone}</a
-								>{/if}
+							{#if user.phone}<a href="tel:{user.phone}" class="hover:underline">
+									{user.phone}
+								</a>{/if}
 						</p>
 					{/if}
 					<p class="text-xs mt-0.5 text-muted-foreground">

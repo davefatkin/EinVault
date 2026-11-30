@@ -35,9 +35,9 @@
 </script>
 
 <fieldset class={compact ? 'space-y-1.5' : 'space-y-2'}>
-	<legend class="text-sm font-medium text-foreground"
-		>{legend ?? t(locale, 'page.log.activityLabel')}</legend
-	>
+	<legend class="text-sm font-medium text-foreground">
+		{legend ?? t(locale, 'page.log.activityLabel')}
+	</legend>
 	<div class={compact ? 'flex flex-wrap gap-2' : 'grid grid-cols-2 sm:grid-cols-3 gap-2'}>
 		{#each options as opt (opt.value)}
 			<label class="cursor-pointer">

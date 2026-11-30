@@ -354,22 +354,22 @@
 					{#if selected.kind === 'reminder'}
 						{@const r = selected.item}
 						<div class="flex items-center gap-3">
-							<span class="w-20 shrink-0 text-xs font-medium text-muted-foreground"
-								>{t(locale, 'page.dashboard.modalLabelType')}</span
-							>
+							<span class="w-20 shrink-0 text-xs font-medium text-muted-foreground">
+								{t(locale, 'page.dashboard.modalLabelType')}
+							</span>
 							<Badge variant="coral" class="capitalize">{reminderTypeLabel(locale, r.type)}</Badge>
 						</div>
 						<div class="flex items-center gap-3">
-							<span class="w-20 shrink-0 text-xs font-medium text-muted-foreground"
-								>{t(locale, 'page.dashboard.modalLabelDue')}</span
-							>
+							<span class="w-20 shrink-0 text-xs font-medium text-muted-foreground">
+								{t(locale, 'page.dashboard.modalLabelDue')}
+							</span>
 							<span class="text-foreground"><LocalTime date={r.dueAt} format="datetime" /></span>
 						</div>
 						{#if r.medication}
 							<div class="flex items-center gap-3">
-								<span class="w-20 shrink-0 text-xs font-medium text-muted-foreground"
-									>{t(locale, 'page.reminders.detailMedication')}</span
-								>
+								<span class="w-20 shrink-0 text-xs font-medium text-muted-foreground">
+									{t(locale, 'page.reminders.detailMedication')}
+								</span>
 								<MedicationLinkChip
 									name={r.medication.name}
 									href="/{companion.id}/medications/{r.medication.id}"
@@ -379,9 +379,9 @@
 						{/if}
 						{#if r.isRecurring}
 							<div class="flex items-center gap-3">
-								<span class="w-20 shrink-0 text-xs font-medium text-muted-foreground"
-									>{t(locale, 'page.dashboard.modalLabelRepeats')}</span
-								>
+								<span class="w-20 shrink-0 text-xs font-medium text-muted-foreground">
+									{t(locale, 'page.dashboard.modalLabelRepeats')}
+								</span>
 								<span class="text-foreground">{formatRecurrence(r, locale, 'full')}</span>
 							</div>
 						{/if}
@@ -399,24 +399,24 @@
 					{:else if selected.kind === 'weight'}
 						{@const w = selected.item}
 						<div class="flex items-center gap-3">
-							<span class="w-20 shrink-0 text-xs font-medium text-muted-foreground"
-								>{t(locale, 'page.dashboard.modalLabelWeight')}</span
-							>
-							<span class="text-xl font-bold text-foreground"
-								>{w.weight}
-								<span class="text-sm font-normal text-muted-foreground">{w.unit}</span></span
-							>
+							<span class="w-20 shrink-0 text-xs font-medium text-muted-foreground">
+								{t(locale, 'page.dashboard.modalLabelWeight')}
+							</span>
+							<span class="text-xl font-bold text-foreground">
+								{w.weight}
+								<span class="text-sm font-normal text-muted-foreground">{w.unit}</span>
+							</span>
 						</div>
 						<div class="flex items-center gap-3">
-							<span class="w-20 shrink-0 text-xs font-medium text-muted-foreground"
-								>{t(locale, 'page.dashboard.modalLabelRecorded')}</span
-							>
-							<span class="text-foreground"
-								><LocalTime date={w.recordedAt} format="datetime" /><ByLine
+							<span class="w-20 shrink-0 text-xs font-medium text-muted-foreground">
+								{t(locale, 'page.dashboard.modalLabelRecorded')}
+							</span>
+							<span class="text-foreground">
+								<LocalTime date={w.recordedAt} format="datetime" /><ByLine
 									user={w.logger}
 									variant="inline"
-								/></span
-							>
+								/>
+							</span>
 						</div>
 						{#if w.notes}
 							<div class="pt-1">
@@ -431,30 +431,30 @@
 					{:else if selected.kind === 'health'}
 						{@const h = selected.item}
 						<div class="flex items-center gap-3">
-							<span class="w-20 shrink-0 text-xs font-medium text-muted-foreground"
-								>{t(locale, 'page.dashboard.modalLabelType')}</span
-							>
+							<span class="w-20 shrink-0 text-xs font-medium text-muted-foreground">
+								{t(locale, 'page.dashboard.modalLabelType')}
+							</span>
 							<Badge variant="teal" class="capitalize">{healthTypeLabel(locale, h.type)}</Badge>
 						</div>
 						<div class="flex items-center gap-3">
-							<span class="w-20 shrink-0 text-xs font-medium text-muted-foreground"
-								>{t(locale, 'page.dashboard.modalLabelDate')}</span
-							>
-							<span class="text-foreground"
-								><LocalTime date={h.occurredAt} format="datetime" /><ByLine
+							<span class="w-20 shrink-0 text-xs font-medium text-muted-foreground">
+								{t(locale, 'page.dashboard.modalLabelDate')}
+							</span>
+							<span class="text-foreground">
+								<LocalTime date={h.occurredAt} format="datetime" /><ByLine
 									user={h.logger}
 									variant="inline"
-								/></span
-							>
+								/>
+							</span>
 						</div>
 						{#if h.vetName || h.vetClinic}
 							<div class="flex items-center gap-3">
-								<span class="w-20 shrink-0 text-xs font-medium text-muted-foreground"
-									>{t(locale, 'page.dashboard.modalLabelVet')}</span
-								>
-								<span class="text-foreground"
-									>{[h.vetName, h.vetClinic].filter(Boolean).join(', ')}</span
-								>
+								<span class="w-20 shrink-0 text-xs font-medium text-muted-foreground">
+									{t(locale, 'page.dashboard.modalLabelVet')}
+								</span>
+								<span class="text-foreground">
+									{[h.vetName, h.vetClinic].filter(Boolean).join(', ')}
+								</span>
 							</div>
 						{/if}
 						{#if h.notes}
@@ -559,11 +559,11 @@
 			{#if activeCaretakerShift}
 				<div class="flex items-center gap-1.5 mb-4 text-xs font-medium text-teal">
 					<UserCheck class="h-3.5 w-3.5 shrink-0" />
-					<span
-						>{t(locale, 'page.dashboard.caretakerOnShift')} — {activeCaretakerShift.displayName},
+					<span>
+						{t(locale, 'page.dashboard.caretakerOnShift')} — {activeCaretakerShift.displayName},
 						{t(locale, 'page.dashboard.shiftEnds')}
-						<LocalTime date={activeCaretakerShift.endAt} /></span
-					>
+						<LocalTime date={activeCaretakerShift.endAt} />
+					</span>
 				</div>
 			{/if}
 
@@ -585,9 +585,9 @@
 							<!-- Outside the isActive check: archived companions print too. -->
 							<Button href="/{companion.id}/sheet" variant="soft" size="sm">
 								<Printer class="h-3.5 w-3.5 sm:mr-1.5" />
-								<span class="sr-only sm:not-sr-only"
-									>{t(locale, 'page.sheet.openFromOverview')}</span
-								>
+								<span class="sr-only sm:not-sr-only">
+									{t(locale, 'page.sheet.openFromOverview')}
+								</span>
 							</Button>
 							{#if companion.isActive !== false}
 								<Button href="/companions/{companion.id}/edit" variant="soft" size="sm">
@@ -624,20 +624,21 @@
 			<div class="mt-5 grid grid-cols-2 gap-x-4 gap-y-3 sm:flex sm:flex-wrap sm:gap-4">
 				<!-- Latest weight + trend -->
 				<div class="col-span-2 flex flex-col gap-0.5 sm:col-span-1">
-					<span class="text-xs text-muted-foreground font-medium uppercase tracking-wide"
-						>{t(locale, 'page.dashboard.cardWeight')}</span
-					>
+					<span class="text-xs text-muted-foreground font-medium uppercase tracking-wide">
+						{t(locale, 'page.dashboard.cardWeight')}
+					</span>
 					{#if latestWeight}
 						<button
 							type="button"
 							onclick={() => latestWeight && openDetail({ kind: 'weight', item: latestWeight })}
 							class="flex items-end gap-3 text-left rounded-md px-1 py-0.5 -mx-1 hover:bg-accent transition-colors"
 						>
-							<span class="text-base font-bold text-foreground"
-								>{latestWeightDisplay}
-								<span class="text-xs font-normal text-muted-foreground">{companion.weightUnit}</span
-								></span
-							>
+							<span class="text-base font-bold text-foreground">
+								{latestWeightDisplay}
+								<span class="text-xs font-normal text-muted-foreground">
+									{companion.weightUnit}
+								</span>
+							</span>
 							{#if sparklinePoints.length >= 2}
 								<span class="text-teal shrink-0">
 									<WeightSparkline points={sparklinePoints} width={88} height={28} />
@@ -651,9 +652,9 @@
 
 				<!-- Next reminder -->
 				<div class="flex flex-col gap-0.5 min-w-0 sm:flex-1">
-					<span class="text-xs text-muted-foreground font-medium uppercase tracking-wide"
-						>{t(locale, 'page.dashboard.nextVet')}</span
-					>
+					<span class="text-xs text-muted-foreground font-medium uppercase tracking-wide">
+						{t(locale, 'page.dashboard.nextVet')}
+					</span>
 					{#if nextReminder}
 						<button
 							type="button"
@@ -669,14 +670,14 @@
 
 				<!-- Activity count -->
 				<div class="flex flex-col gap-0.5 min-w-0">
-					<span class="text-xs text-muted-foreground font-medium uppercase tracking-wide"
-						>{t(locale, 'page.dashboard.cardActivity')}</span
-					>
-					<span class="text-base font-bold text-foreground"
-						>{t(locale, 'page.dashboard.heroRecentActivity', {
+					<span class="text-xs text-muted-foreground font-medium uppercase tracking-wide">
+						{t(locale, 'page.dashboard.cardActivity')}
+					</span>
+					<span class="text-base font-bold text-foreground">
+						{t(locale, 'page.dashboard.heroRecentActivity', {
 							count: String(activityCount)
-						})}</span
-					>
+						})}
+					</span>
 				</div>
 			</div>
 		</div>
@@ -1002,9 +1003,9 @@
 									</span>
 									<div class="flex-1 min-w-0">
 										<div class="flex items-center gap-2">
-											<Badge variant="gold" class="text-xs"
-												>{activityDisplayLabel(locale, event.type, event.subtypes)}</Badge
-											>
+											<Badge variant="gold" class="text-xs">
+												{activityDisplayLabel(locale, event.type, event.subtypes)}
+											</Badge>
 											{#if event.notes}
 												<span class="truncate text-xs text-muted-foreground">
 													{stripMarkdown(event.notes)}
@@ -1033,9 +1034,9 @@
 									</span>
 									<div class="flex-1 min-w-0">
 										<div class="flex items-center gap-2">
-											<Badge variant="teal" class="capitalize text-xs"
-												>{healthTypeLabel(locale, event.type)}</Badge
-											>
+											<Badge variant="teal" class="capitalize text-xs">
+												{healthTypeLabel(locale, event.type)}
+											</Badge>
 											<span class="truncate text-xs text-foreground">{event.title}</span>
 										</div>
 										<div class="flex items-center gap-1 mt-0.5">
@@ -1102,9 +1103,9 @@
 						>
 							<div class="flex items-center justify-between gap-3 text-sm">
 								<span class="truncate text-foreground text-sm">{doc.title}</span>
-								<Badge variant="secondary" class="capitalize shrink-0"
-									>{documentCategoryLabel(locale, doc.category)}</Badge
-								>
+								<Badge variant="secondary" class="capitalize shrink-0">
+									{documentCategoryLabel(locale, doc.category)}
+								</Badge>
 							</div>
 						</button>
 					{/each}

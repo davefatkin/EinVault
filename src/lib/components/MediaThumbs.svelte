@@ -66,15 +66,16 @@
 					<span
 						class="absolute inset-0 flex items-center justify-center bg-black/20"
 						aria-hidden="true"
-						><span class="rounded-full bg-black/55 p-1.5"><Play class="h-4 w-4 text-white" /></span
-						></span
 					>
+						<span class="rounded-full bg-black/55 p-1.5"><Play class="h-4 w-4 text-white" /></span>
+					</span>
 				{/if}
 				{#if i === limit - 1 && overflow > 0}
 					<span
 						class="absolute inset-0 flex items-center justify-center bg-black/60 text-sm font-semibold text-white"
-						>+{overflow}</span
 					>
+						+{overflow}
+					</span>
 				{/if}
 			</button>
 		{/each}

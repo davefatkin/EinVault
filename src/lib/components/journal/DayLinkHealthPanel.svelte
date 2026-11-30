@@ -36,9 +36,9 @@
 	{#if events.length === 0}
 		<p class="text-sm text-muted-foreground">{t(locale, 'page.journal.day.noLinkableEvents')}</p>
 	{:else}
-		<label for="link-health-event" class="text-xs font-medium text-muted-foreground"
-			>{t(locale, 'page.journal.day.linkHealthEventLabel')}</label
-		>
+		<label for="link-health-event" class="text-xs font-medium text-muted-foreground">
+			{t(locale, 'page.journal.day.linkHealthEventLabel')}
+		</label>
 		<select
 			id="link-health-event"
 			name="healthEventId"
@@ -57,8 +57,8 @@
 		{#if events.length > 0}
 			<Button type="submit" size="sm">{t(locale, 'page.journal.day.link')}</Button>
 		{/if}
-		<Button type="button" variant="outline" size="sm" onclick={onclose}
-			>{t(locale, 'common.cancel')}</Button
-		>
+		<Button type="button" variant="outline" size="sm" onclick={onclose}>
+			{t(locale, 'common.cancel')}
+		</Button>
 	</div>
 </form>

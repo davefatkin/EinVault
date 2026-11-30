@@ -100,9 +100,9 @@
 			<div class="space-y-1.5">
 				<Label for="email">
 					{t(locale, 'page.settings.labelEmail')}
-					<span class="text-muted-foreground font-normal"
-						>{t(locale, 'page.settings.optional')}</span
-					>
+					<span class="text-muted-foreground font-normal">
+						{t(locale, 'page.settings.optional')}
+					</span>
 				</Label>
 				<Input
 					id="email"
@@ -117,9 +117,9 @@
 			<div class="space-y-1.5">
 				<Label for="phone">
 					{t(locale, 'page.settings.labelPhone')}
-					<span class="text-muted-foreground font-normal"
-						>{t(locale, 'page.settings.optional')}</span
-					>
+					<span class="text-muted-foreground font-normal">
+						{t(locale, 'page.settings.optional')}
+					</span>
 				</Label>
 				<Input
 					id="phone"

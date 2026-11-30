@@ -119,8 +119,9 @@
 				{#if items.length > 1}
 					<span
 						class="text-xs font-medium text-white bg-black/55 px-2.5 py-1 rounded-full select-none"
-						>{index + 1} / {items.length}</span
 					>
+						{index + 1} / {items.length}
+					</span>
 				{:else}
 					<span></span>
 				{/if}

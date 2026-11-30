@@ -34,9 +34,9 @@
 		<input type="hidden" name="paperlessId" value={paperlessId} />
 		<div class="flex items-center gap-2 rounded-lg border px-3 py-2 text-sm">
 			<FileText class="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden="true" />
-			<span class="min-w-0 flex-1 truncate"
-				>{t(locale, 'page.supplies.paperlessPicked', { id: paperlessId })}</span
-			>
+			<span class="min-w-0 flex-1 truncate">
+				{t(locale, 'page.supplies.paperlessPicked', { id: paperlessId })}
+			</span>
 			<Button
 				type="button"
 				variant="ghost"

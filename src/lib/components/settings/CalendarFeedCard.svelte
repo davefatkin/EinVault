@@ -103,9 +103,9 @@
 					</Button>
 				</div>
 				<Alert>
-					<AlertDescription class="text-xs"
-						>{t(locale, 'settings.calendar.revealOnce')}</AlertDescription
-					>
+					<AlertDescription class="text-xs">
+						{t(locale, 'settings.calendar.revealOnce')}
+					</AlertDescription>
 				</Alert>
 			</div>
 			{@render manageButtons()}

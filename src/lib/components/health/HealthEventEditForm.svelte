@@ -167,9 +167,15 @@
 			{/if}
 			<div class="flex gap-3">
 				<Button type="submit" size="sm" disabled={saving}>{t(locale, 'common.save')}</Button>
-				<Button type="button" variant="outline" size="sm" disabled={saving} onclick={() => ondone()}
-					>{t(locale, 'common.cancel')}</Button
+				<Button
+					type="button"
+					variant="outline"
+					size="sm"
+					disabled={saving}
+					onclick={() => ondone()}
 				>
+					{t(locale, 'common.cancel')}
+				</Button>
 			</div>
 		</form>
 	{/if}

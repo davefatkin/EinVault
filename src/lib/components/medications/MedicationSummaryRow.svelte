@@ -37,9 +37,9 @@
 		<div class="min-w-0 flex-1 space-y-1">
 			<div class="flex flex-wrap items-center gap-2">
 				{#if detailHref}
-					<a href={detailHref} class="font-medium text-foreground break-words hover:underline"
-						>{medication.name}</a
-					>
+					<a href={detailHref} class="font-medium text-foreground break-words hover:underline">
+						{medication.name}
+					</a>
 				{:else}
 					<span class="font-medium text-foreground break-words">{medication.name}</span>
 				{/if}

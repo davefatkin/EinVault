@@ -90,11 +90,10 @@
 		{/if}
 
 		<div class="space-y-1.5">
-			<Label for="ql-note-{item.key}"
-				>{t(locale, 'quickLogs.noteLabel')}
-				<span class="font-normal text-muted-foreground">{t(locale, 'page.log.notesOptional')}</span
-				></Label
-			>
+			<Label for="ql-note-{item.key}">
+				{t(locale, 'quickLogs.noteLabel')}
+				<span class="font-normal text-muted-foreground">{t(locale, 'page.log.notesOptional')}</span>
+			</Label>
 			<Textarea
 				id="ql-note-{item.key}"
 				name={field('note')}

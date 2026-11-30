@@ -63,9 +63,9 @@
 					>
 						<span class="font-medium break-words">{item.label}</span>
 						{#if item.badge}
-							<span class="rounded-full bg-secondary px-2 py-0.5 text-xs text-secondary-foreground"
-								>{item.badge}</span
-							>
+							<span class="rounded-full bg-secondary px-2 py-0.5 text-xs text-secondary-foreground">
+								{item.badge}
+							</span>
 						{/if}
 						{#if item.date}
 							<span class="text-xs text-muted-foreground"><LocalTime date={item.date} /></span>

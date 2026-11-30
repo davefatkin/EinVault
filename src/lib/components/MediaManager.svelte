@@ -215,8 +215,9 @@
 	<div class="flex items-center justify-between">
 		<p class="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
 			{title}
-			<span class="ml-1 normal-case font-normal text-muted-foreground/70">{items.length}/{max}</span
-			>
+			<span class="ml-1 normal-case font-normal text-muted-foreground/70">
+				{items.length}/{max}
+			</span>
 		</p>
 		{#if items.length < max}
 			<div class="flex flex-wrap items-center gap-2">
@@ -264,9 +265,9 @@
 		>
 			<ImageIcon class="h-8 w-8 mb-2 text-muted-foreground" />
 			<span class="text-sm text-muted-foreground">{t(locale, 'media.drop')}</span>
-			<span class="text-xs mt-1 text-muted-foreground"
-				>{t(locale, 'media.types', { imgMax: uploadMaxMb, vidMax: videoMaxMb })}</span
-			>
+			<span class="text-xs mt-1 text-muted-foreground">
+				{t(locale, 'media.types', { imgMax: uploadMaxMb, vidMax: videoMaxMb })}
+			</span>
 			<input
 				type="file"
 				name="photos"
@@ -337,14 +338,16 @@
 									type="button"
 									onclick={() => saveCaption(item.id)}
 									class="inline-flex items-center justify-center rounded-md bg-primary text-primary-foreground px-2 py-1 text-xs font-medium shadow hover:bg-primary/90 transition-colors"
-									>{t(locale, 'common.save')}</button
 								>
+									{t(locale, 'common.save')}
+								</button>
 								<button
 									type="button"
 									onclick={() => (editingId = null)}
 									class="inline-flex items-center justify-center rounded-md border border-input bg-background px-2 py-1 text-xs font-medium shadow-sm hover:bg-accent transition-colors"
-									>{t(locale, 'common.cancel')}</button
 								>
+									{t(locale, 'common.cancel')}
+								</button>
 							</div>
 						{:else}
 							{#if item.caption}
@@ -360,8 +363,9 @@
 										type="button"
 										onclick={() => startEditCaption(item)}
 										class="inline-flex items-center justify-center rounded-md px-2 py-0.5 text-xs font-medium transition-colors hover:bg-accent hover:text-accent-foreground"
-										>{t(locale, 'media.editCaption')}</button
 									>
+										{t(locale, 'media.editCaption')}
+									</button>
 								{/if}
 								<ByLine user={item.logger} variant="inline" />
 							</div>

@@ -114,9 +114,9 @@
 						onchange={() => formEl.requestSubmit()}
 						class="h-4 w-4 rounded border-input accent-primary disabled:cursor-not-allowed"
 					/>
-					<Label class={hasEmail ? 'cursor-pointer' : 'cursor-not-allowed'}
-						>{t(locale, 'page.settings.notifyReminderEmailLabel')}</Label
-					>
+					<Label class={hasEmail ? 'cursor-pointer' : 'cursor-not-allowed'}>
+						{t(locale, 'page.settings.notifyReminderEmailLabel')}
+					</Label>
 				</label>
 				<label
 					class="flex items-center gap-2.5 {!hasEmail ? 'opacity-50' : ''}"
@@ -130,9 +130,9 @@
 						onchange={() => formEl.requestSubmit()}
 						class="h-4 w-4 rounded border-input accent-primary disabled:cursor-not-allowed"
 					/>
-					<Label class={hasEmail ? 'cursor-pointer' : 'cursor-not-allowed'}
-						>{t(locale, 'page.settings.notifyShiftEmailLabel')}</Label
-					>
+					<Label class={hasEmail ? 'cursor-pointer' : 'cursor-not-allowed'}>
+						{t(locale, 'page.settings.notifyShiftEmailLabel')}
+					</Label>
 				</label>
 				{#if showCelebrations}
 					<label
@@ -147,9 +147,9 @@
 							onchange={() => formEl.requestSubmit()}
 							class="h-4 w-4 rounded border-input accent-primary disabled:cursor-not-allowed"
 						/>
-						<Label class={hasEmail ? 'cursor-pointer' : 'cursor-not-allowed'}
-							>{t(locale, 'page.settings.notifyCelebrationEmailLabel')}</Label
-						>
+						<Label class={hasEmail ? 'cursor-pointer' : 'cursor-not-allowed'}>
+							{t(locale, 'page.settings.notifyCelebrationEmailLabel')}
+						</Label>
 					</label>
 					<label
 						class="flex items-center gap-2.5 {!hasEmail ? 'opacity-50' : ''}"
@@ -163,9 +163,9 @@
 							onchange={() => formEl.requestSubmit()}
 							class="h-4 w-4 rounded border-input accent-primary disabled:cursor-not-allowed"
 						/>
-						<Label class={hasEmail ? 'cursor-pointer' : 'cursor-not-allowed'}
-							>{t(locale, 'page.settings.notifyIncidentEmailLabel')}</Label
-						>
+						<Label class={hasEmail ? 'cursor-pointer' : 'cursor-not-allowed'}>
+							{t(locale, 'page.settings.notifyIncidentEmailLabel')}
+						</Label>
 					</label>
 				{/if}
 				{#if !hasEmail}

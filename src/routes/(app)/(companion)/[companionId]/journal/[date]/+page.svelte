@@ -432,8 +432,9 @@
 					href="/{companion.id}/journal/{prevDate(data.date)}"
 					aria-label={t(locale, 'aria.previousDay')}
 					class="inline-flex items-center justify-center rounded-md h-8 w-8 text-sm font-medium transition-colors hover:bg-accent hover:text-accent-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
-					><ChevronLeft class="h-4 w-4" /></a
 				>
+					<ChevronLeft class="h-4 w-4" />
+				</a>
 				<div>
 					<h1 class="font-display font-semibold text-foreground">{formatDisplayDate(data.date)}</h1>
 				</div>
@@ -442,16 +443,20 @@
 					aria-label={t(locale, 'aria.nextDay')}
 					class="inline-flex items-center justify-center rounded-md h-8 w-8 text-sm font-medium transition-colors hover:bg-accent hover:text-accent-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring {isNextDisabled
 						? 'opacity-30 pointer-events-none'
-						: ''}"><ChevronRight class="h-4 w-4" /></a
+						: ''}"
 				>
+					<ChevronRight class="h-4 w-4" />
+				</a>
 				<!-- Calendar picker -->
 				<div class="relative">
 					<button
 						type="button"
 						onclick={() => datePickerEl?.showPicker()}
 						class="inline-flex items-center justify-center rounded-md h-8 w-8 text-sm font-medium transition-colors hover:bg-accent hover:text-accent-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
-						title="Go to date"><Calendar class="h-4 w-4" /></button
+						title="Go to date"
 					>
+						<Calendar class="h-4 w-4" />
+					</button>
 					<input
 						bind:this={datePickerEl}
 						id="datePicker"
@@ -466,36 +471,39 @@
 					/>
 				</div>
 				{#if data.isToday}
-					<span class="text-xs font-medium px-2 py-1 text-primary"
-						>{t(locale, 'page.journal.today')}</span
-					>
+					<span class="text-xs font-medium px-2 py-1 text-primary">
+						{t(locale, 'page.journal.today')}
+					</span>
 				{:else}
 					<a
 						href="/{companion.id}/journal/{data.today}"
 						class="inline-flex items-center gap-0.5 rounded-md px-2 py-1 text-xs font-medium transition-colors hover:bg-accent hover:text-accent-foreground"
-						>{t(locale, 'page.journal.today')} <ChevronRight class="h-3.5 w-3.5" /></a
 					>
+						{t(locale, 'page.journal.today')}
+						<ChevronRight class="h-3.5 w-3.5" />
+					</a>
 				{/if}
 			</div>
 			<div class="flex min-h-5 basis-full items-center justify-end gap-3 sm:ml-auto sm:basis-auto">
 				<!-- Save status (inline, right of date nav) -->
 				<div class="flex items-center gap-2 text-sm shrink-0">
 					{#if autosave.status === 'saving'}
-						<span class="animate-pulse text-muted-foreground"
-							>{t(locale, 'page.journal.day.savingStatus')}</span
-						>
+						<span class="animate-pulse text-muted-foreground">
+							{t(locale, 'page.journal.day.savingStatus')}
+						</span>
 					{:else if autosave.status === 'saved'}
-						<span class="text-green-600 dark:text-green-400"
-							>{t(locale, 'page.journal.day.savedStatus')}</span
-						>
+						<span class="text-green-600 dark:text-green-400">
+							{t(locale, 'page.journal.day.savedStatus')}
+						</span>
 					{:else if autosave.status === 'error'}
 						<span class="text-red-500">{t(locale, 'page.journal.day.saveFailedStatus')}</span>
 						<button
 							type="button"
 							onclick={() => autosave.saveNow()}
 							class="text-xs text-red-500 underline hover:no-underline"
-							>{t(locale, 'page.journal.day.saveFailedRetry')}</button
 						>
+							{t(locale, 'page.journal.day.saveFailedRetry')}
+						</button>
 					{:else if autosave.status === 'signedOut'}
 						<span class="text-red-500">{t(locale, 'page.journal.signedOutStatus')}</span>
 						<a
@@ -503,8 +511,9 @@
 							target="_blank"
 							rel="noopener"
 							class="text-xs text-red-500 underline hover:no-underline"
-							>{t(locale, 'page.journal.signInToSave')}</a
 						>
+							{t(locale, 'page.journal.signInToSave')}
+						</a>
 					{/if}
 				</div>
 				<span class="hidden items-center gap-1 sm:flex">
@@ -533,9 +542,9 @@
 		<!-- Mood -->
 		<div>
 			<div class="flex items-center gap-2">
-				<span class="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground"
-					>{t(locale, 'page.journal.day.mood')}</span
-				>
+				<span class="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
+					{t(locale, 'page.journal.day.mood')}
+				</span>
 				<div
 					role="group"
 					aria-label={t(locale, 'page.journal.day.moodQuestion', { name: companion.name })}
@@ -593,9 +602,9 @@
 						</button>
 					</div>
 					<div class="hidden sm:flex items-center gap-3">
-						<span class="text-xs text-muted-foreground"
-							>{t(locale, 'component.markdown.toggleHint', { shortcut: toggleShortcut })}</span
-						>
+						<span class="text-xs text-muted-foreground">
+							{t(locale, 'component.markdown.toggleHint', { shortcut: toggleShortcut })}
+						</span>
 						<details class="group relative">
 							<summary
 								class="inline-flex cursor-pointer select-none list-none items-center gap-1 text-xs text-muted-foreground hover:text-foreground transition-colors [&::-webkit-details-marker]:hidden"
@@ -609,47 +618,49 @@
 									stroke-linecap="round"
 									stroke-linejoin="round"
 									class="h-3 w-3 transition-transform group-open:rotate-90"
-									aria-hidden="true"><path d="m9 18 6-6-6-6" /></svg
+									aria-hidden="true"
 								>
+									<path d="m9 18 6-6-6-6" />
+								</svg>
 								Markdown supported
 							</summary>
 							<div
 								class="absolute right-0 top-full z-20 mt-2 w-72 rounded-md border border-border bg-popover px-3 py-2.5 text-xs space-y-1.5 shadow-lg"
 							>
 								<div class="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1.5 items-baseline">
-									<code class="font-mono text-[11px] text-foreground/70 whitespace-nowrap"
-										>**bold**</code
-									>
+									<code class="font-mono text-[11px] text-foreground/70 whitespace-nowrap">
+										**bold**
+									</code>
 									<span><strong>bold</strong></span>
 
-									<code class="font-mono text-[11px] text-foreground/70 whitespace-nowrap"
-										>_italic_</code
-									>
+									<code class="font-mono text-[11px] text-foreground/70 whitespace-nowrap">
+										_italic_
+									</code>
 									<span><em>italic</em></span>
 
-									<code class="font-mono text-[11px] text-foreground/70 whitespace-nowrap"
-										>## Heading</code
-									>
+									<code class="font-mono text-[11px] text-foreground/70 whitespace-nowrap">
+										## Heading
+									</code>
 									<span class="font-semibold text-sm">Heading</span>
 
-									<code class="font-mono text-[11px] text-foreground/70 whitespace-nowrap"
-										>- item</code
-									>
+									<code class="font-mono text-[11px] text-foreground/70 whitespace-nowrap">
+										- item
+									</code>
 									<span>bullet list item</span>
 
-									<code class="font-mono text-[11px] text-foreground/70 whitespace-nowrap"
-										>1. item</code
-									>
+									<code class="font-mono text-[11px] text-foreground/70 whitespace-nowrap">
+										1. item
+									</code>
 									<span>numbered list item</span>
 
-									<code class="font-mono text-[11px] text-foreground/70 whitespace-nowrap"
-										>&gt; note</code
-									>
+									<code class="font-mono text-[11px] text-foreground/70 whitespace-nowrap">
+										&gt; note
+									</code>
 									<span class="border-l-2 border-border pl-2 text-muted-foreground">note</span>
 
-									<code class="font-mono text-[11px] text-foreground/70 whitespace-nowrap"
-										>[text](url)</code
-									>
+									<code class="font-mono text-[11px] text-foreground/70 whitespace-nowrap">
+										[text](url)
+									</code>
 									<span class="text-primary underline">link text</span>
 								</div>
 							</div>
@@ -767,9 +778,9 @@
 							</fieldset>
 						{/if}
 						<div class="space-y-1.5">
-							<label for="act-loggedAt" class="text-sm font-medium text-foreground"
-								>{t(locale, 'page.journal.day.activityTime')}</label
-							>
+							<label for="act-loggedAt" class="text-sm font-medium text-foreground">
+								{t(locale, 'page.journal.day.activityTime')}
+							</label>
 							<Input
 								id="act-loggedAt"
 								name="loggedAt"
@@ -781,17 +792,19 @@
 						</div>
 						{#if hasDuration}
 							<div class="space-y-1.5">
-								<label for="act-duration" class="text-sm font-medium text-foreground"
-									>{t(locale, 'page.journal.day.activityDuration')}</label
-								>
+								<label for="act-duration" class="text-sm font-medium text-foreground">
+									{t(locale, 'page.journal.day.activityDuration')}
+								</label>
 								<div class="flex gap-2">
 									{#each [15, 30, 45, 60] as mins (mins)}
 										<Button
 											type="button"
 											variant="outline"
 											size="sm"
-											onclick={() => (duration = String(mins))}>{mins}m</Button
+											onclick={() => (duration = String(mins))}
 										>
+											{mins}m
+										</Button>
 									{/each}
 									<Input
 										id="act-duration"
@@ -807,9 +820,9 @@
 							</div>
 						{/if}
 						<div class="space-y-1.5">
-							<label for="act-notes" class="text-sm font-medium text-foreground"
-								>{t(locale, 'page.journal.day.activityNotes')}</label
-							>
+							<label for="act-notes" class="text-sm font-medium text-foreground">
+								{t(locale, 'page.journal.day.activityNotes')}
+							</label>
 							<MarkdownTextarea
 								id="act-notes"
 								name="notes"
@@ -821,14 +834,16 @@
 							<button
 								type="submit"
 								class="inline-flex items-center justify-center rounded-md bg-primary text-primary-foreground px-3 py-1.5 text-sm font-medium shadow hover:bg-primary/90 transition-colors"
-								>{t(locale, 'page.journal.day.logIt')}</button
 							>
+								{t(locale, 'page.journal.day.logIt')}
+							</button>
 							<button
 								type="button"
 								onclick={() => (showActivityForm = false)}
 								class="inline-flex items-center justify-center rounded-md border border-input bg-background px-3 py-1.5 text-sm font-medium shadow-sm hover:bg-accent transition-colors"
-								>{t(locale, 'common.cancel')}</button
 							>
+								{t(locale, 'common.cancel')}
+							</button>
 						</div>
 					</form>
 				</div>
@@ -880,8 +895,9 @@
 											<label
 												for="edit-act-loggedAt-{event.id}"
 												class="text-sm font-medium text-foreground"
-												>{t(locale, 'page.journal.day.activityTime')}</label
 											>
+												{t(locale, 'page.journal.day.activityTime')}
+											</label>
 											<Input
 												id="edit-act-loggedAt-{event.id}"
 												name="loggedAt"
@@ -896,8 +912,9 @@
 												<label
 													for="edit-act-duration-{event.id}"
 													class="text-sm font-medium text-foreground"
-													>{t(locale, 'page.journal.day.activityDuration')}</label
 												>
+													{t(locale, 'page.journal.day.activityDuration')}
+												</label>
 												<Input
 													id="edit-act-duration-{event.id}"
 													name="durationMinutes"
@@ -915,8 +932,9 @@
 										<label
 											for="edit-act-notes-{event.id}"
 											class="text-sm font-medium text-foreground"
-											>{t(locale, 'page.journal.day.activityNotes')}</label
 										>
+											{t(locale, 'page.journal.day.activityNotes')}
+										</label>
 										<MarkdownTextarea
 											id="edit-act-notes-{event.id}"
 											name="notes"
@@ -929,14 +947,16 @@
 										<button
 											type="submit"
 											class="inline-flex items-center justify-center rounded-md bg-primary text-primary-foreground px-3 py-1.5 text-sm font-medium shadow hover:bg-primary/90 transition-colors"
-											>{t(locale, 'common.save')}</button
 										>
+											{t(locale, 'common.save')}
+										</button>
 										<button
 											type="button"
 											onclick={() => (editingActivityId = null)}
 											class="inline-flex items-center justify-center rounded-md border border-input bg-background px-3 py-1.5 text-sm font-medium shadow-sm hover:bg-accent transition-colors"
-											>{t(locale, 'common.cancel')}</button
 										>
+											{t(locale, 'common.cancel')}
+										</button>
 									</div>
 								</form>
 							</div>
@@ -949,17 +969,18 @@
 								>
 									<span
 										class="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-gold/15 text-lg"
-										>{activityDisplayIcon(event.type, event.subtypes, species)}</span
 									>
+										{activityDisplayIcon(event.type, event.subtypes, species)}
+									</span>
 									<div class="flex-1 min-w-0">
 										<div class="flex items-center gap-2">
-											<Badge variant="gold"
-												>{activityDisplayLabel(locale, event.type, event.subtypes)}</Badge
-											>
+											<Badge variant="gold">
+												{activityDisplayLabel(locale, event.type, event.subtypes)}
+											</Badge>
 											{#if event.durationMinutes}
-												<span class="text-xs text-muted-foreground"
-													>{event.durationMinutes} min</span
-												>
+												<span class="text-xs text-muted-foreground">
+													{event.durationMinutes} min
+												</span>
 											{/if}
 										</div>
 										{#if event.notes}
@@ -979,9 +1000,9 @@
 									class="h-7 px-2 text-xs gap-1.5 shrink-0"
 									onclick={() => startEditActivity(event)}
 								>
-									<Pencil class="h-3.5 w-3.5" /><span class="hidden sm:inline"
-										>{t(locale, 'common.edit')}</span
-									>
+									<Pencil class="h-3.5 w-3.5" /><span class="hidden sm:inline">
+										{t(locale, 'common.edit')}
+									</span>
 								</Button>
 								<Button
 									variant="softDestructive"
@@ -992,9 +1013,9 @@
 										openConfirm(() => deleteActivityForm?.requestSubmit());
 									}}
 								>
-									<Trash2 class="h-3.5 w-3.5" /><span class="hidden sm:inline"
-										>{t(locale, 'common.delete')}</span
-									>
+									<Trash2 class="h-3.5 w-3.5" /><span class="hidden sm:inline">
+										{t(locale, 'common.delete')}
+									</span>
 								</Button>
 							</div>
 						{/if}
@@ -1043,9 +1064,9 @@
 		{#if filedUnder}
 			<p class="text-sm text-muted-foreground" aria-live="polite">
 				{t(locale, 'page.journal.day.filedUnder', { date: filedUnder })}
-				<a class="underline hover:text-foreground" href="/{companion.id}/journal/{filedUnder}"
-					>{t(locale, 'page.journal.day.openDay')}</a
-				>
+				<a class="underline hover:text-foreground" href="/{companion.id}/journal/{filedUnder}">
+					{t(locale, 'page.journal.day.openDay')}
+				</a>
 			</p>
 		{/if}
 

@@ -167,9 +167,9 @@
 
 	{#if !primaryCompanion}
 		<fieldset class="space-y-1.5">
-			<legend class="text-sm font-medium text-foreground"
-				>{t(locale, 'page.log.selectCompanions')}</legend
-			>
+			<legend class="text-sm font-medium text-foreground">
+				{t(locale, 'page.log.selectCompanions')}
+			</legend>
 			<div class="flex flex-wrap gap-2">
 				{#each targetCompanions as companion (companion.id)}
 					{@const checked = selectedCompanionIds.includes(companion.id)}
@@ -199,8 +199,9 @@
 		</fieldset>
 	{:else if siblingCompanions.length > 0}
 		<fieldset class="space-y-1.5">
-			<legend class="text-sm font-medium text-foreground">{t(locale, 'page.log.alsoLogFor')}</legend
-			>
+			<legend class="text-sm font-medium text-foreground">
+				{t(locale, 'page.log.alsoLogFor')}
+			</legend>
 			<p class="text-xs text-muted-foreground">
 				{t(locale, 'page.log.alsoLogForHint')}
 			</p>
@@ -242,8 +243,10 @@
 						type="button"
 						variant="outline"
 						size="sm"
-						onclick={() => (duration = String(mins))}>{mins}m</Button
+						onclick={() => (duration = String(mins))}
 					>
+						{mins}m
+					</Button>
 				{/each}
 				<Input
 					id="duration"
@@ -273,11 +276,10 @@
 	</div>
 
 	<div class="space-y-1.5">
-		<Label for="notes"
-			>{t(locale, 'page.log.notesLabel')}
-			<span class="font-normal text-muted-foreground">{t(locale, 'page.log.notesOptional')}</span
-			></Label
-		>
+		<Label for="notes">
+			{t(locale, 'page.log.notesLabel')}
+			<span class="font-normal text-muted-foreground">{t(locale, 'page.log.notesOptional')}</span>
+		</Label>
 		<MarkdownTextarea
 			id="notes"
 			name="notes"

@@ -51,20 +51,20 @@
 		{/if}
 		<form method="POST" action="?/reminderUndo" bind:this={formEl} use:enhance>
 			<div class="max-w-[280px]">
-				<Label for="reminderUndoSeconds" class="sr-only"
-					>{t(locale, 'page.settings.reminderUndoLabel')}</Label
-				>
+				<Label for="reminderUndoSeconds" class="sr-only">
+					{t(locale, 'page.settings.reminderUndoLabel')}
+				</Label>
 				<Select
 					name="reminderUndoSeconds"
 					id="reminderUndoSeconds"
 					value={selectValue}
 					onchange={() => formEl.requestSubmit()}
 				>
-					<option value={REMINDER_UNDO_DEFAULT_SENTINEL}
-						>{t(locale, 'page.settings.reminderUndoDefault', {
+					<option value={REMINDER_UNDO_DEFAULT_SENTINEL}>
+						{t(locale, 'page.settings.reminderUndoDefault', {
 							seconds: defaultSeconds
-						})}</option
-					>
+						})}
+					</option>
 					{#each options as preset (preset)}
 						<option value={String(preset)}>
 							{preset === 0

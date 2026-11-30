@@ -48,9 +48,9 @@
 				{:else}
 					<Button href="/" class="w-full">{t(locale, 'page.error.goHome')}</Button>
 				{/if}
-				<Button variant="outline" class="w-full" onclick={() => history.back()}
-					>{t(locale, 'page.error.goBack')}</Button
-				>
+				<Button variant="outline" class="w-full" onclick={() => history.back()}>
+					{t(locale, 'page.error.goBack')}
+				</Button>
 			</CardContent>
 		</Card>
 	</div>

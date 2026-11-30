@@ -90,9 +90,9 @@
 					<NotebookPen class="h-5 w-5 shrink-0 text-muted-foreground/40" />
 				{/if}
 				<div class="min-w-0 text-xs">
-					{#if isToday}<span class="font-medium text-primary"
-							>{t(locale, 'page.journal.today')}</span
-						>{/if}
+					{#if isToday}<span class="font-medium text-primary">
+							{t(locale, 'page.journal.today')}
+						</span>{/if}
 					<ByLine
 						user={entry.logger}
 						updater={entry.updatedBy && entry.updatedBy !== entry.loggedBy ? entry.updater : null}
@@ -143,9 +143,9 @@
 					>
 						{activityDisplayIcon(event.type, event.subtypes, species)}
 						<span>{activityDisplayLabel(locale, event.type, event.subtypes)}</span>
-						{#if event.durationMinutes}<span class="text-muted-foreground"
-								>· {event.durationMinutes}m</span
-							>{/if}
+						{#if event.durationMinutes}<span class="text-muted-foreground">
+								· {event.durationMinutes}m
+							</span>{/if}
 					</button>
 				{/each}
 			</div>

@@ -242,15 +242,15 @@
 
 			<div class="px-5 py-4 space-y-3 text-sm">
 				<div class="flex items-center gap-3">
-					<span class="w-20 shrink-0 text-xs font-medium text-muted-foreground"
-						>{t(locale, 'page.dashboard.caretaker.modalLabelType')}</span
-					>
+					<span class="w-20 shrink-0 text-xs font-medium text-muted-foreground">
+						{t(locale, 'page.dashboard.caretaker.modalLabelType')}
+					</span>
 					<Badge variant="coral" class="capitalize">{selectedReminder.type}</Badge>
 				</div>
 				<div class="flex items-center gap-3">
-					<span class="w-20 shrink-0 text-xs font-medium text-muted-foreground"
-						>{t(locale, 'page.dashboard.caretaker.modalLabelDue')}</span
-					>
+					<span class="w-20 shrink-0 text-xs font-medium text-muted-foreground">
+						{t(locale, 'page.dashboard.caretaker.modalLabelDue')}
+					</span>
 					<span
 						class={new Date(selectedReminder.dueAt) < new Date() ? 'text-coral' : 'text-foreground'}
 					>
@@ -262,11 +262,12 @@
 				{/if}
 				{#if selectedReminder.isRecurring}
 					<div class="flex items-center gap-3">
-						<span class="w-20 shrink-0 text-xs font-medium text-muted-foreground"
-							>{t(locale, 'page.dashboard.caretaker.modalLabelRepeats')}</span
-						>
-						<span class="text-foreground">{formatRecurrence(selectedReminder, locale, 'full')}</span
-						>
+						<span class="w-20 shrink-0 text-xs font-medium text-muted-foreground">
+							{t(locale, 'page.dashboard.caretaker.modalLabelRepeats')}
+						</span>
+						<span class="text-foreground">
+							{formatRecurrence(selectedReminder, locale, 'full')}
+						</span>
 					</div>
 				{/if}
 				{#if selectedReminder.description}
@@ -346,15 +347,15 @@
 					{/if}
 					{#if latestWeight}
 						<div class="mt-2 flex items-baseline gap-1">
-							<span class="text-base font-bold text-foreground"
-								>{latestWeight.weight}<span class="text-xs font-normal ml-0.5 text-muted-foreground"
-									>{latestWeight.unit}</span
-								></span
-							>
+							<span class="text-base font-bold text-foreground">
+								{latestWeight.weight}<span class="text-xs font-normal ml-0.5 text-muted-foreground">
+									{latestWeight.unit}
+								</span>
+							</span>
 							<span class="text-xs text-muted-foreground">
 								· {t(locale, 'page.dashboard.caretaker.weightAsOf')}
-								<LocalTime date={latestWeight.recordedAt} /></span
-							>
+								<LocalTime date={latestWeight.recordedAt} />
+							</span>
 						</div>
 					{/if}
 				</div>
@@ -410,9 +411,9 @@
 								>
 									<span class="truncate text-foreground">{reminder.title}</span>
 									{#if isOverdue}
-										<Badge variant="coral" class="shrink-0 text-xs"
-											>{t(locale, 'page.dashboard.caretaker.reminderOverdue')}</Badge
-										>
+										<Badge variant="coral" class="shrink-0 text-xs">
+											{t(locale, 'page.dashboard.caretaker.reminderOverdue')}
+										</Badge>
 									{/if}
 									<span
 										class="ml-auto shrink-0 text-xs {isOverdue
@@ -568,10 +569,10 @@
 			<div class="space-y-2">
 				{#each data.sharedNotes as note, i (note.id)}
 					<details class="rounded-lg border border-border bg-card px-4 py-3" open={i === 0}>
-						<summary class="cursor-pointer break-words font-medium text-foreground"
-							><span>{note.title}</span>
-							<NoteMediaCount count={note.media.length} class="ml-2 align-middle" /></summary
-						>
+						<summary class="cursor-pointer break-words font-medium text-foreground">
+							<span>{note.title}</span>
+							<NoteMediaCount count={note.media.length} class="ml-2 align-middle" />
+						</summary>
 						<div class="mt-3 space-y-3">
 							<NoteContent {note} showTitle={false} />
 							{#if note.media.length > 0}
@@ -612,8 +613,10 @@
 						{#if companion.vetPhone}
 							📞 <a
 								href="tel:{companion.vetPhone}"
-								class="hover:underline font-medium text-primary-link">{companion.vetPhone}</a
+								class="hover:underline font-medium text-primary-link"
 							>
+								{companion.vetPhone}
+							</a>
 						{/if}
 					</div>
 				{/if}
@@ -632,8 +635,9 @@
 							📞 <a
 								href="tel:{companion.emergencyContactPhone}"
 								class="text-coral hover:underline font-medium text-base"
-								>{companion.emergencyContactPhone}</a
 							>
+								{companion.emergencyContactPhone}
+							</a>
 						{/if}
 					</div>
 				{/if}
@@ -693,20 +697,21 @@
 							<div class="flex items-center gap-3 text-sm">
 								<span
 									class="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-gold/15 text-base"
-									>{activityDisplayIcon(event.type, event.subtypes, species)}</span
 								>
-								<Badge variant="gold" class="shrink-0"
-									>{activityDisplayLabel(locale, event.type, event.subtypes)}</Badge
-								>
+									{activityDisplayIcon(event.type, event.subtypes, species)}
+								</span>
+								<Badge variant="gold" class="shrink-0">
+									{activityDisplayLabel(locale, event.type, event.subtypes)}
+								</Badge>
 								{#if event.durationMinutes}
-									<span class="text-xs text-muted-foreground shrink-0"
-										>{event.durationMinutes} min</span
-									>
+									<span class="text-xs text-muted-foreground shrink-0">
+										{event.durationMinutes} min
+									</span>
 								{/if}
 								{#if event.notes}
-									<span class="truncate text-muted-foreground text-xs"
-										>{stripMarkdown(event.notes)}</span
-									>
+									<span class="truncate text-muted-foreground text-xs">
+										{stripMarkdown(event.notes)}
+									</span>
 								{/if}
 								<span class="ml-auto text-xs shrink-0 text-muted-foreground">
 									<LocalTime date={event.loggedAt} format="time" />

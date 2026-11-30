@@ -75,9 +75,9 @@
 		<div class="space-y-1.5">
 			<Label for="{idPrefix}-severity">{t(locale, 'page.incident.labelSeverity')}</Label>
 			<Select id="{idPrefix}-severity" name="severity">
-				<option value="" selected={!initial?.severity}
-					>{t(locale, 'page.incident.severityNone')}</option
-				>
+				<option value="" selected={!initial?.severity}>
+					{t(locale, 'page.incident.severityNone')}
+				</option>
 				{#each SEVERITIES as s (s.value)}
 					<option value={s.value} selected={initial?.severity === s.value}>{s.label}</option>
 				{/each}
@@ -86,9 +86,9 @@
 	</div>
 	{#if onfiles}
 		<div class="space-y-1.5">
-			<label for="{idPrefix}-files" class="text-sm font-medium"
-				>{t(locale, 'page.incident.labelFiles')}</label
-			>
+			<label for="{idPrefix}-files" class="text-sm font-medium">
+				{t(locale, 'page.incident.labelFiles')}
+			</label>
 			<input
 				id="{idPrefix}-files"
 				type="file"
@@ -104,8 +104,8 @@
 		<Button type="submit" size="sm" disabled={submitting}>
 			{submitting ? t(locale, 'common.saving') : t(locale, 'page.incident.saveUpdate')}
 		</Button>
-		<Button type="button" size="sm" variant="outline" disabled={submitting} onclick={oncancel}
-			>{t(locale, 'common.cancel')}</Button
-		>
+		<Button type="button" size="sm" variant="outline" disabled={submitting} onclick={oncancel}>
+			{t(locale, 'common.cancel')}
+		</Button>
 	</div>
 </form>

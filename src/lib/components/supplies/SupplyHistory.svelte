@@ -76,14 +76,14 @@
 							<span class="font-medium text-foreground">{t(locale, TYPE_LABEL[event.type])}</span>
 							{#if amount}<span class="tabular-nums text-foreground">{amount}</span>{/if}
 							{#if event.companionName}
-								<span class="text-muted-foreground"
-									>{t(locale, 'page.supplies.eventForPet', { name: event.companionName })}</span
-								>
+								<span class="text-muted-foreground">
+									{t(locale, 'page.supplies.eventForPet', { name: event.companionName })}
+								</span>
 							{/if}
 							{#if event.costMinor !== null && event.currency}
-								<span class="tabular-nums text-foreground"
-									>{formatMoney(event.costMinor, event.currency, locale)}</span
-								>
+								<span class="tabular-nums text-foreground">
+									{formatMoney(event.costMinor, event.currency, locale)}
+								</span>
 							{/if}
 							{#if event.receipt}
 								<a
@@ -92,11 +92,12 @@
 									rel="noopener"
 									title={event.receipt.title}
 									class="inline-flex items-center gap-1 text-primary hover:underline"
-									><Paperclip class="h-3.5 w-3.5" aria-hidden="true" />{t(
+								>
+									<Paperclip class="h-3.5 w-3.5" aria-hidden="true" />{t(
 										locale,
 										'page.supplies.receipt'
-									)}</a
-								>
+									)}
+								</a>
 							{/if}
 						</p>
 						<p class="text-xs text-muted-foreground">

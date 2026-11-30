@@ -615,8 +615,9 @@
 															{#if i === 0}{stripMarkdown(part)}{:else}{@const [marked, rest] =
 																	splitOnce(part, '\x02')}<mark
 																	class="bg-yellow-200 dark:bg-yellow-800 text-foreground rounded-sm px-0.5"
-																	>{stripMarkdown(marked)}</mark
-																>{stripMarkdown(rest)}{/if}
+																>
+																	{stripMarkdown(marked)}
+																</mark>{stripMarkdown(rest)}{/if}
 														{/each}
 													</p>
 												{/if}

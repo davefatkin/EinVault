@@ -104,9 +104,9 @@
 						{/if}
 					</p>
 					<Alert>
-						<AlertDescription class="text-xs"
-							>{t(locale, 'settings.apiTokens.revealOnce')}</AlertDescription
-						>
+						<AlertDescription class="text-xs">
+							{t(locale, 'settings.apiTokens.revealOnce')}
+						</AlertDescription>
 					</Alert>
 				</div>
 			{/if}
@@ -155,8 +155,9 @@
 						<option value="365">{t(locale, 'settings.apiTokens.expiry365')}</option>
 					</Select>
 				</div>
-				<Button type="submit" size="sm" class="h-9">{t(locale, 'settings.apiTokens.create')}</Button
-				>
+				<Button type="submit" size="sm" class="h-9">
+					{t(locale, 'settings.apiTokens.create')}
+				</Button>
 			</form>
 		{/if}
 

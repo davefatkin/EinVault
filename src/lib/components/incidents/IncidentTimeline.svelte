@@ -83,9 +83,9 @@
 					<div class="flex flex-wrap items-center gap-x-2 gap-y-1">
 						<Badge variant="primary">{healthTypeLabel(locale, item.event.type)}</Badge>
 						<span class="text-sm font-medium text-foreground">{item.event.title}</span>
-						<span class="text-xs text-muted-foreground"
-							><LocalTime date={item.event.occurredAt} /></span
-						>
+						<span class="text-xs text-muted-foreground">
+							<LocalTime date={item.event.occurredAt} />
+						</span>
 						{#if unlinkAction}
 							<form method="POST" action={unlinkAction} use:enhance class="print:hidden">
 								<input type="hidden" name="healthEventId" value={item.event.id} />
@@ -134,9 +134,9 @@
 					></span>
 					<CircleCheck class="h-4 w-4 text-teal" />
 					<span class="font-medium text-foreground">{t(locale, 'page.incident.resolvedItem')}</span>
-					<span class="text-xs text-muted-foreground"
-						><LocalTime date={item.at} format="datetime" /></span
-					>
+					<span class="text-xs text-muted-foreground">
+						<LocalTime date={item.at} format="datetime" />
+					</span>
 				</li>
 			{/if}
 		{/each}

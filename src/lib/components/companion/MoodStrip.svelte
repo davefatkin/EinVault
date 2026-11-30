@@ -31,9 +31,9 @@
 					<span aria-hidden="true" class="h-5 w-5 rounded-full border border-dashed border-border"
 					></span>
 				{/if}
-				<span aria-hidden="true" class="text-[11px] text-muted-foreground"
-					>{formatWeekdayShort(day.date, locale)}</span
-				>
+				<span aria-hidden="true" class="text-[11px] text-muted-foreground">
+					{formatWeekdayShort(day.date, locale)}
+				</span>
 			</a>
 		</li>
 	{/each}

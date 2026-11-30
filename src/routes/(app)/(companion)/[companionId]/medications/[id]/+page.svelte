@@ -170,13 +170,12 @@
 								href="/{data.companion.id}/reminders?detail={reminder.id}"
 								class="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 px-5 py-3 text-sm transition-colors hover:bg-accent/40"
 							>
-								<span class="text-foreground"
-									>{formatRecurrence(reminder, locale, 'full') ||
-										t(locale, 'page.medications.once')}</span
-								>
-								<span class="text-xs text-muted-foreground"
-									><LocalTime date={reminder.dueAt} format="datetime" /></span
-								>
+								<span class="text-foreground">
+									{formatRecurrence(reminder, locale, 'full') || t(locale, 'page.medications.once')}
+								</span>
+								<span class="text-xs text-muted-foreground">
+									<LocalTime date={reminder.dueAt} format="datetime" />
+								</span>
 							</a>
 						</li>
 					{/each}
@@ -196,15 +195,15 @@
 				<ul class="divide-y divide-border rounded-2xl border bg-card">
 					{#each data.doses as dose (dose.id)}
 						<li class="flex flex-wrap items-center gap-x-3 gap-y-1 px-5 py-3 text-sm">
-							<span class="font-medium text-foreground"
-								><LocalTime date={dose.givenAt} format="datetime" /></span
-							>
+							<span class="font-medium text-foreground">
+								<LocalTime date={dose.givenAt} format="datetime" />
+							</span>
 							{#if dose.givenBy}
-								<span class="text-muted-foreground"
-									>{t(locale, 'page.medications.givenBy', {
+								<span class="text-muted-foreground">
+									{t(locale, 'page.medications.givenBy', {
 										name: dose.givenBy.displayName
-									})}</span
-								>
+									})}
+								</span>
 							{/if}
 							<Badge variant={dose.source === 'reminder' ? 'teal' : 'secondary'} class="ml-auto">
 								{dose.source === 'reminder'

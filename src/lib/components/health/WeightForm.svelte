@@ -77,8 +77,8 @@
 				? t(locale, 'page.health.savingWeight')
 				: t(locale, 'page.health.logWeightSubmit')}
 		</Button>
-		<Button type="button" variant="outline" disabled={submitting} onclick={oncancel}
-			>{t(locale, 'common.cancel')}</Button
-		>
+		<Button type="button" variant="outline" disabled={submitting} onclick={oncancel}>
+			{t(locale, 'common.cancel')}
+		</Button>
 	</div>
 </form>

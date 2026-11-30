@@ -138,9 +138,9 @@
 </script>
 
 <fieldset class="space-y-1.5">
-	<legend class="text-sm font-medium text-foreground"
-		>{label ?? t(locale, 'page.reminders.leadLabel')}</legend
-	>
+	<legend class="text-sm font-medium text-foreground">
+		{label ?? t(locale, 'page.reminders.leadLabel')}
+	</legend>
 	<input type="hidden" {name} value={serializeLeadDays(effective) ?? ''} />
 	<div bind:this={chips} class="flex flex-wrap gap-2">
 		{#each offered as n (n)}
@@ -192,9 +192,9 @@
 				oninput={() => (customError = false)}
 				class="h-11 w-20 rounded-lg border border-input bg-background px-2 text-sm"
 			/>
-			<span class="text-sm text-muted-foreground" aria-hidden="true"
-				>{t(locale, 'page.reminders.leadCustomDays')}</span
-			>
+			<span class="text-sm text-muted-foreground" aria-hidden="true">
+				{t(locale, 'page.reminders.leadCustomDays')}
+			</span>
 			<button
 				type="button"
 				onclick={addCustom}
