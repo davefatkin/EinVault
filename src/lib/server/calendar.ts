@@ -2,6 +2,7 @@ import { eq, inArray } from 'drizzle-orm';
 import * as env from '$app/env/private';
 import { db, schema } from '#lib/server/db/index.js';
 import { getUpcomingShifts } from '#lib/server/shifts.js';
+import { isMidnightInZone, timezoneProblem, type TimezoneProblem } from '#lib/server/ics.js';
 import { reminderRecurrence, type Recurrence } from '#lib/server/calendarRrule.js';
 
 export type CalendarKind = 'health' | 'reminder' | 'shift';
@@ -31,8 +32,12 @@ interface FeedUser {
 	role: 'admin' | 'member' | 'caretaker';
 }
 
-function feedTimezone(): string {
+export function feedTimezone(): string {
 	return env.TZ?.trim() || 'UTC';
+}
+
+export function feedTimezoneProblem(): TimezoneProblem {
+	return timezoneProblem(env.TZ);
 }
 
 function wants(filters: CalendarFilters, kind: CalendarKind): boolean {
@@ -69,6 +74,7 @@ export async function getCalendarItems(
 		filters.historyDays > 0
 			? new Date(filters.now.getTime() - filters.historyDays * 24 * 60 * 60 * 1000)
 			: null;
+	const tz = feedTimezone();
 	const items: CalendarItem[] = [];
 
 	if (ids.length > 0 && wants(filters, 'health')) {
@@ -76,7 +82,11 @@ export async function getCalendarItems(
 			where: inArray(schema.healthEvents.companionId, ids)
 		});
 		for (const h of health) {
-			if (lower && h.occurredAt < lower) continue;
+			const isIncident = h.type === 'incident';
+			if (lower) {
+				if (!isIncident && h.occurredAt < lower) continue;
+				if (isIncident && h.resolvedAt && h.resolvedAt < lower) continue;
+			}
 			items.push({
 				kind: 'health',
 				uid: `health-${h.id}@einvault`,
@@ -84,7 +94,8 @@ export async function getCalendarItems(
 				companionName: nameById.get(h.companionId) ?? null,
 				title: h.title,
 				start: h.occurredAt,
-				allDay: true
+				...(isIncident ? { end: h.resolvedAt ?? undefined } : {}),
+				allDay: isIncident || isMidnightInZone(h.occurredAt, tz)
 			});
 		}
 	}
@@ -109,7 +120,7 @@ export async function getCalendarItems(
 						title: r.title,
 						start: r.dueAt,
 						allDay: false,
-						recurrence: reminderRecurrence(r, r.dueAt, feedTimezone()) ?? undefined
+						recurrence: reminderRecurrence(r, r.dueAt, tz) ?? undefined
 					});
 				} else {
 					// A skipped occurrence never happened — keep it off the calendar.
