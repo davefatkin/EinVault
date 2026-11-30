@@ -26,7 +26,7 @@ import {
 	DEMO_MODE
 } from '#lib/server/env.js';
 import { feedTimezoneProblem } from '#lib/server/calendar.js';
-import { enableFeedToken, disableFeedToken } from '#lib/server/calendarToken.js';
+import { enableFeedToken, disableFeedToken, setFeedDetails } from '#lib/server/calendarToken.js';
 import { listApiTokens } from '#lib/server/api-tokens.js';
 import {
 	handleApiTokenCreate,
@@ -101,6 +101,7 @@ export const load: PageServerLoad = async ({ locals }) => {
 		calendarFeedAvailable: CALENDAR_FEED_ENABLED,
 		calendarTimezoneProblem: CALENDAR_FEED_ENABLED ? feedTimezoneProblem() : null,
 		calendarFeedEnabled: calUser?.calendarFeedToken != null,
+		calendarFeedDetails: calUser?.calendarFeedDetails ?? false,
 		apiTokensAvailable: API_TOKENS_ENABLED,
 		apiAccessEnabled: locals.user.apiAccessEnabled,
 		apiTokens: API_TOKENS_ENABLED ? await listApiTokens(locals.user.id) : [],
@@ -226,6 +227,14 @@ export const actions: Actions = {
 		if (!locals.user) return fail(401);
 		await disableFeedToken(locals.user.id);
 		return { calendarDisabled: true };
+	},
+
+	calendarDetails: async ({ request, locals }) => {
+		if (!locals.user) return fail(401);
+		if (!CALENDAR_FEED_ENABLED) return fail(403);
+		const data = await request.formData();
+		await setFeedDetails(locals.user.id, data.get('details') === 'on');
+		return { calendarDetailsSaved: true };
 	},
 
 	apiTokenCreate: async ({ request, locals }) => {

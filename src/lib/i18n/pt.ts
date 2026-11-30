@@ -406,6 +406,9 @@ const messages: Record<keyof Messages, string> = {
 	'settings.calendar.enabled': 'O seu feed de calendário está ativo.',
 	'settings.calendar.help':
 		'Funciona com Apple Calendar, Google Calendar, Thunderbird e Home Assistant (Remote Calendar). O feed é atualizado quando a sua app de calendário sincroniza.',
+	'settings.calendar.details': 'Incluir notas e locais',
+	'settings.calendar.detailsHelp':
+		'Adiciona ao seu feed as notas de saúde, os nomes de veterinários, as clínicas e as descrições dos lembretes. Cada aplicativo de calendário inscrito nesta URL recebe uma cópia. Desativar entra em vigor quando cada calendário for atualizado novamente.',
 	'settings.calendar.tzUnset':
 		'O fuso horário do servidor (TZ) não está definido, por isso o feed usa UTC para as datas de dia inteiro e os lembretes recorrentes. Um administrador pode definir TZ para corrigir isto.',
 	'settings.calendar.tzInvalid':

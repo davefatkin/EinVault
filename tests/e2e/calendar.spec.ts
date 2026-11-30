@@ -97,4 +97,74 @@ test.describe('calendar feed', () => {
 		expect(body).toContain('BEGIN:VEVENT');
 		await ctx.close();
 	});
+
+	test.describe('feed details toggle', () => {
+		const detailsBox = (page: import('@playwright/test').Page) =>
+			page.getByRole('checkbox', { name: 'Include notes and locations' });
+		const saved = (page: import('@playwright/test').Page) =>
+			page.waitForResponse(
+				(r) => r.url().includes('?/calendarDetails') && r.request().method() === 'POST'
+			);
+		const unfold = (body: string) => body.replace(/\r?\n[ \t]/g, '');
+
+		test('ticking details keeps the revealed URL visible', async ({ asMember }) => {
+			await enableAndGetUrl(asMember, '/settings');
+			try {
+				const box = detailsBox(asMember);
+				const done = saved(asMember);
+				await box.check();
+				await done;
+				await expect(asMember.locator('input[readonly].font-mono')).toBeVisible();
+				await expect(box).toBeChecked();
+			} finally {
+				const box = detailsBox(asMember);
+				if (await box.isChecked()) {
+					const done = saved(asMember);
+					await box.uncheck();
+					await done;
+				}
+			}
+		});
+
+		test('details on adds notes to the feed, off removes them', async ({
+			asMember,
+			app,
+			browser
+		}) => {
+			const marker = 'Two-week course of ear drops';
+			await asMember.goto('/settings');
+			const box = detailsBox(asMember);
+			await expect(box).toBeVisible({ timeout: 15_000 });
+			if (await box.isChecked()) {
+				const done = saved(asMember);
+				await box.uncheck();
+				await done;
+			}
+			const feedUrl = await enableAndGetUrl(asMember, '/settings');
+			const ctx = await browser.newContext({ baseURL: app.server.baseURL });
+			try {
+				const off = await ctx.request.get(feedUrl);
+				expect(unfold(await off.text())).not.toContain(marker);
+
+				let done = saved(asMember);
+				await box.check();
+				await done;
+				const on = await ctx.request.get(feedUrl);
+				expect(unfold(await on.text())).toContain(marker);
+
+				done = saved(asMember);
+				await box.uncheck();
+				await done;
+				const after = await ctx.request.get(feedUrl);
+				expect(unfold(await after.text())).not.toContain(marker);
+			} finally {
+				if (await box.isChecked()) {
+					const done = saved(asMember);
+					await box.uncheck();
+					await done;
+				}
+				await ctx.close();
+			}
+		});
+	});
 });

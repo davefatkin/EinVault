@@ -380,6 +380,9 @@ const messages = {
 	'settings.calendar.enabled': '日历订阅已启用。',
 	'settings.calendar.help':
 		'支持 Apple 日历、Google 日历、Thunderbird 和 Home Assistant（远程日历）。日历应用刷新时会同步更新。',
+	'settings.calendar.details': '包含备注和地点',
+	'settings.calendar.detailsHelp':
+		'将健康备注、兽医姓名、诊所和提醒说明添加到你的订阅中。每个订阅此 URL 的日历应用都会获得一份副本。关闭后,将在各日历下次刷新时生效。',
 	'settings.calendar.tzUnset':
 		'服务器时区 (TZ) 未设置，因此订阅源对全天日期和重复提醒使用 UTC。管理员可以设置 TZ 来解决此问题。',
 	'settings.calendar.tzInvalid':

@@ -4,18 +4,39 @@
 	import { Card, CardHeader, CardTitle, CardContent } from '#lib/components/ui/card/index.js';
 	import { Alert, AlertDescription } from '#lib/components/ui/alert/index.js';
 	import { t, getLocale } from '#lib/i18n/index.js';
+	import { enhance, applyAction } from '$app/forms';
+	import { invalidateAll } from '$app/navigation';
+	import type { SubmitFunction } from '$app/forms';
 
 	let {
 		calendarToken,
 		calendarFeedEnabled,
-		timezoneProblem = null
+		timezoneProblem = null,
+		detailsAvailable = false,
+		calendarFeedDetails = false
 	}: {
 		calendarToken?: string | null;
 		calendarFeedEnabled: boolean;
 		timezoneProblem?: 'unset' | 'invalid' | null;
+		detailsAvailable?: boolean;
+		calendarFeedDetails?: boolean;
 	} = $props();
 
 	const locale = getLocale();
+	let formEl: HTMLFormElement | undefined = $state();
+
+	// Only invalidate on success: update() would replace `form` and drop the
+	// one-time revealed URL.
+	const handleDetails: SubmitFunction = () => {
+		return async ({ result }) => {
+			if (result.type === 'success') {
+				await invalidateAll();
+			} else {
+				await applyAction(result);
+			}
+		};
+	};
+
 	const browserOrigin = $derived(typeof window !== 'undefined' ? window.location.origin : '');
 </script>
 
@@ -93,6 +114,28 @@
 				<Button type="submit" size="sm">
 					{t(locale, 'settings.calendar.enable')}
 				</Button>
+			</form>
+		{/if}
+
+		{#if detailsAvailable}
+			<form
+				method="POST"
+				action="?/calendarDetails"
+				bind:this={formEl}
+				use:enhance={handleDetails}
+				class="space-y-1"
+			>
+				<label class="flex items-center gap-2 text-sm cursor-pointer">
+					<input
+						type="checkbox"
+						name="details"
+						checked={calendarFeedDetails}
+						onchange={() => formEl?.requestSubmit()}
+						class="h-4 w-4 rounded border-input accent-primary"
+					/>
+					{t(locale, 'settings.calendar.details')}
+				</label>
+				<p class="text-xs text-muted-foreground">{t(locale, 'settings.calendar.detailsHelp')}</p>
 			</form>
 		{/if}
 

@@ -390,6 +390,9 @@ const messages = {
 	'settings.calendar.enabled': 'Your calendar feed is enabled.',
 	'settings.calendar.help':
 		'Works with Apple Calendar, Google Calendar, Thunderbird, and Home Assistant (Remote Calendar). The feed updates when your calendar app refreshes.',
+	'settings.calendar.details': 'Include notes and locations',
+	'settings.calendar.detailsHelp':
+		'Adds health notes, vet names, clinics and reminder descriptions to your feed. Every calendar app subscribed to this URL gets a copy. Turning this off takes effect when each calendar next refreshes.',
 	'settings.calendar.tzUnset':
 		"The server timezone (TZ) isn't set, so the feed uses UTC for all-day dates and recurring reminders. An admin can set TZ to fix this.",
 	'settings.calendar.tzInvalid':
