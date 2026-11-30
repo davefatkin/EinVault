@@ -188,13 +188,18 @@ export function skipReminder(reminder: Reminder, userId: string): ResolveResult 
 }
 
 /**
- * Put a resolved occurrence back to open. For a recurring one, the later
- * occurrences of its series go too, so the series continues from this one.
- * Spawned instances carry seriesId = origin.seriesId ?? origin.id, so match on
- * the same fallback: rows whose own seriesId is null still own the instances
- * their id seeded. Doses and health events linked to it are the caller's job.
+ * Put a resolved occurrence back to open. A health event logged from it stays
+ * but no longer points at it. For a recurring one, the later occurrences of
+ * its series go too, so the series continues from this one. Spawned instances
+ * carry seriesId = origin.seriesId ?? origin.id, so match on the same
+ * fallback: rows whose own seriesId is null still own the instances their id
+ * seeded. Doses linked to it are the caller's job.
  */
 export function reopenOccurrence(tx: Tx, reminder: Reminder): void {
+	tx.update(schema.healthEvents)
+		.set({ reminderId: null })
+		.where(eq(schema.healthEvents.reminderId, reminder.id))
+		.run();
 	tx.update(schema.reminders)
 		.set({ completedAt: null, completedBy: null, outcome: null })
 		.where(eq(schema.reminders.id, reminder.id))

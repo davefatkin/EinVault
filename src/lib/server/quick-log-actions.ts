@@ -249,7 +249,7 @@ export async function handleQuickLogUndo(user: ActionUser, request: Request, loc
 	const data = await request.formData();
 	const run = parseQuickLogRun(String(data.get('run') ?? ''));
 	if (!run) return fail(400, { quickLogError: t(locale, 'error.invalidRequestBody') });
-	return { quickLogUndone: undoQuickLogRun(user, run).undone };
+	return { quickLogUndone: (await undoQuickLogRun(user, run)).undone };
 }
 
 // Shared quick-logs settings actions. The member (`/settings/quick-logs`) and

@@ -185,6 +185,43 @@ describe('given action', () => {
 		expect((await doses(m)).map((d) => d.id)).toEqual([own[1].id]);
 	});
 
+	it('undoQuickLog undoes its own events but never doses', async () => {
+		const m = await med(comp);
+		const doseId = `cpg-dose-${Math.random()}`;
+		const eventId = `cpg-event-${Math.random()}`;
+		await db.insert(schema.medicationDoses).values({
+			id: doseId,
+			medicationId: m,
+			givenAt: new Date(),
+			givenBy: user,
+			source: 'manual'
+		});
+		await db.insert(schema.dailyEvents).values({
+			id: eventId,
+			companionId: comp,
+			type: 'walk',
+			loggedAt: new Date(),
+			loggedBy: user
+		});
+		const run = {
+			eventIds: [eventId],
+			doses: [{ doseId, medicationId: m, companionId: comp, completedReminderId: null }],
+			skipped: []
+		};
+		const fd = new FormData();
+		fd.set('run', JSON.stringify(run));
+		const res = await (actions.undoQuickLog as unknown as (e: never) => Promise<unknown>)({
+			request: new Request('http://localhost/', { method: 'POST', body: fd }),
+			params: { companionId: comp },
+			locals: { user: { id: user, role: 'caretaker' }, locale: 'en' }
+		} as never);
+		expect(res).toEqual({ quickLogUndone: 1 });
+		expect(
+			await db.query.dailyEvents.findFirst({ where: eq(schema.dailyEvents.id, eventId) })
+		).toBeUndefined();
+		expect((await doses(m)).map((d) => d.id)).toEqual([doseId]);
+	});
+
 	it('refuses off shift', async () => {
 		const m = await med(comp);
 		expect((await give(comp, m)).status).toBe(403);

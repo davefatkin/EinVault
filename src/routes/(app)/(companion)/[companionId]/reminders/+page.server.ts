@@ -254,12 +254,6 @@ export const actions: Actions = {
 				restoreDoseStock(tx, doseIds);
 				tx.delete(schema.medicationDoses).where(eq(schema.medicationDoses.reminderId, id)).run();
 
-				// The logged health event stays; it just no longer points at an open reminder.
-				tx.update(schema.healthEvents)
-					.set({ reminderId: null })
-					.where(eq(schema.healthEvents.reminderId, id))
-					.run();
-
 				reopenOccurrence(tx, existing);
 				return 'restored' as const;
 			},

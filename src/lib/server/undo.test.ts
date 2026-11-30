@@ -11,6 +11,8 @@ import { undoDoseEffects, undoQuickLogRun, UNDO_GRACE_MS } from './undo';
 const C1 = 'c-undo-1';
 const U1 = { id: 'u-undo-1', role: 'member' as const };
 const U2 = { id: 'u-undo-2', role: 'member' as const };
+const CT = { id: 'u-undo-ct', role: 'caretaker' as const };
+const ARCHIVED = 'c-undo-archived';
 
 // Rows get their createdAt from the database clock, so undo runs on the real
 // clock. Doses below are given at a fixed day only to pick the occurrence.
@@ -55,7 +57,7 @@ const seriesRows = (medicationId: string) =>
 const dose = async (id: string) =>
 	db.query.medicationDoses.findFirst({ where: eq(schema.medicationDoses.id, id) });
 
-async function given(medicationId: string, user = U1) {
+async function given(medicationId: string, user: { id: string } = U1) {
 	const res = await logDose(medicationId, user, { now: GIVEN_NOW });
 	if (typeof res === 'string') throw new Error(res);
 	return res;
@@ -64,9 +66,14 @@ async function given(medicationId: string, user = U1) {
 beforeAll(async () => {
 	await db.insert(schema.users).values([
 		{ id: U1.id, username: U1.id, displayName: 'One', role: 'member', passwordHash: 'x' },
-		{ id: U2.id, username: U2.id, displayName: 'Two', role: 'member', passwordHash: 'x' }
+		{ id: U2.id, username: U2.id, displayName: 'Two', role: 'member', passwordHash: 'x' },
+		{ id: CT.id, username: CT.id, displayName: 'Care', role: 'caretaker', passwordHash: 'x' }
 	]);
-	await db.insert(schema.companions).values({ id: C1, name: 'Rex', species: 'dog' });
+	await db.insert(schema.companions).values([
+		{ id: C1, name: 'Rex', species: 'dog' },
+		{ id: ARCHIVED, name: 'Old', species: 'dog', isActive: false }
+	]);
+	await db.insert(schema.companionCaretakers).values({ companionId: C1, userId: CT.id });
 });
 
 describe('undoQuickLogRun', () => {
@@ -114,7 +121,7 @@ describe('undoQuickLogRun', () => {
 			(await db.query.supplies.findFirst({ where: eq(schema.supplies.id, supplyId) }))!.quantity;
 		expect(await stock()).toBe(9);
 
-		expect(undoQuickLogRun(U1, run)).toEqual({ undone: 2 });
+		expect(await undoQuickLogRun(U1, run)).toEqual({ undone: 2 });
 
 		const events = await db.query.dailyEvents.findMany({
 			where: eq(schema.dailyEvents.id, run.eventIds[0])
@@ -129,7 +136,8 @@ describe('undoQuickLogRun', () => {
 		});
 
 		// A second undo of the same run has nothing left to do.
-		expect(undoQuickLogRun(U1, run)).toEqual({ undone: 0 });
+		expect(await undoQuickLogRun(U1, run)).toEqual({ undone: 0 });
+		expect(await stock()).toBe(10);
 	});
 
 	it("leaves another user's events and doses alone", async () => {
@@ -146,7 +154,7 @@ describe('undoQuickLogRun', () => {
 		});
 
 		const run = { eventIds: [eventId], doses: [{ ...d, medicationId: medId, companionId: C1 }] };
-		expect(undoQuickLogRun(U1, { ...run, skipped: [] })).toEqual({ undone: 0 });
+		expect(await undoQuickLogRun(U1, { ...run, skipped: [] })).toEqual({ undone: 0 });
 		expect(
 			await db.query.dailyEvents.findFirst({ where: eq(schema.dailyEvents.id, eventId) })
 		).toBeDefined();
@@ -172,11 +180,78 @@ describe('undoQuickLogRun', () => {
 			doses: [{ ...d, medicationId: medId, companionId: C1 }],
 			skipped: []
 		};
-		expect(undoQuickLogRun(U1, run, tooLate())).toEqual({ undone: 0 });
+		expect(await undoQuickLogRun(U1, run, tooLate())).toEqual({ undone: 0 });
 		expect(
 			await db.query.dailyEvents.findFirst({ where: eq(schema.dailyEvents.id, eventId) })
 		).toBeDefined();
 		expect(await dose(d.doseId)).toBeDefined();
+	});
+});
+
+describe('undoQuickLogRun dose scope', () => {
+	async function event(user: { id: string }) {
+		const id = `e-undo-${++n}`;
+		await db.insert(schema.dailyEvents).values({
+			id,
+			companionId: C1,
+			type: 'walk',
+			loggedAt: new Date(),
+			loggedBy: user.id
+		});
+		return id;
+	}
+	const eventExists = async (id: string) =>
+		!!(await db.query.dailyEvents.findFirst({ where: eq(schema.dailyEvents.id, id) }));
+
+	it("ignores a caretaker's doses but undoes their events", async () => {
+		const medId = await createMedication(C1, medInput(), U1.id);
+		const d = await given(medId, CT);
+		const eventId = await event(CT);
+		const run = {
+			eventIds: [eventId],
+			doses: [{ ...d, medicationId: medId, companionId: C1 }],
+			skipped: []
+		};
+		expect(await undoQuickLogRun(CT, run)).toEqual({ undone: 1 });
+		expect(await eventExists(eventId)).toBe(false);
+		expect(await dose(d.doseId)).toBeDefined();
+	});
+
+	it('leaves a dose on an archived companion alone', async () => {
+		const medId = await createMedication(C1, medInput(), U1.id);
+		const d = await given(medId);
+		await db
+			.update(schema.medications)
+			.set({ companionId: ARCHIVED })
+			.where(eq(schema.medications.id, medId));
+		const eventId = await event(U1);
+		const run = {
+			eventIds: [eventId],
+			doses: [{ ...d, medicationId: medId, companionId: ARCHIVED }],
+			skipped: []
+		};
+		expect(await undoQuickLogRun(U1, run)).toEqual({ undone: 1 });
+		expect(await eventExists(eventId)).toBe(false);
+		expect(await dose(d.doseId)).toBeDefined();
+	});
+
+	it('leaves a dose alone when the posted medication or companion does not match', async () => {
+		const medId = await createMedication(C1, medInput(), U1.id);
+		const d = await given(medId);
+		for (const wrong of [
+			{ medicationId: 'other-med', companionId: C1 },
+			{ medicationId: medId, companionId: 'other-comp' }
+		]) {
+			const run = { eventIds: [], doses: [{ ...d, ...wrong }], skipped: [] };
+			expect(await undoQuickLogRun(U1, run)).toEqual({ undone: 0 });
+		}
+		expect(await dose(d.doseId)).toBeDefined();
+		const run = {
+			eventIds: [],
+			doses: [{ ...d, medicationId: medId, companionId: C1 }],
+			skipped: []
+		};
+		expect(await undoQuickLogRun(U1, run)).toEqual({ undone: 1 });
 	});
 });
 
@@ -270,5 +345,41 @@ describe('undoDoseEffects', () => {
 		expect(await dose(manual.doseId)).toBeUndefined();
 		expect(await dose(linked.doseId)).toBeDefined();
 		expect((await reminder(r8))?.outcome).toBe('completed');
+	});
+
+	it('leaves an occurrence someone else completed since', async () => {
+		const medId = await createMedication(C1, medInput(), U1.id);
+		const r8 = await addReminder(medId, at(8));
+		const d = await given(medId);
+		await db
+			.update(schema.reminders)
+			.set({ completedBy: U2.id })
+			.where(eq(schema.reminders.id, r8));
+
+		expect(undoDoseEffects(U1, d)).toBe(true);
+		expect(await dose(d.doseId)).toBeUndefined();
+		expect(await reminder(r8)).toMatchObject({ outcome: 'completed', completedBy: U2.id });
+	});
+
+	it('unlinks a health event logged from the reopened occurrence', async () => {
+		const medId = await createMedication(C1, medInput(), U1.id);
+		const r8 = await addReminder(medId, at(8));
+		const d = await given(medId);
+		const healthId = `h-undo-${++n}`;
+		await db.insert(schema.healthEvents).values({
+			id: healthId,
+			companionId: C1,
+			type: 'medication',
+			title: 'Pill',
+			occurredAt: new Date(),
+			reminderId: r8
+		});
+
+		expect(undoDoseEffects(U1, d)).toBe(true);
+		expect((await reminder(r8))?.outcome).toBeNull();
+		const health = await db.query.healthEvents.findFirst({
+			where: eq(schema.healthEvents.id, healthId)
+		});
+		expect(health).toMatchObject({ id: healthId, reminderId: null });
 	});
 });
