@@ -1277,7 +1277,7 @@ const messages: Record<keyof Messages, string> = {
 	'aria.goToSignIn': 'Ir para iniciar sessão',
 	'aria.mainNav': 'Navegação principal',
 	'aria.deleteEntry': 'Eliminar entrada',
-	'aria.deleteMedia': 'Eliminar mídia',
+	'aria.deleteMedia': 'Eliminar ficheiro multimédia',
 	'aria.downloadMedia': 'Transferir ficheiro multimédia',
 	'aria.closeDialog': 'Fechar diálogo',
 	'aria.close': 'Fechar',
@@ -1372,7 +1372,7 @@ const messages: Record<keyof Messages, string> = {
 		'Você está recebendo este e-mail porque as notificações de lembretes estão ativadas nas suas configurações do EinVault.',
 
 	// Search palette
-	'search.placeholder': 'Pesquisar diários, notas, mídia, saúde, documentos…',
+	'search.placeholder': 'Pesquisar diários, notas, fotos e vídeos, saúde, documentos…',
 	'search.hint': 'Digite pelo menos 2 caracteres para pesquisar',
 	'search.noResults': 'Sem resultados',
 	'search.group.journal': 'Diário',
