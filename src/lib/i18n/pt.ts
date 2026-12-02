@@ -144,7 +144,7 @@ const messages: Record<keyof Messages, string> = {
 	'error.emailAlreadyTaken': 'Esse e-mail já está em uso.',
 	'error.emailRequired': 'O e-mail é obrigatório.',
 	'error.emailInvalid': 'Digite um e-mail válido.',
-	'error.tooManyResetRequests': 'Muitas solicitações. Tente novamente mais tarde.',
+	'error.tooManyResetRequests': 'Demasiados pedidos. Tente novamente mais tarde.',
 	'error.invalidTheme': 'Tema inválido.',
 	'error.invalidLocale': 'Idioma inválido.',
 	'error.invalidReminderUndo': 'Valor de janela para desfazer inválido.',
@@ -425,7 +425,7 @@ const messages: Record<keyof Messages, string> = {
 	'page.login.passwordLabel': 'Palavra-passe',
 	'page.login.signIn': 'Iniciar sessão',
 	'page.login.signingIn': 'A iniciar sessão…',
-	'page.login.forgotPassword': 'Esqueceu a senha?',
+	'page.login.forgotPassword': 'Esqueceu-se da palavra-passe?',
 	'page.login.welcomeHeading': 'Bem-vindo de volta',
 	'page.login.welcomeSubtext': 'Inicie sessão e continue de onde parou.',
 	'page.login.taglineSubtext':
@@ -439,24 +439,25 @@ const messages: Record<keyof Messages, string> = {
 		'Esta é uma demonstração de leitura apenas. As alterações não serão guardadas.',
 
 	// Page: Forgot password
-	'page.forgot.title': 'Redefinir sua senha',
+	'page.forgot.title': 'Repor a palavra-passe',
 	'page.forgot.instruction':
-		'Digite o e-mail da sua conta e enviaremos um link para redefinir sua senha.',
+		'Introduza o endereço de e-mail da sua conta e enviaremos uma ligação para repor a palavra-passe.',
 	'page.forgot.emailLabel': 'E-mail',
-	'page.forgot.submit': 'Enviar link',
-	'page.forgot.sending': 'Enviando…',
-	'page.forgot.success': 'Se existir uma conta com esse e-mail, um link foi enviado.',
-	'page.forgot.backToLogin': 'Voltar ao login',
+	'page.forgot.submit': 'Enviar ligação de recuperação',
+	'page.forgot.sending': 'A enviar…',
+	'page.forgot.success':
+		'Se existir uma conta com esse endereço de e-mail, foi enviada uma ligação de recuperação.',
+	'page.forgot.backToLogin': 'Voltar ao início de sessão',
 
 	// Page: Reset password
-	'page.reset.title': 'Escolha uma nova senha',
-	'page.reset.newPasswordLabel': 'Nova senha',
-	'page.reset.confirmPasswordLabel': 'Confirmar nova senha',
-	'page.reset.submit': 'Salvar nova senha',
-	'page.reset.saving': 'Salvando…',
-	'page.reset.success': 'Sua senha foi atualizada. Agora você pode entrar.',
-	'page.reset.invalid': 'Este link é inválido ou expirou.',
-	'page.reset.requestNew': 'Solicitar um novo link',
+	'page.reset.title': 'Escolher uma nova palavra-passe',
+	'page.reset.newPasswordLabel': 'Nova palavra-passe',
+	'page.reset.confirmPasswordLabel': 'Confirmar nova palavra-passe',
+	'page.reset.submit': 'Guardar nova palavra-passe',
+	'page.reset.saving': 'A guardar…',
+	'page.reset.success': 'A sua palavra-passe foi atualizada. Já pode iniciar sessão.',
+	'page.reset.invalid': 'Esta ligação é inválida ou expirou.',
+	'page.reset.requestNew': 'Pedir uma nova ligação',
 
 	// Page: Setup
 	'page.setup.title': 'Configuração',
@@ -1334,12 +1335,12 @@ const messages: Record<keyof Messages, string> = {
 	'aria.themeMode': 'Modo {label}',
 
 	// Email: password reset
-	'email.reset.subject': 'Redefina sua senha do EinVault',
+	'email.reset.subject': 'Repor a palavra-passe do EinVault',
 	'email.reset.greeting': 'Olá, {name}!',
 	'email.reset.body':
-		'Foi solicitada a redefinição de senha da sua conta EinVault ({username}). Use o link abaixo para escolher uma nova senha. O link expira em 30 minutos.',
-	'email.reset.cta': 'Redefinir senha',
-	'email.reset.ignore': 'Se você não solicitou isso, ignore este e-mail.',
+		'Foi pedida a reposição da palavra-passe da sua conta EinVault ({username}). Use a ligação abaixo para escolher uma nova palavra-passe. A ligação expira em 30 minutos.',
+	'email.reset.cta': 'Repor a palavra-passe',
+	'email.reset.ignore': 'Se não fez este pedido, ignore este e-mail.',
 
 	// Email: reminder due
 	'email.reminder.subject': 'Lembrete: {title}',

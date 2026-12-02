@@ -106,6 +106,28 @@ test.describe('i18n', () => {
 		await ctx.close();
 	});
 
+	test('password recovery uses European Portuguese terminology', async ({ app, browser }) => {
+		const ctx = await browser.newContext({ baseURL: app.server.baseURL, locale: 'pt-PT' });
+		try {
+			const page = await ctx.newPage();
+			await page.goto('/auth/login');
+			await waitForHydration(page);
+			await page.getByRole('link', { name: 'Esqueceu-se da palavra-passe?' }).click();
+			await expect(page.getByRole('heading', { name: 'Repor a palavra-passe' })).toBeVisible();
+			await expect(
+				page.getByRole('button', { name: 'Enviar ligação de recuperação' })
+			).toBeVisible();
+
+			await page.goto('/auth/reset');
+			await expect(
+				page.getByRole('heading', { name: 'Escolher uma nova palavra-passe' })
+			).toBeVisible();
+			await expect(page.getByRole('link', { name: 'Pedir uma nova ligação' })).toBeVisible();
+		} finally {
+			await ctx.close();
+		}
+	});
+
 	test('Simplified Chinese browser locale and saved preference', async ({
 		asMember,
 		app,
