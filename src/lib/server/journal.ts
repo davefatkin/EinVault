@@ -7,6 +7,7 @@ import type { UserRef } from '#lib/types.js';
 import { toMediaItem, type MediaItem } from '#lib/media.js';
 import { MEDIA_ITEM_COLUMNS, WITH_LOGGER } from '#lib/server/media-columns.js';
 import { getDayItems, listDayItemDates, type DayItem } from '#lib/server/journal-day-items.js';
+import { CUSTOM_ACTIVITY_COLUMNS } from '#lib/server/custom-activities.js';
 
 const PAGE_SIZE = 20;
 
@@ -97,7 +98,10 @@ export async function getEnrichedJournalEntries(
 					lt(schema.dailyEvents.loggedAt, rangeEnd)
 				),
 				orderBy: (d, { asc }) => [asc(d.loggedAt)],
-				with: { logger: { columns: { displayName: true } } }
+				with: {
+					logger: { columns: { displayName: true } },
+					customActivity: { columns: CUSTOM_ACTIVITY_COLUMNS }
+				}
 			}),
 			getDayItems(companionId, { from: oldest, to: newest })
 		]);

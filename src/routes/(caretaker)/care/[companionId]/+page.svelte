@@ -698,7 +698,12 @@
 								<span
 									class="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-gold/15 text-base"
 								>
-									{activityDisplayIcon(event.type, event.subtypes, species)}
+									{activityDisplayIcon(
+										event.type,
+										event.subtypes,
+										species,
+										event.customActivity?.name
+									)}
 								</span>
 								<Badge variant="gold" class="shrink-0">
 									{activityDisplayLabel(locale, event.type, event.subtypes)}

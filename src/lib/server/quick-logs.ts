@@ -480,7 +480,8 @@ export type ExecuteQuickLogError =
 	| 'noActiveShift'
 	| 'notAssigned'
 	| 'typeNotAllowedForSpecies'
-	| 'invalidSubtype';
+	| 'invalidSubtype'
+	| 'invalidActivity';
 
 // Run a quick log: resolve targets, run the activity items through
 // logDailyEvent, then the dose items through logDose (skipping doses already

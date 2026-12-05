@@ -18,6 +18,7 @@ export const LogRequest = z
 			.optional()
 			.openapi({ description: 'Multiple target companions (takes precedence over companionId).' }),
 		type: DailyEventType,
+		customActivityId: z.string().nullable(),
 		notes: z.string().max(MAX_NOTE_LEN).optional(),
 		durationMinutes: z.number().int().positive().max(480).optional(),
 		subtypes: z.array(z.string()).max(10).optional().openapi({
@@ -102,6 +103,7 @@ export const LoggedEvent = z
 		id: z.string(),
 		companionId: z.string(),
 		type: DailyEventType,
+		customActivityId: z.string().nullable(),
 		notes: z.string().nullable(),
 		durationMinutes: z.number().int().nullable(),
 		subtypes: z.array(z.string()).nullable(),

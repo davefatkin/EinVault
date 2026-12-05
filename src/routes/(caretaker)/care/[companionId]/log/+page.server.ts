@@ -14,6 +14,7 @@ import { MAX_NOTE_LEN } from '#lib/server/env.js';
 import { getShiftStatus } from '#lib/server/shifts.js';
 import { logDailyEvent } from '#lib/server/daily-events.js';
 import { failCareError } from '#lib/server/care-errors.js';
+import { CUSTOM_ACTIVITY_COLUMNS } from '#lib/server/custom-activities.js';
 
 export const load: PageServerLoad = async ({ params, parent, locals }) => {
 	const { companions, isOnShift } = await parent();
@@ -39,7 +40,10 @@ export const load: PageServerLoad = async ({ params, parent, locals }) => {
 			gte(schema.dailyEvents.loggedAt, todayStart)
 		),
 		orderBy: (d, { desc }) => [desc(d.loggedAt), desc(d.createdAt)],
-		with: { logger: { columns: { displayName: true } } }
+		with: {
+			logger: { columns: { displayName: true } },
+			customActivity: { columns: CUSTOM_ACTIVITY_COLUMNS }
+		}
 	});
 
 	return { companion, todayEvents };
@@ -69,6 +73,7 @@ export const actions: Actions = {
 		const durationMinutes = parseDurationMinutes(data.get('durationMinutes'));
 		const loggedAt = parseLoggedAt(data.get('loggedAt')) ?? new Date();
 		const subtypes = data.getAll('subtypes').map(String);
+		const customActivityId = String(data.get('customActivityId') ?? '').trim() || null;
 
 		if (!type) return fail(400, { error: t(locals.locale, 'error.typeRequired') });
 
@@ -80,7 +85,7 @@ export const actions: Actions = {
 		const result = await logDailyEvent(
 			{ id: locals.user.id, role: locals.user.role },
 			[params.companionId, ...additionalIds],
-			{ type, notes, durationMinutes, loggedAt, subtypes }
+			{ type, notes, durationMinutes, loggedAt, subtypes, customActivityId }
 		);
 		if (!result.ok) return failCareError(result.code, locals.locale, 'error');
 

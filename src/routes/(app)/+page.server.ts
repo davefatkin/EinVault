@@ -19,6 +19,7 @@ import { listQuickLogButtons } from '#lib/server/quick-logs.js';
 import { handleQuickLogExecute, handleQuickLogUndo } from '#lib/server/quick-log-actions.js';
 import { failCareError } from '#lib/server/care-errors.js';
 import { getGettingStartedView } from '#lib/server/getting-started.js';
+import { CUSTOM_ACTIVITY_COLUMNS } from '#lib/server/custom-activities.js';
 
 const SEVEN_DAYS_MS = 7 * 24 * 60 * 60 * 1000;
 const RECENT_EVENT_LIMIT = 30;
@@ -60,7 +61,10 @@ export const load: PageServerLoad = async ({ locals, parent, cookies }) => {
 			),
 			orderBy: (d, { desc }) => [desc(d.loggedAt), desc(d.createdAt)],
 			limit: RECENT_EVENT_LIMIT,
-			with: { logger: { columns: { displayName: true } } }
+			with: {
+				logger: { columns: { displayName: true } },
+				customActivity: { columns: CUSTOM_ACTIVITY_COLUMNS }
+			}
 		}),
 		db.query.healthEvents.findMany({
 			where: and(
@@ -178,6 +182,7 @@ export const actions: Actions = {
 		const durationMinutes = parseDurationMinutes(data.get('durationMinutes'));
 		const loggedAt = parseLoggedAt(data.get('loggedAt')) ?? new Date();
 		const subtypes = data.getAll('subtypes').map(String);
+		const customActivityId = String(data.get('customActivityId') ?? '').trim() || null;
 
 		if (!type) return fail(400, { error: t(locals.locale, 'error.typeRequired') });
 
@@ -188,7 +193,7 @@ export const actions: Actions = {
 		const result = await logDailyEvent(
 			{ id: locals.user.id, role: locals.user.role },
 			companionIds,
-			{ type, notes, durationMinutes, loggedAt, subtypes }
+			{ type, notes, durationMinutes, loggedAt, subtypes, customActivityId }
 		);
 		if (!result.ok) return failCareError(result.code, locals.locale, 'error');
 

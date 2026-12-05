@@ -14,7 +14,10 @@
 	import type { DayItem, DayItemDocument, DayRecordItem } from '#lib/dayItems.js';
 	import { journalMediaUrl, type MediaItem } from '#lib/media.js';
 
-	type Activity = DailyEvent & { logger: UserRef };
+	type Activity = DailyEvent & {
+		logger: UserRef;
+		customActivity?: { name: string } | null;
+	};
 
 	type Entry = Pick<JournalEntry, 'date' | 'mood' | 'body' | 'loggedBy' | 'updatedBy'> & {
 		logger: UserRef | null;
@@ -141,8 +144,11 @@
 						onclick={() => onOpenActivity(event, entry.date)}
 						class="inline-flex items-center gap-1 rounded-full bg-gold/15 px-2.5 py-0.5 text-xs font-semibold text-gold transition-colors hover:bg-gold/25 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
 					>
-						{activityDisplayIcon(event.type, event.subtypes, species)}
-						<span>{activityDisplayLabel(locale, event.type, event.subtypes)}</span>
+						{activityDisplayIcon(event.type, event.subtypes, species, event.customActivity?.name)}
+						<span>
+							{event.customActivity?.name ??
+								activityDisplayLabel(locale, event.type, event.subtypes)}
+						</span>
 						{#if event.durationMinutes}<span class="text-muted-foreground">
 								· {event.durationMinutes}m
 							</span>{/if}

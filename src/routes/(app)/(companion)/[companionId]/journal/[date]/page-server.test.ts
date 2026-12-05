@@ -12,6 +12,7 @@ import { actions, load } from './+page.server';
 describe('addActivity (route action)', () => {
 	const companionId = 'ps-archived-primary';
 	const userId = 'ps-member';
+	const customActivityId = 'ps-custom-activity';
 
 	beforeAll(async () => {
 		await db.insert(schema.users).values({
@@ -26,6 +27,11 @@ describe('addActivity (route action)', () => {
 			species: 'dog',
 			isActive: false
 		} as typeof schema.companions.$inferInsert);
+		await db.insert(schema.customActivities).values({
+			id: customActivityId,
+			name: 'Mantrailing',
+			createdBy: userId
+		} as typeof schema.customActivities.$inferInsert);
 	});
 
 	function event(formEntries: [string, string][]) {
@@ -58,6 +64,22 @@ describe('addActivity (route action)', () => {
 		});
 		// still just the one row from the previous test — nothing written
 		expect(rows).toHaveLength(1);
+	});
+
+	it('logs a custom activity and keeps its duration', async () => {
+		const result = await actions.addActivity(
+			event([
+				['type', 'other'],
+				['customActivityId', customActivityId],
+				['durationMinutes', '45']
+			])
+		);
+		expect(result).toEqual({ addSuccess: true });
+
+		const row = await db.query.dailyEvents.findFirst({
+			where: eq(schema.dailyEvents.customActivityId, customActivityId)
+		});
+		expect(row).toMatchObject({ type: 'other', customActivityId, durationMinutes: 45 });
 	});
 });
 

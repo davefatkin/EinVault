@@ -23,6 +23,7 @@ import { resolveActivityUpdate } from '#lib/server/journal-activity.js';
 import { getDayItems, listAttachableDocuments } from '#lib/server/journal-day-items.js';
 import { createHealthEvent, parseHealthEventForm } from '#lib/server/health.js';
 import { createIncident, parseIncidentForm } from '#lib/server/incidents.js';
+import { CUSTOM_ACTIVITY_COLUMNS, getCustomActivity } from '#lib/server/custom-activities.js';
 import { createWeightEntry, parseWeightForm } from '#lib/server/weight.js';
 import { reminderPrefillUrl } from '#lib/health.js';
 import {
@@ -86,7 +87,10 @@ export const load: PageServerLoad = async ({ params, locals, parent }) => {
 			lt(schema.dailyEvents.loggedAt, dayEnd)
 		),
 		orderBy: (d, { desc }) => [desc(d.loggedAt), desc(d.createdAt)],
-		with: { logger: { columns: { displayName: true } } }
+		with: {
+			logger: { columns: { displayName: true } },
+			customActivity: { columns: CUSTOM_ACTIVITY_COLUMNS }
+		}
 	});
 
 	const dayItems = (await getDayItems(companionId, { from: date, to: date })).get(date) ?? [];
@@ -161,8 +165,11 @@ export const actions: Actions = {
 		const notes = rawNotes.trim() || null;
 		const durationMinutes = parseDurationMinutes(data.get('durationMinutes'));
 		const loggedAt = parseLoggedAt(data.get('loggedAt')) ?? new Date();
+		const customActivityId = String(data.get('customActivityId') ?? '').trim() || null;
 
 		if (!type) return fail(400, { error: t(locals.locale, 'error.eventTypeRequired') });
+		if (customActivityId && (type !== 'other' || !(await getCustomActivity(customActivityId))))
+			return fail(400, { error: t(locals.locale, 'error.invalidActivity') });
 
 		// The primary companion always gets a row, even if archived: this page
 		// backfills entries for a companion's own journal, which stays reachable
@@ -196,6 +203,7 @@ export const actions: Actions = {
 			id: generateId(15),
 			companionId: cid,
 			type,
+			customActivityId,
 			notes,
 			durationMinutes,
 			loggedAt,

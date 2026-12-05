@@ -117,8 +117,10 @@ export function activityTypeIcon(type: string, species: Species = 'dog'): string
 export function activityDisplayIcon(
 	type: string,
 	subtypes?: string[] | null,
-	species: Species = 'dog'
+	species: Species = 'dog',
+	customActivityName?: string | null
 ): string {
+	if (leadingEmoji(customActivityName)) return '';
 	const valid = subtypes?.filter((s) => activitySubtypesFor(type).includes(s)) ?? [];
 	if (valid.length === 1)
 		return (
@@ -127,6 +129,26 @@ export function activityDisplayIcon(
 			activityTypeIcon(type, species)
 		);
 	return activityTypeIcon(type, species);
+}
+
+/** Returns the leading emoji from a custom activity name, if it has one. */
+export function leadingEmoji(value: string | null | undefined): string | null {
+	return value?.match(/^\p{Extended_Pictographic}(?:\uFE0E|\uFE0F)?/u)?.[0] ?? null;
+}
+
+/** Custom activity names may start with their own emoji; avoid adding a second icon. */
+export function hasLeadingEmoji(value: string | null | undefined): boolean {
+	return leadingEmoji(value) !== null;
+}
+
+/** Large activity icons use a custom activity's leading emoji when available. */
+export function customActivityDisplayIcon(
+	type: string,
+	subtypes?: string[] | null,
+	name?: string | null,
+	species: Species = 'dog'
+): string {
+	return leadingEmoji(name) ?? activityDisplayIcon(type, subtypes, species);
 }
 
 export function activityDisplayLabel(

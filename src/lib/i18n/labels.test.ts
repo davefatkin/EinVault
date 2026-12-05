@@ -5,12 +5,27 @@ import {
 	activityTypeIcon,
 	activityTypeOptions,
 	activitySubtypeOptions,
+	customActivityDisplayIcon,
+	hasLeadingEmoji,
+	leadingEmoji,
 	healthTypeOptions,
 	homeSinceLabel,
 	speciesLabels
 } from './labels';
 
 describe('species-aware icons', () => {
+	it('detects an emoji at the start of a custom activity name', () => {
+		expect(hasLeadingEmoji('📝 Mantrailing')).toBe(true);
+		expect(hasLeadingEmoji('Mantrailing 📝')).toBe(false);
+		expect(hasLeadingEmoji('')).toBe(false);
+		expect(leadingEmoji('📝 Mantrailing')).toBe('📝');
+		expect(leadingEmoji('Mantrailing')).toBeNull();
+		expect(activityDisplayIcon('other', null, 'dog', '📝 Mantrailing')).toBe('');
+		expect(activityDisplayIcon('other', null, 'dog', 'Mantrailing')).toBe('📝');
+		expect(customActivityDisplayIcon('other', null, '📝 Mantrailing')).toBe('📝');
+		expect(customActivityDisplayIcon('other', null, 'Cavaletti')).toBe('📝');
+	});
+
 	it('dog renders exactly the base icons', () => {
 		for (const [type, icon] of Object.entries(ACTIVITY_ICONS))
 			expect(activityTypeIcon(type, 'dog')).toBe(icon);

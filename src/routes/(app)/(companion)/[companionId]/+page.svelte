@@ -999,12 +999,18 @@
 									<span
 										class="w-7 h-7 shrink-0 rounded-lg bg-gold/15 flex items-center justify-center text-base"
 									>
-										{activityDisplayIcon(event.type, event.subtypes, species)}
+										{activityDisplayIcon(
+											event.type,
+											event.subtypes,
+											species,
+											event.customActivity?.name
+										)}
 									</span>
 									<div class="flex-1 min-w-0">
 										<div class="flex items-center gap-2">
 											<Badge variant="gold" class="text-xs">
-												{activityDisplayLabel(locale, event.type, event.subtypes)}
+												{event.customActivity?.name ??
+													activityDisplayLabel(locale, event.type, event.subtypes)}
 											</Badge>
 											{#if event.notes}
 												<span class="truncate text-xs text-muted-foreground">

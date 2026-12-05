@@ -701,7 +701,8 @@
 										{activityDisplayIcon(
 											lastActivity.item.type,
 											lastActivity.item.subtypes,
-											speciesById.get(companion.id)
+											speciesById.get(companion.id),
+											lastActivity.item.customActivity?.name
 										)}
 									{:else}
 										{HEALTH_ICONS[lastActivity.item.type] ?? '❤️'}
@@ -709,11 +710,12 @@
 								</span>
 								<span class="truncate flex-1">
 									{#if lastActivity.kind === 'daily'}
-										{activityDisplayLabel(
-											locale,
-											lastActivity.item.type,
-											lastActivity.item.subtypes
-										)}
+										{lastActivity.item.customActivity?.name ??
+											activityDisplayLabel(
+												locale,
+												lastActivity.item.type,
+												lastActivity.item.subtypes
+											)}
 									{:else}
 										{lastActivity.item.title}
 									{/if}
@@ -771,6 +773,7 @@
 				<div class="border-t px-4 py-4">
 					<DailyLogForm
 						companions={data.companions}
+						customActivities={data.customActivities}
 						primaryCompanion={null}
 						action="?/quickLog"
 						{form}
@@ -803,7 +806,8 @@
 								{activityDisplayIcon(
 									entry.item.type,
 									entry.item.subtypes,
-									speciesById.get(entry.item.companionId)
+									speciesById.get(entry.item.companionId),
+									entry.item.customActivity?.name
 								)}
 							{:else}
 								{HEALTH_ICONS[entry.item.type] ?? '❤️'}
@@ -813,9 +817,11 @@
 							{#if entry.kind === 'daily'}
 								{#if entry.item.logger}
 									<span class="font-semibold text-foreground">{entry.item.logger.displayName}</span>
-									&middot; {activityDisplayLabel(locale, entry.item.type, entry.item.subtypes)}
+									&middot; {entry.item.customActivity?.name ??
+										activityDisplayLabel(locale, entry.item.type, entry.item.subtypes)}
 								{:else}
-									{activityDisplayLabel(locale, entry.item.type, entry.item.subtypes)}
+									{entry.item.customActivity?.name ??
+										activityDisplayLabel(locale, entry.item.type, entry.item.subtypes)}
 								{/if}
 								{#if companion}
 									&middot; <span class="font-semibold text-foreground">{companion.name}</span>

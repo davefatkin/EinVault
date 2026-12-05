@@ -4,6 +4,7 @@ import { generateId } from '#lib/server/utils.js';
 import { authorizeCompanions } from '#lib/server/companion-scope.js';
 import { ACTIVITY_HAS_DURATION } from '#lib/i18n/labels.js';
 import { isActivityAllowed, subtypesFor, toSpecies } from '#lib/species.js';
+import { getCustomActivity } from '#lib/server/custom-activities.js';
 import type { DailyEventType, UserRole } from '#lib/server/validation.js';
 import type { CareErrorCode } from '#lib/server/care-errors.js';
 
@@ -13,6 +14,7 @@ export interface DailyEventInput {
 	durationMinutes: number | null;
 	loggedAt: Date;
 	subtypes?: string[] | null;
+	customActivityId?: string | null;
 }
 
 // Species rule shared by every daily-event write path: a target that can't
@@ -70,13 +72,19 @@ export async function logDailyEvent(
 
 	const checked = await checkSpeciesAndNarrow(resolved.ids, input.type, input.subtypes, opts);
 	if (!checked.ok) return checked;
+	if (input.customActivityId) {
+		if (input.type !== 'other' || !(await getCustomActivity(input.customActivityId)))
+			return { ok: false, code: 'invalidActivity' as const };
+	}
 
-	const durationMinutes = ACTIVITY_HAS_DURATION[input.type] ? input.durationMinutes : null;
+	const durationMinutes =
+		input.customActivityId || ACTIVITY_HAS_DURATION[input.type] ? input.durationMinutes : null;
 	const eventGroupId = resolved.ids.length > 1 ? generateId(15) : null;
 	const rows = resolved.ids.map((cid) => ({
 		id: generateId(15),
 		companionId: cid,
 		type: input.type,
+		customActivityId: input.customActivityId ?? null,
 		notes: input.notes,
 		durationMinutes,
 		subtypes: checked.subtypesById.get(cid) ?? null,
