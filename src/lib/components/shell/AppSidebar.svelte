@@ -3,7 +3,7 @@
 	import CompanionAvatar from '#lib/components/CompanionAvatar.svelte';
 	import UserAvatar from '#lib/components/UserAvatar.svelte';
 	import PawLogo from '#lib/components/PawLogo.svelte';
-	import { Search, ChevronDown, LayoutGrid, PlusCircle } from '@lucide/svelte';
+	import { Search, ChevronDown, LayoutGrid, PlusCircle, BookOpen } from '@lucide/svelte';
 	import { onMount } from 'svelte';
 	import { t, getLocale } from '#lib/i18n/index.js';
 	import { modKeyLabel } from '#lib/shortcuts.js';
@@ -229,6 +229,13 @@
 
 	<!-- Footer -->
 	<div class="mt-auto shrink-0 border-t border-border px-3 py-3 flex flex-col gap-1">
+		<a
+			href="/activities"
+			aria-current={page.url.pathname.startsWith('/activities') ? 'page' : undefined}
+			class="flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-sm text-muted-foreground transition-colors hover:text-foreground hover:bg-accent"
+		>
+			<BookOpen class="h-4 w-4 shrink-0" />{t(locale, 'nav.activities')}
+		</a>
 		<!-- Search -->
 		<button
 			type="button"

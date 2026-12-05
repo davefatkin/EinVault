@@ -15,6 +15,7 @@ import { companionHasMedications, listMedicationSummaries } from '#lib/server/me
 import { companionHasSupplies, loadSupplyStates, toSupplySummary } from '#lib/server/supplies.js';
 import { givenAction, undoDoseAction } from '#lib/server/medication-actions.js';
 import { getGettingStartedView } from '#lib/server/getting-started.js';
+import { CUSTOM_ACTIVITY_COLUMNS } from '#lib/server/custom-activities.js';
 import { addDaysISO, MOOD_TREND_MAX, resolveMoodTrendDays, type Mood } from '#lib/moodTrend.js';
 
 export const load: PageServerLoad = async ({ params, locals, parent, cookies }) => {
@@ -49,7 +50,10 @@ export const load: PageServerLoad = async ({ params, locals, parent, cookies }) 
 			where: eq(schema.dailyEvents.companionId, params.companionId),
 			orderBy: (d, { desc }) => [desc(d.loggedAt), desc(d.createdAt)],
 			limit: 10,
-			with: { logger: { columns: { displayName: true } } }
+			with: {
+				logger: { columns: { displayName: true } },
+				customActivity: { columns: CUSTOM_ACTIVITY_COLUMNS }
+			}
 		}),
 		db.query.reminders.findMany({
 			where: and(

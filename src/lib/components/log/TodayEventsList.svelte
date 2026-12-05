@@ -21,6 +21,12 @@
 		loggedAt: Date;
 		loggedBy: string | null;
 		logger: { displayName: string } | null;
+		customActivity?: {
+			name: string;
+			description?: string | null;
+			links?: string[] | null;
+			whereToDo?: string | null;
+		} | null;
 	}
 
 	let {
@@ -82,12 +88,13 @@
 					<span
 						class="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-gold/15 text-lg"
 					>
-						{activityDisplayIcon(event.type, event.subtypes, species)}
+						{activityDisplayIcon(event.type, event.subtypes, species, event.customActivity?.name)}
 					</span>
 					<div class="flex-1 min-w-0">
 						<div class="flex items-center gap-2">
 							<Badge variant="gold">
-								{activityDisplayLabel(locale, event.type, event.subtypes)}
+								{event.customActivity?.name ??
+									activityDisplayLabel(locale, event.type, event.subtypes)}
 							</Badge>
 							{#if event.durationMinutes}
 								<span class="text-xs text-muted-foreground">{event.durationMinutes} min</span>

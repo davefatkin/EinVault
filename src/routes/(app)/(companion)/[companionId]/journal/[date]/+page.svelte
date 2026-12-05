@@ -63,8 +63,8 @@
 	import { t, getLocale } from '#lib/i18n/index.js';
 	import {
 		moodOptions,
-		activityDisplayIcon,
 		activityDisplayLabel,
+		customActivityDisplayIcon,
 		ACTIVITY_HAS_DURATION
 	} from '#lib/i18n/labels.js';
 	import type { DailyEventType } from '#lib/activityTypes.js';
@@ -321,7 +321,17 @@
 	$effect(() => {
 		if (!isActivityAllowed(species, selectedType)) selectedType = defaultActivityType(species);
 	});
-	let hasDuration = $derived(ACTIVITY_HAS_DURATION[selectedType as DailyEventType] ?? false);
+	let selectedCustomActivityId = $state<string | null>(null);
+	let selectedCustomActivity = $derived(
+		data.customActivities.find((activity) => activity.id === selectedCustomActivityId) ?? null
+	);
+	$effect(() => {
+		if (selectedType !== 'other' && selectedCustomActivityId) selectedCustomActivityId = null;
+	});
+	let hasDuration = $derived(
+		selectedCustomActivity !== null ||
+			(ACTIVITY_HAS_DURATION[selectedType as DailyEventType] ?? false)
+	);
 	let duration = $state('');
 	let addActivitySubtypes = $state<string[]>([]);
 	let siblingCompanions = $derived(
@@ -335,6 +345,7 @@
 	let selectedAdditionalIds = $state<string[]>([]);
 	function resetActivityDraft() {
 		selectedType = defaultActivityType(species);
+		selectedCustomActivityId = null;
 		addActivitySubtypes = [];
 		selectedAdditionalIds = [];
 		duration = '';
@@ -745,6 +756,34 @@
 							legend={t(locale, 'page.journal.day.activityType')}
 							compact
 						/>
+						{#if data.customActivities.length > 0}
+							<fieldset class="space-y-1.5">
+								<legend class="text-sm font-medium text-foreground">
+									{t(locale, 'page.log.customActivitiesLabel')}
+								</legend>
+								<div class="flex flex-wrap gap-2">
+									{#each data.customActivities as activity (activity.id)}
+										<button
+											type="button"
+											onclick={() => {
+												selectedType = 'other';
+												selectedCustomActivityId = activity.id;
+												addActivitySubtypes = [];
+											}}
+											class="rounded-lg border px-3 py-1.5 text-sm font-medium transition-colors {selectedCustomActivityId ===
+											activity.id
+												? 'border-primary bg-primary/10 text-primary ring-1 ring-inset ring-primary/40'
+												: 'border-border text-muted-foreground hover:text-foreground'}"
+										>
+											{activity.name}
+										</button>
+									{/each}
+								</div>
+							</fieldset>
+						{/if}
+						{#if selectedCustomActivityId}
+							<input type="hidden" name="customActivityId" value={selectedCustomActivityId} />
+						{/if}
 						<SubtypePills type={selectedType} bind:selected={addActivitySubtypes} {species} />
 						{#if siblingCompanions.length > 0}
 							<fieldset class="space-y-1.5">
@@ -970,12 +1009,18 @@
 									<span
 										class="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-gold/15 text-lg"
 									>
-										{activityDisplayIcon(event.type, event.subtypes, species)}
+										{customActivityDisplayIcon(
+											event.type,
+											event.subtypes,
+											event.customActivity?.name,
+											species
+										)}
 									</span>
 									<div class="flex-1 min-w-0">
 										<div class="flex items-center gap-2">
 											<Badge variant="gold">
-												{activityDisplayLabel(locale, event.type, event.subtypes)}
+												{event.customActivity?.name ??
+													activityDisplayLabel(locale, event.type, event.subtypes)}
 											</Badge>
 											{#if event.durationMinutes}
 												<span class="text-xs text-muted-foreground">

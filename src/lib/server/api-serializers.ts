@@ -70,6 +70,7 @@ export function toApiDailyEvent(row: DailyEventRow) {
 		id: row.id,
 		companionId: row.companionId,
 		type: row.type,
+		customActivityId: row.customActivityId,
 		notes: row.notes,
 		durationMinutes: row.durationMinutes,
 		subtypes: row.subtypes,

@@ -24,18 +24,24 @@
 		name: string;
 		species: Species;
 	}
+	interface CustomActivityOption {
+		id: string;
+		name: string;
+	}
 
 	// primaryCompanion set → it is the implicit target (route param) and the other
 	// companions render as "Also log for" pills. null → "free" mode (dashboard):
 	// all companions render as required target checkboxes named companionIds.
 	let {
 		companions = [],
+		customActivities = [],
 		primaryCompanion = null,
 		initialType = null,
 		action = '?/add',
 		form
 	}: {
 		companions?: CompanionOption[];
+		customActivities?: CustomActivityOption[];
 		primaryCompanion?: CompanionOption | null;
 		initialType?: string | null;
 		action?: string;
@@ -66,6 +72,13 @@
 	let duration = $state('');
 	let notes = $state('');
 	let subtypes = $state<string[]>([]);
+	let selectedCustomActivityId = $state<string | null>(null);
+	let selectedCustomActivity = $derived(
+		customActivities.find((activity) => activity.id === selectedCustomActivityId) ?? null
+	);
+	$effect(() => {
+		if (selectedType !== 'other' && selectedCustomActivityId) selectedCustomActivityId = null;
+	});
 
 	let siblingCompanions = $derived(
 		primaryCompanion
@@ -100,7 +113,10 @@
 			selectedType
 		);
 	});
-	let hasDuration = $derived(ACTIVITY_HAS_DURATION[selectedType as DailyEventType] ?? false);
+	let hasDuration = $derived(
+		selectedCustomActivity !== null ||
+			(ACTIVITY_HAS_DURATION[selectedType as DailyEventType] ?? false)
+	);
 
 	function defaultLoggedAt() {
 		const now = new Date();
@@ -146,6 +162,7 @@
 				duration = '';
 				notes = '';
 				subtypes = [];
+				selectedCustomActivityId = null;
 				selectedAdditionalIds = [];
 				selectedCompanionIds = [];
 			}
@@ -157,6 +174,36 @@
 		bind:selected={selectedType}
 		species={primaryCompanion?.species}
 	/>
+
+	{#if customActivities.length > 0}
+		<fieldset class="space-y-1.5">
+			<legend class="text-sm font-medium text-foreground">
+				{t(locale, 'page.log.customActivitiesLabel')}
+			</legend>
+			<div class="flex flex-wrap gap-2">
+				{#each customActivities as activity (activity.id)}
+					<button
+						type="button"
+						onclick={() => {
+							selectedType = 'other';
+							selectedCustomActivityId = activity.id;
+							subtypes = [];
+						}}
+						class="rounded-lg border px-3 py-1.5 text-sm font-medium transition-colors {selectedCustomActivityId ===
+						activity.id
+							? 'border-primary bg-primary/10 text-primary ring-1 ring-inset ring-primary/40'
+							: 'border-border text-muted-foreground hover:text-foreground'}"
+					>
+						{activity.name}
+					</button>
+				{/each}
+			</div>
+		</fieldset>
+	{/if}
+
+	{#if selectedCustomActivityId}
+		<input type="hidden" name="customActivityId" value={selectedCustomActivityId} />
+	{/if}
 
 	<SubtypePills
 		type={selectedType}
@@ -296,7 +343,7 @@
 		disabled={!primaryCompanion && selectedCompanionIds.length === 0}
 	>
 		{t(locale, 'page.log.logButton', {
-			activity: TYPE_PILL_LABELS[selectedType] ?? selectedType
+			activity: selectedCustomActivity?.name ?? TYPE_PILL_LABELS[selectedType] ?? selectedType
 		})}
 	</Button>
 </form>

@@ -21,6 +21,12 @@
 		durationMinutes: number | null;
 		loggedAt: Date | string;
 		logger: UserRef;
+		customActivity?: {
+			name: string;
+			description?: string | null;
+			links?: string[] | null;
+			whereToDo?: string | null;
+		} | null;
 	}
 
 	let {
@@ -99,8 +105,8 @@
 	>
 		<div class="flex items-center justify-between px-5 pt-5 pb-3">
 			<h2 class="font-semibold text-base text-foreground">
-				{activityDisplayIcon(event.type, event.subtypes, species)}
-				{activityDisplayLabel(locale, event.type, event.subtypes)}
+				{activityDisplayIcon(event.type, event.subtypes, species, event.customActivity?.name)}
+				{event.customActivity?.name ?? activityDisplayLabel(locale, event.type, event.subtypes)}
 			</h2>
 			<button
 				onclick={onclose}
@@ -118,8 +124,47 @@
 				<span class="w-20 shrink-0 text-xs font-medium text-muted-foreground">
 					{t(locale, 'page.dashboard.modalLabelType')}
 				</span>
-				<Badge variant="gold">{activityDisplayLabel(locale, event.type, event.subtypes)}</Badge>
+				<Badge variant="gold">
+					{event.customActivity?.name ?? activityDisplayLabel(locale, event.type, event.subtypes)}
+				</Badge>
 			</div>
+			{#if event.customActivity?.description}
+				<div class="pt-1">
+					<p class="text-xs font-medium text-muted-foreground mb-1">
+						{t(locale, 'page.activities.description')}
+					</p>
+					<div class="prose prose-sm dark:prose-invert max-w-none">
+						{@html renderMarkdown(event.customActivity.description)}
+					</div>
+				</div>
+			{/if}
+			{#if event.customActivity?.whereToDo}
+				<div class="flex items-center gap-3">
+					<span class="w-20 shrink-0 text-xs font-medium text-muted-foreground">
+						{t(locale, 'page.activities.whereToDo')}
+					</span>
+					<span class="text-foreground">{event.customActivity.whereToDo}</span>
+				</div>
+			{/if}
+			{#if event.customActivity?.links?.length}
+				<div class="pt-1">
+					<p class="text-xs font-medium text-muted-foreground mb-1">
+						{t(locale, 'page.activities.links')}
+					</p>
+					<div class="space-y-1">
+						{#each event.customActivity.links as link}
+							<a
+								class="block text-primary hover:underline break-all"
+								href={link}
+								target="_blank"
+								rel="noreferrer"
+							>
+								{link}
+							</a>
+						{/each}
+					</div>
+				</div>
+			{/if}
 			<div class="flex items-center gap-3">
 				<span class="w-20 shrink-0 text-xs font-medium text-muted-foreground">
 					{t(locale, 'page.dashboard.modalLabelLogged')}

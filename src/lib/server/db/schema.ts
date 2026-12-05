@@ -402,6 +402,24 @@ export const documents = sqliteTable(
 	})
 );
 
+// Global activity instructions can reference documents that were uploaded or
+// imported through a companion's existing document library.
+export const customActivityDocuments = sqliteTable(
+	'custom_activity_documents',
+	{
+		customActivityId: text('custom_activity_id')
+			.notNull()
+			.references(() => customActivities.id, { onDelete: 'cascade' }),
+		documentId: text('document_id')
+			.notNull()
+			.references(() => documents.id, { onDelete: 'cascade' }),
+		createdAt: integer('created_at', { mode: 'timestamp' })
+			.notNull()
+			.default(sql`(unixepoch())`)
+	},
+	(t) => [primaryKey({ columns: [t.customActivityId, t.documentId] })]
+);
+
 // companion notes (issue #310)
 
 export const notes = sqliteTable(
@@ -534,6 +552,29 @@ export const weightEntries = sqliteTable(
 	})
 );
 
+// Installation-wide user-defined activities. These are deliberately separate
+// from the canonical daily-event enum so existing API clients and reports keep
+// working unchanged.
+export const customActivities = sqliteTable(
+	'custom_activities',
+	{
+		id: text('id').primaryKey(),
+		name: text('name').notNull(),
+		description: text('description'),
+		links: text('links', { mode: 'json' }).$type<string[]>(),
+		whereToDo: text('where_to_do'),
+		createdBy: text('created_by').references(() => users.id, { onDelete: 'set null' }),
+		createdAt: integer('created_at', { mode: 'timestamp' })
+			.notNull()
+			.default(sql`(unixepoch())`),
+		updatedAt: integer('updated_at', { mode: 'timestamp' })
+			.notNull()
+			.default(sql`(unixepoch())`),
+		archivedAt: integer('archived_at', { mode: 'timestamp' })
+	},
+	(t) => [uniqueIndex('custom_activities_name_idx').on(t.name)]
+);
+
 // daily log
 
 export const dailyEvents = sqliteTable(
@@ -546,6 +587,9 @@ export const dailyEvents = sqliteTable(
 		type: text('type', {
 			enum: DAILY_EVENT_TYPES
 		}).notNull(),
+		customActivityId: text('custom_activity_id').references(() => customActivities.id, {
+			onDelete: 'restrict'
+		}),
 		notes: text('notes'),
 		durationMinutes: integer('duration_minutes'),
 		subtypes: text('subtypes', { mode: 'json' }).$type<string[]>(),
@@ -929,6 +973,8 @@ export type NoteTag = typeof noteTags.$inferSelect;
 export type Media = typeof media.$inferSelect;
 export type WeightEntry = typeof weightEntries.$inferSelect;
 export type DailyEvent = typeof dailyEvents.$inferSelect;
+export type CustomActivity = typeof customActivities.$inferSelect;
+export type CustomActivityDocument = typeof customActivityDocuments.$inferSelect;
 export type Supply = typeof supplies.$inferSelect;
 export type SupplyEvent = typeof supplyEvents.$inferSelect;
 export type Reminder = typeof reminders.$inferSelect;
@@ -963,6 +1009,7 @@ export const usersRelations = relations(users, ({ many }) => ({
 	updatedJournalEntries: many(journalEntries, { relationName: 'journalUpdater' }),
 	loggedMedia: many(media),
 	loggedDailyEvents: many(dailyEvents),
+	createdActivities: many(customActivities),
 	loggedHealthEvents: many(healthEvents),
 	loggedWeightEntries: many(weightEntries),
 	loggedReminders: many(reminders, { relationName: 'reminderLogger' }),
@@ -1034,7 +1081,29 @@ export const journalEntriesRelations = relations(journalEntries, ({ one, many })
 }));
 
 export const dailyEventsRelations = relations(dailyEvents, ({ one }) => ({
-	logger: one(users, { fields: [dailyEvents.loggedBy], references: [users.id] })
+	logger: one(users, { fields: [dailyEvents.loggedBy], references: [users.id] }),
+	companion: one(companions, { fields: [dailyEvents.companionId], references: [companions.id] }),
+	customActivity: one(customActivities, {
+		fields: [dailyEvents.customActivityId],
+		references: [customActivities.id]
+	})
+}));
+
+export const customActivitiesRelations = relations(customActivities, ({ one, many }) => ({
+	creator: one(users, { fields: [customActivities.createdBy], references: [users.id] }),
+	dailyEvents: many(dailyEvents),
+	documents: many(customActivityDocuments)
+}));
+
+export const customActivityDocumentsRelations = relations(customActivityDocuments, ({ one }) => ({
+	activity: one(customActivities, {
+		fields: [customActivityDocuments.customActivityId],
+		references: [customActivities.id]
+	}),
+	document: one(documents, {
+		fields: [customActivityDocuments.documentId],
+		references: [documents.id]
+	})
 }));
 
 export const healthEventsRelations = relations(healthEvents, ({ one, many }) => ({

@@ -63,6 +63,7 @@
 				{#key data.companion.id}
 					<DailyLogForm
 						companions={data.companions ?? []}
+						customActivities={data.customActivities}
 						primaryCompanion={data.companion}
 						{initialType}
 						{form}

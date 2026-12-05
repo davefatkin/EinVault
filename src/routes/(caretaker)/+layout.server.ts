@@ -3,6 +3,7 @@ import type { LayoutServerLoad } from './$types';
 import { db, schema } from '#lib/server/db/index.js';
 import { eq, inArray } from 'drizzle-orm';
 import { getShiftStatus } from '#lib/server/shifts.js';
+import { listCustomActivities } from '#lib/server/custom-activities.js';
 
 export const load: LayoutServerLoad = async ({ locals }) => {
 	if (!locals.user) {
@@ -25,7 +26,10 @@ export const load: LayoutServerLoad = async ({ locals }) => {
 				})
 			: [];
 
-	const { isOnShift, activeShift, nextShift } = await getShiftStatus(locals.user.id);
+	const [{ isOnShift, activeShift, nextShift }, customActivities] = await Promise.all([
+		getShiftStatus(locals.user.id),
+		listCustomActivities()
+	]);
 
-	return { user: locals.user, companions, isOnShift, activeShift, nextShift };
+	return { user: locals.user, companions, isOnShift, activeShift, nextShift, customActivities };
 };

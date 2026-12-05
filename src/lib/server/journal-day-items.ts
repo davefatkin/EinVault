@@ -110,8 +110,17 @@ export async function getDayItems(
 			.select({ ...documentColumns, eventTitle: owningEvent.title })
 			.from(schema.documents)
 			.leftJoin(owningEvent, owningEventJoin)
+			.leftJoin(
+				schema.customActivityDocuments,
+				eq(schema.customActivityDocuments.documentId, schema.documents.id)
+			)
 			.where(
-				and(eq(schema.documents.companionId, companionId), hasOwnDay, inRange(documentDay, range))
+				and(
+					eq(schema.documents.companionId, companionId),
+					isNull(schema.customActivityDocuments.documentId),
+					hasOwnDay,
+					inRange(documentDay, range)
+				)
 			)
 			.orderBy(asc(schema.documents.createdAt), asc(schema.documents.id))
 	]);
@@ -139,9 +148,14 @@ export async function getDayItems(
 			: await db
 					.select({ ...documentColumns, healthEventId: schema.documents.healthEventId })
 					.from(schema.documents)
+					.leftJoin(
+						schema.customActivityDocuments,
+						eq(schema.customActivityDocuments.documentId, schema.documents.id)
+					)
 					.where(
 						and(
 							eq(schema.documents.companionId, companionId),
+							isNull(schema.customActivityDocuments.documentId),
 							inArray(schema.documents.healthEventId, [...eventById.keys()])
 						)
 					)
@@ -231,7 +245,18 @@ export async function listDayItemDates(
 			.select({ day: documentDay.as('day') })
 			.from(schema.documents)
 			.leftJoin(owningEvent, owningEventJoin)
-			.where(and(eq(schema.documents.companionId, companionId), hasOwnDay, window(documentDay)))
+			.leftJoin(
+				schema.customActivityDocuments,
+				eq(schema.customActivityDocuments.documentId, schema.documents.id)
+			)
+			.where(
+				and(
+					eq(schema.documents.companionId, companionId),
+					isNull(schema.customActivityDocuments.documentId),
+					hasOwnDay,
+					window(documentDay)
+				)
+			)
 	)
 		.orderBy(desc(sql`day`))
 		.limit(opts.limit);
@@ -249,8 +274,16 @@ export async function listAttachableDocuments(companionId: string): Promise<Atta
 			category: schema.documents.category
 		})
 		.from(schema.documents)
+		.leftJoin(
+			schema.customActivityDocuments,
+			eq(schema.customActivityDocuments.documentId, schema.documents.id)
+		)
 		.where(
-			and(eq(schema.documents.companionId, companionId), isNull(schema.documents.healthEventId))
+			and(
+				eq(schema.documents.companionId, companionId),
+				isNull(schema.documents.healthEventId),
+				isNull(schema.customActivityDocuments.documentId)
+			)
 		)
 		.orderBy(desc(documentDay), desc(schema.documents.createdAt));
 }

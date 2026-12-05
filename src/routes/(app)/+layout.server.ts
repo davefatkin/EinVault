@@ -3,6 +3,7 @@ import type { LayoutServerLoad } from './$types';
 import { db, schema } from '#lib/server/db/index.js';
 import { and, count, eq, inArray, isNull, lte } from 'drizzle-orm';
 import { careStatus, type CareStatus } from '#lib/careStatus.js';
+import { listCustomActivities } from '#lib/server/custom-activities.js';
 
 export const load: LayoutServerLoad = async ({ locals }) => {
 	if (!locals.user) {
@@ -14,7 +15,7 @@ export const load: LayoutServerLoad = async ({ locals }) => {
 		redirect(302, '/care');
 	}
 
-	const [companions, archivedCompanions] = await Promise.all([
+	const [companions, archivedCompanions, customActivities] = await Promise.all([
 		db.query.companions.findMany({
 			where: eq(schema.companions.isActive, true),
 			orderBy: (c, { asc }) => [asc(c.name)]
@@ -22,7 +23,8 @@ export const load: LayoutServerLoad = async ({ locals }) => {
 		db.query.companions.findMany({
 			where: eq(schema.companions.isActive, false),
 			orderBy: (c, { desc }) => [desc(c.archivedAt)]
-		})
+		}),
+		listCustomActivities()
 	]);
 
 	// Compute per-companion care status in a single reminders query.
@@ -82,6 +84,7 @@ export const load: LayoutServerLoad = async ({ locals }) => {
 		companions,
 		archivedCompanions,
 		companionStatus,
-		openIncidentCounts
+		openIncidentCounts,
+		customActivities
 	};
 };
