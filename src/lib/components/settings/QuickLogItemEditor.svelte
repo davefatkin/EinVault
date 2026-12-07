@@ -62,11 +62,11 @@
 		if (item.kind !== 'activity') return false;
 		// An archived activity is off the list; its saved setting still applies.
 		const originalId = item.original ? choiceCustomId(item.original) : null;
-		const archived =
-			originalId && item.originalCustom && !customActivities.some((c) => c.id === originalId)
-				? [{ id: originalId, hasDuration: item.originalCustom.hasDuration }]
-				: [];
-		return choiceHasDuration(item.choice, [...customActivities, ...archived]);
+		const saved =
+			originalId && item.originalCustom
+				? { id: originalId, hasDuration: item.originalCustom.hasDuration }
+				: null;
+		return choiceHasDuration(item.choice, customActivities, saved);
 	});
 </script>
 
