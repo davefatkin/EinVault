@@ -836,6 +836,17 @@ export function seedContent(
 		.run();
 
 	// ---- Custom activities ----
+	// Events sit on days that already have a seeded journal entry (local noon of
+	// the entry's date), so they add no days to the journal timeline and push
+	// nothing off its first page.
+	const onJournalDay = (daysAgo: number) => {
+		const [y, m, d] = new Date(now - daysAgo * day)
+			.toISOString()
+			.slice(0, 10)
+			.split('-')
+			.map(Number);
+		return new Date(y, m - 1, d, 12);
+	};
 	db.insert(schema.customActivities)
 		.values([
 			{
@@ -871,13 +882,13 @@ export function seedContent(
 		.run();
 	db.insert(schema.dailyEvents)
 		.values([
-			...[2, 6, 10, 15, 19].map((d, i) => ({
+			...[1, 3, 5, 10, 17].map((d, i) => ({
 				id: `seed-ca-scent-${i + 1}`,
 				companionId: ein,
 				type: 'other' as const,
 				customActivityId: 'ca-scent',
 				durationMinutes: 10 + 5 * i,
-				loggedAt: new Date(now - d * day),
+				loggedAt: onJournalDay(d),
 				loggedBy: jet
 			})),
 			{
@@ -887,7 +898,7 @@ export function seedContent(
 				customActivityId: 'ca-brush',
 				durationMinutes: 10,
 				notes: 'before-switch',
-				loggedAt: new Date(now - 8 * day),
+				loggedAt: onJournalDay(7),
 				loggedBy: jet
 			},
 			{
@@ -897,7 +908,7 @@ export function seedContent(
 				customActivityId: 'ca-agility',
 				durationMinutes: 20,
 				notes: 'agility-history',
-				loggedAt: new Date(now - 40 * day),
+				loggedAt: onJournalDay(40),
 				loggedBy: jet
 			},
 			{
@@ -908,7 +919,7 @@ export function seedContent(
 				durationMinutes: 25,
 				notes: 'agility-history',
 				eventGroupId: 'seed-ca-agility-group',
-				loggedAt: new Date(now - 35 * day),
+				loggedAt: onJournalDay(35),
 				loggedBy: jet
 			},
 			{
@@ -919,7 +930,7 @@ export function seedContent(
 				durationMinutes: 25,
 				notes: 'agility-history',
 				eventGroupId: 'seed-ca-agility-group',
-				loggedAt: new Date(now - 35 * day),
+				loggedAt: onJournalDay(35),
 				loggedBy: jet
 			}
 		])
