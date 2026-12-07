@@ -129,7 +129,7 @@ function pluralCategory(locale: Locale, count: number): Intl.LDMLPluralRule {
 /**
  * Translate the form of a plural family that fits `count`, e.g.
  * `tp(locale, 'page.reminders.leadDays', 3)`. Looks up `${base}.${category}`, then
- * `${base}.other`, then the English `.other`. `{count}` is filled in automatically;
+ * `${base}.other`, then the same two in English. `{count}` is filled in automatically;
  * pass any other placeholders in `params`.
  */
 export function tp(
@@ -138,10 +138,17 @@ export function tp(
 	count: number,
 	params?: Record<string, string | number>
 ): string {
-	const all = { count, ...params };
-	const catalog = catalogs[locale] ?? catalogs[DEFAULT_LOCALE];
-	const msg = catalog[`${base}.${pluralCategory(locale, count)}`] ?? catalog[`${base}.other`];
-	return msg !== undefined ? interpolate(msg, all) : t(locale, `${base}.other`, all);
+	const loc: Locale = locale in catalogs ? locale : DEFAULT_LOCALE;
+	const category = pluralCategory(loc, count);
+	const catalog = catalogs[loc];
+	const fallback = catalogs[DEFAULT_LOCALE];
+	const msg =
+		catalog[`${base}.${category}`] ??
+		catalog[`${base}.other`] ??
+		fallback[`${base}.${category}`] ??
+		fallback[`${base}.other`] ??
+		`${base}.other`;
+	return interpolate(msg, { count, ...params });
 }
 
 /** Get the current locale from Svelte context. Use in components only. */
