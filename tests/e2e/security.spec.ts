@@ -1,3 +1,5 @@
+import fs from 'node:fs';
+import path from 'node:path';
 import { test, expect } from '../lib/fixtures';
 import { SEED } from '../lib/seed';
 import { pngUpload } from '../lib/files';
@@ -331,6 +333,114 @@ test.describe('owner route guard responses', () => {
 		await ctx.close();
 		expect(res.status()).toBe(303);
 		expect(res.headers()['location']).toBe('/auth/login');
+	});
+});
+
+// A client-side navigation fetches /__data.json and names which loads to rerun,
+// so a crafted request can skip the layouts' role checks and run only one
+// node. Probe every page in the guarded groups with each single-node mask; the
+// hook must answer before any load runs.
+const ROUTES_DIR = path.resolve(import.meta.dirname, '../../src/routes');
+
+function guardedPages(group: '(app)' | '(caretaker)'): { url: string; admin: boolean }[] {
+	return fs
+		.readdirSync(path.join(ROUTES_DIR, group), { recursive: true })
+		.map((f) => String(f).split(path.sep).join('/'))
+		.filter((f) => f === '+page.svelte' || f.endsWith('/+page.svelte'))
+		.map((f) => {
+			const segments = f
+				.split('/')
+				.slice(0, -1)
+				.filter((s) => !/^\(.*\)$/.test(s))
+				.map((s) => (s === '[companionId]' ? EIN : s.startsWith('[') ? 'x' : s));
+			return { url: '/' + segments.join('/'), admin: f.startsWith('(admin)/') };
+		});
+}
+
+const OWNER_PAGES = guardedPages('(app)');
+const CARE_PAGES = guardedPages('(caretaker)');
+const SINGLE_NODE_MASKS = [1, 2, 3, 4, 5, 6].map((n) => '0'.repeat(n - 1) + '1');
+
+function dataUrl(url: string, mask: string): string {
+	return `${url === '/' ? '' : url}/__data.json?x-sveltekit-invalidated=${mask}`;
+}
+
+async function expectDataRedirect(
+	request: import('@playwright/test').APIRequestContext,
+	urls: string[],
+	location: string
+) {
+	for (const url of urls) {
+		for (const mask of SINGLE_NODE_MASKS) {
+			const res = await request.get(dataUrl(url, mask), { maxRedirects: 0 });
+			expect(await res.json(), `${url} mask ${mask}`).toMatchObject({ type: 'redirect', location });
+		}
+	}
+}
+
+test.describe('data requests cannot skip the layout guards', () => {
+	test('finds the pages to probe', () => {
+		const owner = OWNER_PAGES.map((p) => p.url);
+		expect(owner).toContain('/admin/companions');
+		expect(owner).toContain(`/${EIN}/log`);
+		expect(owner).toContain('/settings/quick-logs');
+		expect(CARE_PAGES.map((p) => p.url)).toContain('/care/settings/quick-logs');
+	});
+
+	test('each role still gets its own page data', async ({ asAdmin, asMember, asCaretaker }) => {
+		const cases = [
+			[asAdmin, '/admin/companions'],
+			[asMember, `/${EIN}/log`],
+			[asMember, '/settings/quick-logs'],
+			[asCaretaker, '/care/settings/quick-logs']
+		] as const;
+		for (const [page, url] of cases) {
+			const res = await page.request.get(dataUrl(url, '0001'));
+			expect(res.status(), url).toBe(200);
+			expect(await res.json(), url).toMatchObject({ type: 'data' });
+		}
+	});
+
+	test('signed-out requests go to the login page', async ({ app, browser }) => {
+		const ctx = await browser.newContext({ baseURL: app.server.baseURL });
+		const urls = [...OWNER_PAGES, ...CARE_PAGES].map((p) => p.url);
+		await expectDataRedirect(ctx.request, urls, '/auth/login');
+		await ctx.close();
+	});
+
+	test('caretakers reading owner pages go to /care', async ({ asCaretaker }) => {
+		await expectDataRedirect(
+			asCaretaker.request,
+			OWNER_PAGES.map((p) => p.url),
+			'/care'
+		);
+	});
+
+	test('owners reading caretaker pages go home', async ({ asMember }) => {
+		await expectDataRedirect(
+			asMember.request,
+			CARE_PAGES.map((p) => p.url),
+			'/'
+		);
+	});
+
+	test('members reading admin pages get a 403', async ({ asMember }) => {
+		const admin = OWNER_PAGES.filter((p) => p.admin).map((p) => p.url);
+		expect(admin.length).toBeGreaterThan(0);
+		for (const url of admin) {
+			for (const mask of SINGLE_NODE_MASKS) {
+				const res = await asMember.request.get(dataUrl(url, mask));
+				expect(res.status(), `${url} mask ${mask}`).toBe(403);
+				expect(await res.json()).toEqual({ message: 'Forbidden' });
+			}
+		}
+	});
+
+	test('members still get the themed 403 page for an admin page', async ({ asMember }) => {
+		const res = await asMember.goto('/admin/companions');
+		expect(res?.status()).toBe(403);
+		// The app's error page, not SvelteKit's bare fallback.
+		await expect(asMember.getByRole('heading', { level: 1, name: '403' })).toBeVisible();
 	});
 });
 

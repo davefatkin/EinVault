@@ -6,7 +6,8 @@ import { db, schema } from '#lib/server/db/index.js';
 import { listIncidentCandidates } from '#lib/server/incident-links.js';
 
 // Incidents a health event can still be linked to, loaded when the picker
-// opens. GET skips the route-group guard, so the role check lives here.
+// opens. The route-group guard already turns away signed-out users and
+// caretakers (with a redirect); this check keeps the endpoint safe on its own.
 export const GET: RequestHandler = async ({ params, url, locals }) => {
 	if (!locals.user) error(401, t(locals.locale, 'error.unauthorized'));
 	if (locals.user.role === 'caretaker') error(403, t(locals.locale, 'error.forbidden'));

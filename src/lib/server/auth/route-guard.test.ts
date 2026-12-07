@@ -2,7 +2,7 @@ import { describe, it, expect } from 'vitest';
 import { readdirSync, readFileSync } from 'node:fs';
 import { basename, dirname, join, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { routeGroupDecision } from './route-guard';
+import { routeGroupDecision, routeGroupReadAction } from './route-guard';
 
 const admin = { role: 'admin' as const };
 const member = { role: 'member' as const };
@@ -14,50 +14,33 @@ const CARE = '/(caretaker)/care/[companionId]';
 const CARE_SETTINGS = '/(caretaker)/care/settings';
 
 describe('routeGroupDecision', () => {
-	it('leaves reads to the layout loads', () => {
-		for (const method of ['GET', 'HEAD']) {
-			expect(routeGroupDecision(method, HEALTH, caretaker)).toBe('allow');
-			expect(routeGroupDecision(method, ADMIN_COMPANIONS, null)).toBe('allow');
-			expect(routeGroupDecision(method, CARE, member)).toBe('allow');
-		}
-	});
-
 	it('rejects writes to owner routes without a session', () => {
-		expect(routeGroupDecision('POST', HEALTH, null)).toBe('unauthenticated');
-		expect(routeGroupDecision('POST', ADMIN_COMPANIONS, null)).toBe('unauthenticated');
+		expect(routeGroupDecision(HEALTH, null)).toBe('unauthenticated');
+		expect(routeGroupDecision(ADMIN_COMPANIONS, null)).toBe('unauthenticated');
 	});
 
 	it('rejects caretaker writes to owner routes', () => {
-		expect(routeGroupDecision('POST', HEALTH, caretaker)).toBe('forbidden');
-		expect(routeGroupDecision('POST', '/(app)', caretaker)).toBe('forbidden');
-		expect(routeGroupDecision('POST', ADMIN_COMPANIONS, caretaker)).toBe('forbidden');
-	});
-
-	it('treats every non-read method as a write', () => {
-		for (const method of ['PUT', 'PATCH', 'DELETE', 'OPTIONS']) {
-			expect(routeGroupDecision(method, HEALTH, caretaker)).toBe('forbidden');
-			expect(routeGroupDecision(method, HEALTH, null)).toBe('unauthenticated');
-			expect(routeGroupDecision(method, CARE, member)).toBe('forbidden');
-			expect(routeGroupDecision(method, CARE, null)).toBe('unauthenticated');
-		}
+		expect(routeGroupDecision(HEALTH, caretaker)).toBe('forbidden');
+		expect(routeGroupDecision('/(app)', caretaker)).toBe('forbidden');
+		expect(routeGroupDecision(ADMIN_COMPANIONS, caretaker)).toBe('forbidden');
 	});
 
 	it('allows member and admin writes to owner routes', () => {
-		expect(routeGroupDecision('POST', HEALTH, member)).toBe('allow');
-		expect(routeGroupDecision('POST', HEALTH, admin)).toBe('allow');
+		expect(routeGroupDecision(HEALTH, member)).toBe('allow');
+		expect(routeGroupDecision(HEALTH, admin)).toBe('allow');
 	});
 
 	it('restricts writes under the admin group to admins', () => {
-		expect(routeGroupDecision('POST', ADMIN_COMPANIONS, member)).toBe('forbidden');
-		expect(routeGroupDecision('POST', ADMIN_COMPANIONS, admin)).toBe('allow');
+		expect(routeGroupDecision(ADMIN_COMPANIONS, member)).toBe('forbidden');
+		expect(routeGroupDecision(ADMIN_COMPANIONS, admin)).toBe('allow');
 	});
 
 	it('restricts writes under the caretaker group to caretakers', () => {
 		for (const route of [CARE, CARE_SETTINGS, '/(caretaker)']) {
-			expect(routeGroupDecision('POST', route, null)).toBe('unauthenticated');
-			expect(routeGroupDecision('POST', route, member)).toBe('forbidden');
-			expect(routeGroupDecision('POST', route, admin)).toBe('forbidden');
-			expect(routeGroupDecision('POST', route, caretaker)).toBe('allow');
+			expect(routeGroupDecision(route, null)).toBe('unauthenticated');
+			expect(routeGroupDecision(route, member)).toBe('forbidden');
+			expect(routeGroupDecision(route, admin)).toBe('forbidden');
+			expect(routeGroupDecision(route, caretaker)).toBe('allow');
 		}
 	});
 
@@ -70,9 +53,72 @@ describe('routeGroupDecision', () => {
 			'/(caretaker)-lookalike',
 			null
 		]) {
-			expect(routeGroupDecision('POST', route, null)).toBe('allow');
-			expect(routeGroupDecision('POST', route, caretaker)).toBe('allow');
-			expect(routeGroupDecision('POST', route, member)).toBe('allow');
+			expect(routeGroupDecision(route, null)).toBe('allow');
+			expect(routeGroupDecision(route, caretaker)).toBe('allow');
+			expect(routeGroupDecision(route, member)).toBe('allow');
+		}
+	});
+});
+
+describe('routeGroupReadAction', () => {
+	const COMPANION_LAYOUT = '/(app)/(companion)/[companionId]';
+
+	it('sends signed-out readers to the login page', () => {
+		for (const route of [
+			HEALTH,
+			COMPANION_LAYOUT,
+			ADMIN_COMPANIONS,
+			'/(app)',
+			CARE,
+			CARE_SETTINGS
+		]) {
+			expect(routeGroupReadAction(route, null)).toEqual({
+				type: 'redirect',
+				location: '/auth/login'
+			});
+		}
+	});
+
+	it('sends caretakers reading owner pages to /care', () => {
+		for (const route of [
+			HEALTH,
+			COMPANION_LAYOUT,
+			ADMIN_COMPANIONS,
+			'/(app)/settings/quick-logs'
+		]) {
+			expect(routeGroupReadAction(route, caretaker)).toEqual({
+				type: 'redirect',
+				location: '/care'
+			});
+		}
+	});
+
+	it('sends owners reading caretaker pages home', () => {
+		for (const user of [member, admin]) {
+			expect(routeGroupReadAction(CARE, user)).toEqual({ type: 'redirect', location: '/' });
+			expect(routeGroupReadAction(CARE_SETTINGS, user)).toEqual({
+				type: 'redirect',
+				location: '/'
+			});
+		}
+	});
+
+	it('forbids members from admin pages', () => {
+		expect(routeGroupReadAction(ADMIN_COMPANIONS, member)).toEqual({ type: 'forbidden' });
+		expect(routeGroupReadAction(ADMIN_COMPANIONS, admin)).toEqual({ type: 'allow' });
+	});
+
+	it('allows each role its own pages', () => {
+		expect(routeGroupReadAction(HEALTH, member)).toEqual({ type: 'allow' });
+		expect(routeGroupReadAction(HEALTH, admin)).toEqual({ type: 'allow' });
+		expect(routeGroupReadAction(CARE, caretaker)).toEqual({ type: 'allow' });
+	});
+
+	it('ignores routes outside the guarded groups', () => {
+		for (const route of ['/api/notes', '/auth/login', '/setup', '/(app)-lookalike', null]) {
+			for (const user of [null, member, caretaker]) {
+				expect(routeGroupReadAction(route, user)).toEqual({ type: 'allow' });
+			}
 		}
 	});
 });
@@ -119,7 +165,7 @@ describe('form actions stay inside guarded route groups', () => {
 
 	it('guards every route with form actions unless allowlisted', () => {
 		const unguarded = routes.filter(
-			(id) => !(id in UNGUARDED_ACTION_ROUTES) && routeGroupDecision('POST', id, null) === 'allow'
+			(id) => !(id in UNGUARDED_ACTION_ROUTES) && routeGroupDecision(id, null) === 'allow'
 		);
 		expect(
 			unguarded,
@@ -146,5 +192,27 @@ describe('remote functions', () => {
 		expect(remoteFiles).toEqual([]);
 		const config = readFileSync(join(SRC_DIR, '../vite.config.ts'), 'utf8');
 		expect(config).not.toMatch(/remoteFunctions/);
+	});
+});
+
+describe('admin pages', () => {
+	// routeGroupGuard lets a member's full page render of an admin page through so
+	// the (admin) layout can show its 403 page. That only holds while every route
+	// under (admin) runs that layout: an endpoint runs no layout, and a layout
+	// reset (+page@.svelte, +layout@.svelte) skips it.
+	const adminFiles = listFiles(join(ROUTES_DIR, '(app)', '(admin)')).map((f) => basename(f));
+
+	it('have no endpoints', () => {
+		expect(
+			adminFiles.filter((f) => /^\+server\.[jt]s$/.test(f)),
+			'Move this endpoint out of (admin) or give routeGroupGuard a 403 for it.'
+		).toEqual([]);
+	});
+
+	it('never reset the layout', () => {
+		expect(
+			adminFiles.filter((f) => /^\+(page|layout)@/.test(f)),
+			'A layout reset under (admin) skips its 403; give routeGroupGuard a 403 for it.'
+		).toEqual([]);
 	});
 });

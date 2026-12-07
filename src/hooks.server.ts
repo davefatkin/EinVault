@@ -24,7 +24,7 @@ import { startNotifyScheduler } from '#lib/server/notify/scheduler.js';
 import { startMedicationSweep } from '#lib/server/medications.js';
 import { getAppSettings } from '#lib/server/app-settings.js';
 import { requiresTwoFactor } from '#lib/server/auth/two-factor.js';
-import { routeGroupDecision } from '#lib/server/auth/route-guard.js';
+import { routeGroupDecision, routeGroupReadAction } from '#lib/server/auth/route-guard.js';
 
 logOidcBootStatus();
 logStorageBootStatus();
@@ -231,11 +231,11 @@ const localeDetect: Handle = async ({ event, resolve }) => {
 	});
 };
 
-// Form actions run before any load(), so the (app), (admin) and (caretaker)
-// layout role checks never protect a POST. Enforce them here for every write to
-// those groups; see route-guard.ts. Runs last so locals.locale is set for the
-// message. Returns a Response (rather than throwing) so securityHeaders still
-// applies.
+// The (app), (admin) and (caretaker) layout role checks protect neither a form
+// action (it runs before any load) nor a data request that skips the layouts.
+// Enforce them here for every request to those groups; see route-guard.ts. Runs
+// last so locals.locale is set for the message. Returns a Response (rather than
+// throwing) so securityHeaders still applies.
 //
 // Remote functions (*.remote.ts) are not covered. For a /_app/remote call,
 // SvelteKit takes url.pathname, and so event.route.id, from the client-supplied
@@ -244,11 +244,26 @@ const localeDetect: Handle = async ({ event, resolve }) => {
 // adopted, each one needs its own role check. route-guard.test.ts fails while
 // any exist so this gets revisited.
 const routeGroupGuard: Handle = async ({ event, resolve }) => {
-	const decision = routeGroupDecision(
-		event.request.method,
-		event.route.id,
-		event.locals.user ? { role: event.locals.user.role } : null
-	);
+	const user = event.locals.user ? { role: event.locals.user.role } : null;
+	const method = event.request.method;
+	if (method === 'GET' || method === 'HEAD') {
+		const action = routeGroupReadAction(event.route.id, user);
+		if (action.type === 'allow') return resolve(event);
+		// SvelteKit turns a redirect Response into a redirect payload for a data request.
+		if (action.type === 'redirect') {
+			return new Response(null, { status: 302, headers: { location: action.location } });
+		}
+		// A full page render runs every layout load, so the (admin) layout shows its
+		// own 403 page. A data request may skip it, so refuse those here. No
+		// endpoint (+server) lives under (admin); route-guard.test.ts keeps it so.
+		if (!event.isDataRequest) return resolve(event);
+		return Response.json(
+			{ message: t(event.locals.locale, 'error.forbidden') },
+			{ status: 403, headers: { 'cache-control': 'private, no-store' } }
+		);
+	}
+
+	const decision = routeGroupDecision(event.route.id, user);
 	if (decision === 'allow') return resolve(event);
 
 	const status = decision === 'unauthenticated' ? 401 : 403;
