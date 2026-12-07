@@ -283,7 +283,10 @@ test.describe('incidents (owner)', () => {
 
 	test('candidates endpoint is closed to caretakers', async ({ asCaretaker, asMember }) => {
 		const url = `/${COMP}/health/incidents/candidates?eventId=seed-health-1`;
-		expect((await asCaretaker.request.get(url)).status()).toBe(403);
+		// The route-group guard turns caretakers away before the endpoint runs.
+		const res = await asCaretaker.request.get(url, { maxRedirects: 0 });
+		expect(res.status()).toBe(302);
+		expect(res.headers()['location']).toBe('/care');
 		expect((await asMember.request.get(url)).status()).toBe(200);
 	});
 
