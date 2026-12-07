@@ -6,7 +6,8 @@ import {
 	parseSpecies,
 	parseWeightUnit,
 	parseWeightUnitStrict,
-	parseDailyEventType
+	parseDailyEventType,
+	parseActivityChoice
 } from './validation';
 
 describe('exceedsLen', () => {
@@ -83,5 +84,18 @@ describe('parseWeightUnit', () => {
 describe('parseDailyEventType', () => {
 	it('accepts litter', () => {
 		expect(parseDailyEventType('litter')).toBe('litter');
+	});
+});
+
+describe('parseActivityChoice', () => {
+	it('parses built-in and custom choices', () => {
+		expect(parseActivityChoice('walk')).toEqual({ type: 'walk', customActivityId: null });
+		expect(parseActivityChoice('custom:abc')).toEqual({ type: 'other', customActivityId: 'abc' });
+	});
+	it('rejects bad input', () => {
+		expect(parseActivityChoice('custom:a b')).toBeNull();
+		expect(parseActivityChoice('custom:')).toBeNull();
+		expect(parseActivityChoice('custom:' + 'a'.repeat(65))).toBeNull();
+		expect(parseActivityChoice('bogus')).toBeNull();
 	});
 });

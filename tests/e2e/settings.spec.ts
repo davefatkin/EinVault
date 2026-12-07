@@ -46,6 +46,15 @@ async function createUser(
 }
 
 test.describe('settings', () => {
+	test('links to the custom activities page', async ({ asMember }) => {
+		await asMember.goto('/settings');
+		const link = asMember.locator('a[href="/settings/activities"]');
+		await expect(link).toBeVisible();
+		await link.click();
+		await expect(asMember).toHaveURL(/\/settings\/activities/);
+		await expect(asMember.getByRole('heading', { name: 'Custom activities' })).toBeVisible();
+	});
+
 	// -------------------------------------------------------------------------
 	// 1. Account fields persist across reload.
 	// -------------------------------------------------------------------------

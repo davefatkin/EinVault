@@ -35,6 +35,18 @@ export function parseDailyEventType(value: string): DailyEventType | null {
 	return parseEnum(value, DAILY_EVENT_TYPES);
 }
 
+/** Parses a picker value into the stored type and optional custom activity id. */
+export function parseActivityChoice(
+	raw: string
+): { type: DailyEventType; customActivityId: string | null } | null {
+	if (raw.startsWith('custom:')) {
+		const id = raw.slice('custom:'.length);
+		return /^[A-Za-z0-9_-]{1,64}$/.test(id) ? { type: 'other', customActivityId: id } : null;
+	}
+	const type = parseDailyEventType(raw);
+	return type ? { type, customActivityId: null } : null;
+}
+
 // Species
 
 export function parseSpecies(value: string | null | undefined): Species | null {

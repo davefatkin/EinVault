@@ -835,6 +835,107 @@ export function seedContent(
 		])
 		.run();
 
+	// ---- Custom activities ----
+	// Events sit on days that already have a seeded journal entry (local noon of
+	// the entry's date), so they add no days to the journal timeline and push
+	// nothing off its first page.
+	const onJournalDay = (daysAgo: number) => {
+		const [y, m, d] = new Date(now - daysAgo * day)
+			.toISOString()
+			.slice(0, 10)
+			.split('-')
+			.map(Number);
+		return new Date(y, m - 1, d, 12);
+	};
+	db.insert(schema.customActivities)
+		.values([
+			{
+				id: 'ca-scent',
+				name: 'Scent work',
+				icon: '👃',
+				instructions:
+					'Hide treats around the room and let the nose lead. See [this beginner guide](https://example.com/scent-work) for set-up ideas.',
+				hasDuration: true,
+				createdBy: spike,
+				createdAt: new Date(now - 30 * day),
+				updatedAt: new Date(now - 30 * day)
+			},
+			{
+				id: 'ca-brush',
+				name: 'Tooth brushing',
+				hasDuration: false,
+				createdBy: spike,
+				createdAt: new Date(now - 30 * day),
+				updatedAt: new Date(now - 30 * day)
+			},
+			{
+				id: 'ca-agility',
+				name: 'Agility drills',
+				icon: '🚧',
+				hasDuration: true,
+				createdBy: spike,
+				createdAt: new Date(now - 60 * day),
+				updatedAt: new Date(now - 20 * day),
+				archivedAt: new Date(now - 20 * day)
+			}
+		])
+		.run();
+	db.insert(schema.dailyEvents)
+		.values([
+			...[1, 3, 5, 10, 17].map((d, i) => ({
+				id: `seed-ca-scent-${i + 1}`,
+				companionId: ein,
+				type: 'other' as const,
+				customActivityId: 'ca-scent',
+				durationMinutes: 10 + 5 * i,
+				loggedAt: onJournalDay(d),
+				loggedBy: jet
+			})),
+			{
+				id: 'seed-ca-brush-1',
+				companionId: ein,
+				type: 'other' as const,
+				customActivityId: 'ca-brush',
+				durationMinutes: 10,
+				notes: 'before-switch',
+				loggedAt: onJournalDay(7),
+				loggedBy: jet
+			},
+			{
+				id: 'seed-ca-agility-1',
+				companionId: ein,
+				type: 'other' as const,
+				customActivityId: 'ca-agility',
+				durationMinutes: 20,
+				notes: 'agility-history',
+				loggedAt: onJournalDay(40),
+				loggedBy: jet
+			},
+			{
+				id: 'seed-ca-agility-2a',
+				companionId: ein,
+				type: 'other' as const,
+				customActivityId: 'ca-agility',
+				durationMinutes: 25,
+				notes: 'agility-history',
+				eventGroupId: 'seed-ca-agility-group',
+				loggedAt: onJournalDay(35),
+				loggedBy: jet
+			},
+			{
+				id: 'seed-ca-agility-2b',
+				companionId: edward,
+				type: 'other' as const,
+				customActivityId: 'ca-agility',
+				durationMinutes: 25,
+				notes: 'agility-history',
+				eventGroupId: 'seed-ca-agility-group',
+				loggedAt: onJournalDay(35),
+				loggedBy: jet
+			}
+		])
+		.run();
+
 	// ---- Journal entries: ~10-14 per companion, all moods, unique per date ----
 	// Ein journal entries across the last ~6 weeks
 	db.insert(schema.journalEntries)
@@ -1590,6 +1691,9 @@ export function refreshDemoContent(db: SeedDb, demoMode: boolean, dataDir: strin
 		// healthEventUpdates (-> media) and healthEventLinks,
 		// weightEntries, dailyEvents, reminders, notes -> noteTags, media
 		tx.delete(schema.companions).run();
+		// custom_activities is restricted by daily_events/quick_log_items, so it
+		// can only go once the companion cascade and quick_logs delete are done.
+		tx.delete(schema.customActivities).run();
 		// Shift runs past the 24h reseed interval so the caretaker stays on-shift
 		// for the whole window between refreshes (issue #158).
 		seedContent(tx as never, { now, shiftEndHours: 25 });

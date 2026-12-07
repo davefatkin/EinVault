@@ -6,7 +6,7 @@
 	import AppearanceCard from '#lib/components/settings/AppearanceCard.svelte';
 	import CalendarFeedCard from '#lib/components/settings/CalendarFeedCard.svelte';
 	import ApiTokensCard from '#lib/components/settings/ApiTokensCard.svelte';
-	import QuickLogsLinkCard from '#lib/components/settings/QuickLogsLinkCard.svelte';
+	import SettingsLinkCard from '#lib/components/settings/SettingsLinkCard.svelte';
 	import GettingStartedCard from '#lib/components/settings/GettingStartedCard.svelte';
 	import ReminderUndoCard from '#lib/components/settings/ReminderUndoCard.svelte';
 	import NotificationsCard from '#lib/components/settings/NotificationsCard.svelte';
@@ -95,7 +95,19 @@
 		errorMessage={form?.defaultRecurrenceError}
 	/>
 
-	<QuickLogsLinkCard href="/settings/quick-logs" />
+	<SettingsLinkCard
+		title={t(locale, 'quickLogs.title')}
+		description={t(locale, 'quickLogs.settingsLinkDescription')}
+		actionLabel={t(locale, 'quickLogs.manage')}
+		href="/settings/quick-logs"
+	/>
+
+	<SettingsLinkCard
+		title={t(locale, 'activities.title')}
+		description={t(locale, 'activities.settingsLinkDescription')}
+		actionLabel={t(locale, 'activities.manage')}
+		href="/settings/activities"
+	/>
 
 	{#if data.calendarFeedAvailable}
 		<CalendarFeedCard

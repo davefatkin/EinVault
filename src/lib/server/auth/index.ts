@@ -56,6 +56,8 @@ export async function validateAuth(event: RequestEvent, { refreshCookie = true }
 			gettingStartedSeenAt: user.gettingStartedSeenAt ?? null,
 			gettingStartedCompletedOn: user.gettingStartedCompletedOn ?? null,
 			moodTrendDays: user.moodTrendDays ?? null,
+			activityTimeWeeks: user.activityTimeWeeks ?? null,
+			activityTimeHidden: user.activityTimeHidden ?? null,
 			defaultRecurrenceUnit: user.defaultRecurrenceUnit ?? null,
 			notifyReminderEmail: user.notifyReminderEmail ?? false,
 			notifyShiftEmail: user.notifyShiftEmail ?? false,

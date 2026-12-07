@@ -4,7 +4,7 @@ import { t } from '#lib/i18n/index.js';
 import { db, schema } from '#lib/server/db/index.js';
 import { eq, and, gte } from 'drizzle-orm';
 import {
-	parseDailyEventType,
+	parseActivityChoice,
 	parseDurationMinutes,
 	parseLoggedAt,
 	parseIdArray,
@@ -39,7 +39,10 @@ export const load: PageServerLoad = async ({ params, parent, locals }) => {
 			gte(schema.dailyEvents.loggedAt, todayStart)
 		),
 		orderBy: (d, { desc }) => [desc(d.loggedAt), desc(d.createdAt)],
-		with: { logger: { columns: { displayName: true } } }
+		with: {
+			logger: { columns: { displayName: true } },
+			customActivity: { columns: { name: true, icon: true, hasDuration: true } }
+		}
 	});
 
 	return { companion, todayEvents };
@@ -61,7 +64,7 @@ export const actions: Actions = {
 		if (!assigned) return fail(403, { error: t(locals.locale, 'error.notAssignedToCompanion') });
 
 		const data = await request.formData();
-		const type = parseDailyEventType(String(data.get('type') ?? ''));
+		const choice = parseActivityChoice(String(data.get('type') ?? ''));
 		const rawNotes = String(data.get('notes') ?? '');
 		if (exceedsLen(rawNotes, MAX_NOTE_LEN))
 			return fail(400, { error: t(locals.locale, 'error.noteTooLong', { max: MAX_NOTE_LEN }) });
@@ -70,7 +73,7 @@ export const actions: Actions = {
 		const loggedAt = parseLoggedAt(data.get('loggedAt')) ?? new Date();
 		const subtypes = data.getAll('subtypes').map(String);
 
-		if (!type) return fail(400, { error: t(locals.locale, 'error.typeRequired') });
+		if (!choice) return fail(400, { error: t(locals.locale, 'error.typeRequired') });
 
 		// "Also log for": unassigned/archived extras are dropped by logDailyEvent.
 		const additionalIds = parseIdArray(data.getAll('additionalCompanionIds')).filter(
@@ -80,7 +83,14 @@ export const actions: Actions = {
 		const result = await logDailyEvent(
 			{ id: locals.user.id, role: locals.user.role },
 			[params.companionId, ...additionalIds],
-			{ type, notes, durationMinutes, loggedAt, subtypes }
+			{
+				type: choice.type,
+				customActivityId: choice.customActivityId,
+				notes,
+				durationMinutes,
+				loggedAt,
+				subtypes
+			}
 		);
 		if (!result.ok) return failCareError(result.code, locals.locale, 'error');
 

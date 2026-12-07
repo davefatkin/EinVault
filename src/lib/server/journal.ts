@@ -97,7 +97,10 @@ export async function getEnrichedJournalEntries(
 					lt(schema.dailyEvents.loggedAt, rangeEnd)
 				),
 				orderBy: (d, { asc }) => [asc(d.loggedAt)],
-				with: { logger: { columns: { displayName: true } } }
+				with: {
+					logger: { columns: { displayName: true } },
+					customActivity: { columns: { name: true, icon: true, hasDuration: true } }
+				}
 			}),
 			getDayItems(companionId, { from: oldest, to: newest })
 		]);

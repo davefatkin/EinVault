@@ -30,6 +30,7 @@ describe('seedRows', () => {
 		await db.delete(schema.caretakerShifts);
 		await db.delete(schema.companionCaretakers);
 		await db.delete(schema.companions);
+		await db.delete(schema.customActivities);
 		await db.delete(schema.users);
 		seedRows(db as never, { now: 1_700_000_000_000 });
 		expect(await db.select().from(schema.medications)).toEqual([]);
@@ -49,6 +50,7 @@ describe('seedRows', () => {
 		await db.delete(schema.caretakerShifts);
 		await db.delete(schema.companionCaretakers);
 		await db.delete(schema.companions);
+		await db.delete(schema.customActivities);
 		await db.delete(schema.users);
 	});
 
@@ -180,6 +182,7 @@ describe('ensureDemoUsers', () => {
 		await db.delete(schema.caretakerShifts);
 		await db.delete(schema.companionCaretakers);
 		await db.delete(schema.companions);
+		await db.delete(schema.customActivities);
 		await db.delete(schema.users);
 	});
 
@@ -208,6 +211,7 @@ describe('refreshDemoContent', () => {
 		await db.delete(schema.caretakerShifts);
 		await db.delete(schema.companionCaretakers);
 		await db.delete(schema.companions);
+		await db.delete(schema.customActivities);
 		await db.delete(schema.users);
 	});
 
@@ -322,6 +326,7 @@ describe('seedDemoIncidents', () => {
 		await db.delete(schema.caretakerShifts);
 		await db.delete(schema.companionCaretakers);
 		await db.delete(schema.companions);
+		await db.delete(schema.customActivities);
 		await db.delete(schema.users);
 	});
 
@@ -427,6 +432,7 @@ describe('seedDemoReminderHeadsUps', () => {
 		await db.delete(schema.caretakerShifts);
 		await db.delete(schema.companionCaretakers);
 		await db.delete(schema.companions);
+		await db.delete(schema.customActivities);
 		await db.delete(schema.users);
 	});
 
@@ -459,6 +465,7 @@ describe('seedDemoSupplies', () => {
 		await db.delete(schema.caretakerShifts);
 		await db.delete(schema.companionCaretakers);
 		await db.delete(schema.companions);
+		await db.delete(schema.customActivities);
 		await db.delete(schema.users);
 	});
 

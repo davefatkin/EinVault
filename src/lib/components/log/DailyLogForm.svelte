@@ -7,8 +7,10 @@
 	import { Check } from '@lucide/svelte';
 	import { localDatetimes } from '#lib/actions/localDatetimes.js';
 	import { t, getLocale } from '#lib/i18n/index.js';
-	import { activityTypeOptions, ACTIVITY_HAS_DURATION } from '#lib/i18n/labels.js';
-	import type { DailyEventType, Species } from '#lib/activityTypes.js';
+	import { eventIcon, eventLabel } from '#lib/i18n/labels.js';
+	import type { Species } from '#lib/activityTypes.js';
+	import { choiceCustomId, choiceHasDuration, choiceType } from '#lib/activityChoice.js';
+	import type { CustomActivityOption } from '#lib/customActivities.js';
 	import {
 		SPECIES_ACTIVITY_TYPES,
 		allowedTypesFor,
@@ -31,12 +33,14 @@
 	let {
 		companions = [],
 		primaryCompanion = null,
+		customActivities = [],
 		initialType = null,
 		action = '?/add',
 		form
 	}: {
 		companions?: CompanionOption[];
 		primaryCompanion?: CompanionOption | null;
+		customActivities?: CustomActivityOption[];
 		initialType?: string | null;
 		action?: string;
 		form: { success?: boolean; error?: string } | null;
@@ -54,15 +58,24 @@
 
 	// Intentionally captures the initial prop value: the type pre-selection comes
 	// from the ?type= query param on first render and the pills own it afterwards.
-	// A type the species can't take falls back to the species default.
+	// A type the species can't take, or a custom activity not on offer, falls
+	// back to the species default.
 	// svelte-ignore state_referenced_locally
-	let selectedType = $state(
-		initialType && (typeList as readonly string[]).includes(initialType)
+	const initialCustomId = initialType ? choiceCustomId(initialType) : null;
+	// svelte-ignore state_referenced_locally
+	let selectedType = $state<string | null>(
+		initialType &&
+			((typeList as readonly string[]).includes(initialType) ||
+				(initialCustomId !== null &&
+					typeList.includes('other') &&
+					customActivities.some((c) => c.id === initialCustomId)))
 			? initialType
 			: primaryCompanion
 				? defaultActivityType(primaryCompanion.species)
 				: typeList[0]
 	);
+	// The stored type of the selected choice ('other' for a custom activity).
+	let selectedEventType = $derived(choiceType(selectedType) ?? '');
 	let duration = $state('');
 	let notes = $state('');
 	let subtypes = $state<string[]>([]);
@@ -70,13 +83,15 @@
 	let siblingCompanions = $derived(
 		primaryCompanion
 			? companions.filter(
-					(c) => c.id !== primaryCompanion!.id && isActivityAllowed(c.species, selectedType)
+					(c) => c.id !== primaryCompanion!.id && isActivityAllowed(c.species, selectedEventType)
 				)
 			: []
 	);
 	// Free mode: only companions that can take the selected type are offered.
 	let targetCompanions = $derived(
-		primaryCompanion ? [] : companions.filter((c) => isActivityAllowed(c.species, selectedType))
+		primaryCompanion
+			? []
+			: companions.filter((c) => isActivityAllowed(c.species, selectedEventType))
 	);
 	let selectedAdditionalIds = $state<string[]>([]);
 	let selectedCompanionIds = $state<string[]>([]);
@@ -97,10 +112,10 @@
 		const pool = checked.length > 0 ? checked : targetCompanions;
 		return subtypesForAny(
 			pool.map((c) => c.species),
-			selectedType
+			selectedEventType
 		);
 	});
-	let hasDuration = $derived(ACTIVITY_HAS_DURATION[selectedType as DailyEventType] ?? false);
+	let hasDuration = $derived(choiceHasDuration(selectedType, customActivities));
 
 	function defaultLoggedAt() {
 		const now = new Date();
@@ -108,13 +123,14 @@
 		return new Date(now.getTime() - offset).toISOString().slice(0, 16);
 	}
 
-	// svelte-ignore state_referenced_locally
-	const TYPE_PILL_LABELS: Record<string, string> = Object.fromEntries(
-		activityTypeOptions(locale, typeList, primaryCompanion?.species).map((t) => [
-			t.value,
-			`${t.icon} ${t.label}`
-		])
-	);
+	let submitActivity = $derived.by(() => {
+		const id = choiceCustomId(selectedType);
+		const event = {
+			type: selectedEventType,
+			customActivity: id ? (customActivities.find((c) => c.id === id) ?? null) : null
+		};
+		return `${eventIcon(event, primaryCompanion?.species)} ${eventLabel(locale, event)}`;
+	});
 </script>
 
 {#if form?.success}
@@ -154,12 +170,13 @@
 >
 	<ActivityTypePills
 		types={typeList}
+		{customActivities}
 		bind:selected={selectedType}
 		species={primaryCompanion?.species}
 	/>
 
 	<SubtypePills
-		type={selectedType}
+		type={selectedEventType}
 		bind:selected={subtypes}
 		species={primaryCompanion?.species}
 		values={freeSubtypes}
@@ -295,8 +312,6 @@
 		size="lg"
 		disabled={!primaryCompanion && selectedCompanionIds.length === 0}
 	>
-		{t(locale, 'page.log.logButton', {
-			activity: TYPE_PILL_LABELS[selectedType] ?? selectedType
-		})}
+		{t(locale, 'page.log.logButton', { activity: submitActivity })}
 	</Button>
 </form>

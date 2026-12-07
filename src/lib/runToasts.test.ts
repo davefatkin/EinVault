@@ -21,7 +21,9 @@ const items: QuickLogItemView[] = [
 		type: 'meal',
 		subtypes: [],
 		durationMinutes: null,
-		note: null
+		note: null,
+		customActivityId: null,
+		customActivity: null
 	},
 	{
 		id: 'i2',
@@ -30,7 +32,9 @@ const items: QuickLogItemView[] = [
 		type: 'walk',
 		subtypes: [],
 		durationMinutes: 30,
-		note: null
+		note: null,
+		customActivityId: null,
+		customActivity: null
 	},
 	{
 		id: 'i3',
@@ -76,6 +80,28 @@ describe('toastQuickLogRun', () => {
 		// Saved work: Esc dismisses instead of undoing, and there's an X.
 		expect(t.escapeUndoes).toBe(false);
 		expect(t.dismissLabel).toBe('Dismiss');
+	});
+
+	it('names a custom activity item by its own name', () => {
+		const custom: QuickLogItemView = {
+			id: 'i4',
+			position: 3,
+			kind: 'activity',
+			type: 'other',
+			subtypes: [],
+			durationMinutes: null,
+			note: null,
+			customActivityId: 'ca1',
+			customActivity: { name: 'Scent work', icon: '👃', hasDuration: false }
+		};
+		toastQuickLogRun({
+			locale: 'en',
+			name: 'Morning',
+			items: [custom],
+			run: run({ doses: [] }),
+			undoAction: '?/undoQuickLog'
+		});
+		expect(addToast.mock.calls.at(-1)![0].description).toBe('Scent work');
 	});
 
 	it('adds a line for a skipped dose', () => {

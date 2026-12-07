@@ -8,7 +8,8 @@ import {
 	toApiIncidentLink,
 	toApiReminder,
 	toApiMedication,
-	toApiMedicationMinimal
+	toApiMedicationMinimal,
+	toApiQuickLog
 } from './api-serializers';
 
 // A companion row carrying PII the write-scope shape must never leak, plus a
@@ -275,5 +276,36 @@ describe('medication serializers', () => {
 			'- Carprofen, 1 tablet'
 		);
 		expect(toApiCompanion(row).medicationSchedule).toBeNull();
+	});
+});
+
+describe('toApiQuickLog', () => {
+	it('exposes customActivityId on activity items', () => {
+		const out = toApiQuickLog({
+			id: 'q1',
+			name: 'Scent',
+			type: 'other',
+			durationMinutes: 20,
+			subtypes: [],
+			note: null,
+			customActivity: { name: 'Scent work', icon: null, hasDuration: true },
+			items: [
+				{
+					id: 'i1',
+					position: 0,
+					kind: 'activity',
+					type: 'other',
+					subtypes: [],
+					durationMinutes: 20,
+					note: null,
+					customActivityId: 'ca1',
+					customActivity: { name: 'Scent work', icon: null, hasDuration: true }
+				}
+			],
+			rememberAlso: false,
+			companionIds: ['c1'],
+			prefillCompanionIds: ['c1']
+		});
+		expect(out.items[0]).toMatchObject({ kind: 'activity', customActivityId: 'ca1' });
 	});
 });

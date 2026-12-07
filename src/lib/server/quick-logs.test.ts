@@ -3,6 +3,7 @@ import * as dailyEvents from '#lib/server/daily-events.js';
 import { eq, inArray } from 'drizzle-orm';
 import type { DailyEventType } from '#lib/activityTypes.js';
 import type { QuickLogItemInput } from '#lib/quickLogItems.js';
+import { createCustomActivity, archiveCustomActivity } from '#lib/server/custom-activities.js';
 import { localDateISO } from '#lib/date.js';
 import { db, schema } from '#lib/server/db/index.js';
 import {
@@ -31,9 +32,22 @@ const CT = { id: 'ql-ct', role: 'caretaker' as const };
 
 function act(
 	type: DailyEventType,
-	over: Partial<{ subtypes: string[]; durationMinutes: number | null; note: string | null }> = {}
+	over: Partial<{
+		subtypes: string[];
+		durationMinutes: number | null;
+		note: string | null;
+		customActivityId: string | null;
+	}> = {}
 ): QuickLogItemInput {
-	return { kind: 'activity', type, subtypes: [], durationMinutes: null, note: null, ...over };
+	return {
+		kind: 'activity',
+		type,
+		subtypes: [],
+		durationMinutes: null,
+		note: null,
+		customActivityId: null,
+		...over
+	};
 }
 
 describe('quick logs', () => {
@@ -772,5 +786,109 @@ describe('quick log items', () => {
 			});
 			expect(await listDoseMedicationOptions(ct)).toEqual([]);
 		});
+	});
+});
+
+describe('quick logs with custom activities', () => {
+	const user = { id: 'qc-user', role: 'member' as const };
+	const dog = 'qc-dog';
+	let timed = '';
+	let plain = '';
+
+	const custom = (id: string, minutes: number | null = null) =>
+		act('other', { customActivityId: id, durationMinutes: minutes });
+	const input = (items: QuickLogItemInput[]) => ({
+		name: 'Custom',
+		items,
+		isEnabled: true,
+		companionIds: [dog]
+	});
+
+	beforeAll(async () => {
+		await db.insert(schema.users).values({
+			id: user.id,
+			username: user.id,
+			displayName: 'Custom',
+			role: 'member'
+		} as typeof schema.users.$inferInsert);
+		await db.insert(schema.companions).values({
+			id: dog,
+			name: 'Dog',
+			species: 'dog'
+		} as typeof schema.companions.$inferInsert);
+		const a = await createCustomActivity(user.id, {
+			name: 'Scent work',
+			icon: '🐽',
+			instructions: null,
+			hasDuration: true
+		});
+		const b = await createCustomActivity(user.id, {
+			name: 'Cuddle',
+			icon: null,
+			instructions: null,
+			hasDuration: false
+		});
+		if (!a.ok || !b.ok) throw new Error('seed failed');
+		timed = a.id;
+		plain = b.id;
+	});
+
+	it('stores the id and duration, and lists the activity ref', async () => {
+		const id = await createQuickLog(user, input([custom(timed, 20)]));
+		const q = (await listQuickLogs(user.id)).find((x) => x.id === id)!;
+		const item = q.items[0];
+		expect(item).toMatchObject({
+			kind: 'activity',
+			type: 'other',
+			customActivityId: timed,
+			durationMinutes: 20,
+			customActivity: { name: 'Scent work', icon: '🐽', hasDuration: true }
+		});
+		const button = (await listQuickLogButtons(user)).find((b) => b.id === id)!;
+		expect(button.customActivity).toEqual({ name: 'Scent work', icon: '🐽', hasDuration: true });
+		await deleteQuickLog(user.id, id);
+	});
+
+	it('drops the duration when the custom activity has none', async () => {
+		const id = await createQuickLog(user, input([custom(plain, 15)]));
+		const q = (await listQuickLogs(user.id)).find((x) => x.id === id)!;
+		expect(q.items[0]).toMatchObject({ durationMinutes: null });
+		await deleteQuickLog(user.id, id);
+	});
+
+	it('refuses an unknown custom activity', async () => {
+		await expect(createQuickLog(user, input([custom('nope')]))).rejects.toMatchObject({
+			code: 'invalidActivity'
+		});
+	});
+
+	it('executes with the id and duration, even after archiving', async () => {
+		const id = await createQuickLog(user, input([custom(timed, 20)]));
+		const first = await executeQuickLog({ user, quickLogId: id });
+		if (!first.ok) throw new Error(first.code);
+		await archiveCustomActivity(timed);
+		const again = await executeQuickLog({ user, quickLogId: id });
+		if (!again.ok) throw new Error(again.code);
+		const rows = await db.query.dailyEvents.findMany({
+			where: inArray(schema.dailyEvents.id, [...first.ids, ...again.ids])
+		});
+		expect(rows).toHaveLength(2);
+		for (const r of rows) {
+			expect(r).toMatchObject({ customActivityId: timed, durationMinutes: 20, type: 'other' });
+		}
+		await deleteQuickLog(user.id, id);
+	});
+
+	it('keeps the id when shared', async () => {
+		await db.insert(schema.users).values({
+			id: 'qc-peer',
+			username: 'qc-peer',
+			displayName: 'Peer',
+			role: 'member'
+		} as typeof schema.users.$inferInsert);
+		const id = await createQuickLog(user, input([custom(plain)]));
+		expect(await shareQuickLog(user.id, id, ['qc-peer'])).toBe(1);
+		const copy = (await listQuickLogs('qc-peer'))[0];
+		expect(copy.items[0]).toMatchObject({ customActivityId: plain });
 	});
 });

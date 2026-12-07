@@ -140,12 +140,34 @@ export function activityDisplayLabel(
 	return `${base} · ${valid.map((s) => activitySubtypeLabel(locale, s)).join(' · ')}`;
 }
 
+export type EventLike = {
+	type: string;
+	subtypes?: string[] | null;
+	customActivity?: { name: string; icon: string | null } | null;
+};
+
+/** A custom activity shows its own name; otherwise the built-in label. */
+export function eventLabel(locale: Locale, event: EventLike): string {
+	return event.customActivity?.name ?? activityDisplayLabel(locale, event.type, event.subtypes);
+}
+
+/** A custom activity shows its icon (or the generic 'other' icon); subtypes are ignored for it. */
+export function eventIcon(event: EventLike, species: Species = 'dog'): string {
+	if (event.customActivity) return event.customActivity.icon ?? activityTypeIcon('other', species);
+	return activityDisplayIcon(event.type, event.subtypes, species);
+}
+
 /** "Breakfast", "Morning run (30 min)": how a quick log activity item reads in text. */
 export function activityItemLabel(
 	locale: Locale,
-	item: { type: string; subtypes: string[] | null; durationMinutes: number | null }
+	item: {
+		type: string;
+		subtypes: string[] | null;
+		durationMinutes: number | null;
+		customActivity?: { name: string; icon: string | null } | null;
+	}
 ): string {
-	const label = activityDisplayLabel(locale, item.type, item.subtypes);
+	const label = eventLabel(locale, item);
 	return item.durationMinutes
 		? `${label} (${t(locale, 'quickLog.minutes', { minutes: item.durationMinutes })})`
 		: label;

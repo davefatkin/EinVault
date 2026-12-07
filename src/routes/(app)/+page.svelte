@@ -25,8 +25,8 @@
 	import {
 		REMINDER_ICONS,
 		MOOD_ICONS,
-		activityDisplayIcon,
-		activityDisplayLabel,
+		eventIcon,
+		eventLabel,
 		healthTypeLabel,
 		reminderTypeLabel
 	} from '#lib/i18n/labels.js';
@@ -698,22 +698,14 @@
 									aria-hidden="true"
 								>
 									{#if lastActivity.kind === 'daily'}
-										{activityDisplayIcon(
-											lastActivity.item.type,
-											lastActivity.item.subtypes,
-											speciesById.get(companion.id)
-										)}
+										{eventIcon(lastActivity.item, speciesById.get(companion.id))}
 									{:else}
 										{HEALTH_ICONS[lastActivity.item.type] ?? '❤️'}
 									{/if}
 								</span>
 								<span class="truncate flex-1">
 									{#if lastActivity.kind === 'daily'}
-										{activityDisplayLabel(
-											locale,
-											lastActivity.item.type,
-											lastActivity.item.subtypes
-										)}
+										{eventLabel(locale, lastActivity.item)}
 									{:else}
 										{lastActivity.item.title}
 									{/if}
@@ -772,6 +764,7 @@
 					<DailyLogForm
 						companions={data.companions}
 						primaryCompanion={null}
+						customActivities={data.customActivities}
 						action="?/quickLog"
 						{form}
 					/>
@@ -800,11 +793,7 @@
 							aria-hidden="true"
 						>
 							{#if entry.kind === 'daily'}
-								{activityDisplayIcon(
-									entry.item.type,
-									entry.item.subtypes,
-									speciesById.get(entry.item.companionId)
-								)}
+								{eventIcon(entry.item, speciesById.get(entry.item.companionId))}
 							{:else}
 								{HEALTH_ICONS[entry.item.type] ?? '❤️'}
 							{/if}
@@ -813,9 +802,9 @@
 							{#if entry.kind === 'daily'}
 								{#if entry.item.logger}
 									<span class="font-semibold text-foreground">{entry.item.logger.displayName}</span>
-									&middot; {activityDisplayLabel(locale, entry.item.type, entry.item.subtypes)}
+									&middot; {eventLabel(locale, entry.item)}
 								{:else}
-									{activityDisplayLabel(locale, entry.item.type, entry.item.subtypes)}
+									{eventLabel(locale, entry.item)}
 								{/if}
 								{#if companion}
 									&middot; <span class="font-semibold text-foreground">{companion.name}</span>

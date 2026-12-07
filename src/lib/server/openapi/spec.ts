@@ -10,6 +10,7 @@ import {
 	JournalReadResponse,
 	JournalWriteResponse,
 	QuickLogList,
+	CustomActivityList,
 	ExecuteResponse,
 	CompanionList,
 	Companion,
@@ -164,6 +165,22 @@ export function buildOpenApiDocument() {
 			403: errorResponse('forbidden (caretaker non-today) / notAssigned'),
 			404: errorResponse('API disabled'),
 			409: errorResponse('idempotencyKeyReused'),
+			429: errorResponse('Rate limited')
+		}
+	});
+
+	registry.registerPath({
+		method: 'get',
+		path: '/api/custom-activities',
+		tags: ['logs'],
+		summary: 'List custom activities',
+		description:
+			'Ids for the customActivityId field of POST /api/logs (type "other"). Includes archived activities, which still accept new logs.',
+		security: secured,
+		responses: {
+			200: { description: 'OK', content: { 'application/json': { schema: CustomActivityList } } },
+			401: errorResponse('Missing or invalid token'),
+			404: errorResponse('API disabled'),
 			429: errorResponse('Rate limited')
 		}
 	});
@@ -802,7 +819,7 @@ export function buildOpenApiDocument() {
 			// API contract version, versioned independently of the app's release
 			// number: bump minor for additive changes, major for breaking ones.
 			title: 'EinVault API',
-			version: '1.4.0',
+			version: '1.5.0',
 			description:
 				'Headless HTTP API for smart buttons, scripts, and devices: log events and journal entries, record health and weight, list and complete reminders, manage notes, and read companions, shifts, and the user roster.'
 		},

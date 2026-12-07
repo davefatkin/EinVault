@@ -147,6 +147,26 @@ test.describe('caretaker', () => {
 		).toBeVisible({ timeout: 8_000 });
 	});
 
+	test('log a custom activity with its instructions', async ({ asCaretaker }) => {
+		const note = `e2e-care-scent-${Date.now().toString(36)}`;
+		await asCaretaker.goto(`/care/${EIN}/log`);
+		await waitForHydration(asCaretaker);
+		const form = asCaretaker.locator('form', {
+			has: asCaretaker.locator('textarea[name="notes"]')
+		});
+		await expect(form.locator('label').filter({ hasText: 'Tooth brushing' })).toBeVisible();
+		await form.locator('label').filter({ hasText: 'Scent work' }).click();
+		await form.getByText('How to', { exact: true }).click();
+		await expect(form.getByRole('link', { name: 'this beginner guide' })).toBeVisible();
+
+		await form.locator('textarea[name="notes"]').fill(note);
+		await form.getByRole('button', { name: /^Log / }).click();
+		await expect(asCaretaker.getByText('✓ Activity logged!')).toBeVisible({ timeout: 10_000 });
+		const row = asCaretaker.locator('div.border-b').filter({ hasText: note });
+		await expect(row.getByText('Scent work')).toBeVisible();
+		await expect(row.getByText('👃')).toBeVisible();
+	});
+
 	test('member sees caretaker journal entry', async ({ asCaretaker, asMember }) => {
 		const today = todayUTC();
 

@@ -24,6 +24,16 @@ export const LogRequest = z
 			description:
 				"Optional subtype values. Allowed values depend on type and the companion's species, e.g. bathroom: pee|poop (dogs), litter: pee|poop|scoop|change (cats). Order is not significant."
 		}),
+		customActivityId: z
+			.string()
+			.min(1)
+			.max(64)
+			.regex(/^[A-Za-z0-9_-]+$/)
+			.optional()
+			.openapi({
+				description:
+					'Id from GET /api/custom-activities. Only valid with type "other"; archived activities are accepted.'
+			}),
 		loggedAt: z.string().optional().openapi({
 			format: 'date-time',
 			description: 'ISO 8601. Defaults to now; bounded to now-5y..now+1d.'
@@ -106,9 +116,24 @@ export const LoggedEvent = z
 		durationMinutes: z.number().int().nullable(),
 		subtypes: z.array(z.string()).nullable(),
 		loggedAt: z.string().openapi({ description: 'ISO 8601 timestamp.' }),
-		eventGroupId: z.string().nullable()
+		eventGroupId: z.string().nullable(),
+		customActivityId: z.string().nullable()
 	})
 	.openapi('LoggedEvent');
+
+export const CustomActivity = z
+	.object({
+		id: z.string(),
+		name: z.string(),
+		icon: z.string().nullable(),
+		hasDuration: z.boolean(),
+		archived: z.boolean()
+	})
+	.openapi('CustomActivity');
+
+export const CustomActivityList = z
+	.object({ customActivities: z.array(CustomActivity) })
+	.openapi('CustomActivityList');
 
 export const LogListResponse = z
 	.object({ events: z.array(LoggedEvent), hasMore: z.boolean() })
@@ -154,6 +179,7 @@ export const QuickLogItem = z
 			...quickLogItemBase,
 			kind: z.literal('activity'),
 			type: DailyEventType,
+			customActivityId: z.string().nullable(),
 			subtypes: z.array(z.string()),
 			durationMinutes: z.number().int().nullable(),
 			note: z.string().nullable()

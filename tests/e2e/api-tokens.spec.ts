@@ -340,6 +340,59 @@ test.describe('api tokens', () => {
 		await expect(asMember.locator('textarea').first()).toHaveValue('e2e api journal');
 	});
 
+	test('logs accept a custom activity id; the activities list is open to log-only tokens', async ({
+		asMember,
+		app
+	}) => {
+		const full = { Authorization: `Bearer ${await createToken(asMember, 'Custom full')}` };
+		const url = app.server.baseURL + '/api/logs';
+
+		const ok = await asMember.request.post(url, {
+			headers: full,
+			data: { companionId: EIN, type: 'other', customActivityId: 'ca-scent', durationMinutes: 25 }
+		});
+		expect(ok.status()).toBe(201);
+
+		const wrongType = await asMember.request.post(url, {
+			headers: full,
+			data: { companionId: EIN, type: 'walk', customActivityId: 'ca-scent' }
+		});
+		expect(wrongType.status()).toBe(400);
+		expect((await wrongType.json()).code).toBe('invalidActivity');
+
+		const plain = await asMember.request.post(url, {
+			headers: full,
+			data: { companionId: EIN, type: 'other' }
+		});
+		expect(plain.status()).toBe(201);
+		const plainId = (await plain.json()).ids[0] as string;
+
+		const readBack = await asMember.request.get(`${url}?companionId=${EIN}`, { headers: full });
+		const events = (await readBack.json()).events as {
+			id: string;
+			customActivityId: string | null;
+		}[];
+		expect(events.some((e) => e.customActivityId === 'ca-scent')).toBe(true);
+		expect(events.find((e) => e.id === plainId)?.customActivityId).toBeNull();
+
+		const logOnly = {
+			Authorization: `Bearer ${await createToken(asMember, 'Custom log only', '/settings', 'write')}`
+		};
+		const list = await asMember.request.get(app.server.baseURL + '/api/custom-activities', {
+			headers: logOnly
+		});
+		expect(list.status()).toBe(200);
+		const { customActivities } = await list.json();
+		expect(customActivities.find((a: { id: string }) => a.id === 'ca-agility')).toMatchObject({
+			archived: true
+		});
+		expect(customActivities.find((a: { id: string }) => a.id === 'ca-scent')).toMatchObject({
+			name: 'Scent work',
+			hasDuration: true,
+			archived: false
+		});
+	});
+
 	test('write-only token: minimal companion shape, writes but cannot read back', async ({
 		asMember,
 		app

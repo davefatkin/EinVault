@@ -105,7 +105,14 @@ describe('undoQuickLogRun', () => {
 		const qlId = await createQuickLog(U1, {
 			name: 'Morning',
 			items: [
-				{ kind: 'activity', type: 'walk', subtypes: [], durationMinutes: 20, note: null },
+				{
+					kind: 'activity',
+					type: 'walk',
+					subtypes: [],
+					durationMinutes: 20,
+					note: null,
+					customActivityId: null
+				},
 				{ kind: 'dose', medicationId: medId }
 			],
 			isEnabled: true,

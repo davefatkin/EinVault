@@ -1,7 +1,8 @@
 <script lang="ts">
-	import { onMount, tick } from 'svelte';
+	import { tick } from 'svelte';
 	import { renderMarkdown } from '#lib/markdown.js';
-	import { isPreviewToggle, modKeyLabel } from '#lib/shortcuts.js';
+	import { isPreviewToggle } from '#lib/shortcuts.js';
+	import MarkdownToggleHint from '#lib/components/MarkdownToggleHint.svelte';
 	import { t, getLocale } from '#lib/i18n/index.js';
 
 	interface Props {
@@ -28,10 +29,6 @@
 	let mode = $state<'write' | 'preview'>('write');
 	let textareaEl = $state<HTMLTextAreaElement | undefined>(undefined);
 	let previewTabEl = $state<HTMLButtonElement | undefined>(undefined);
-	let toggleShortcut = $state('Ctrl+P');
-	onMount(() => {
-		toggleShortcut = modKeyLabel(navigator.platform, 'P');
-	});
 
 	// Scoped to this editor: pages can hold several, and the journal day page
 	// has its own window-level handler that must not also fire.
@@ -79,9 +76,7 @@
 		>
 			{t(locale, 'component.markdown.preview')}
 		</button>
-		<span class="ml-auto hidden self-center text-muted-foreground sm:inline">
-			{t(locale, 'component.markdown.toggleHint', { shortcut: toggleShortcut })}
-		</span>
+		<MarkdownToggleHint class="ml-auto hidden self-center sm:inline-flex" />
 	</div>
 
 	<!-- Textarea always in DOM for form submission -->
