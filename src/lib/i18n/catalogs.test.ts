@@ -6,6 +6,7 @@ import fr from './fr';
 import itCatalog from './it';
 import pt from './pt';
 import zhCN from './zh-CN';
+import cs from './cs';
 import { SUPPORTED_LOCALES, type Locale } from './index';
 
 const catalogs: Record<Locale, Record<string, string>> = {
@@ -15,7 +16,8 @@ const catalogs: Record<Locale, Record<string, string>> = {
 	fr,
 	it: itCatalog,
 	pt,
-	'zh-CN': zhCN
+	'zh-CN': zhCN,
+	cs
 };
 
 const EXTRA_CATEGORIES = ['zero', 'two', 'few', 'many'];
