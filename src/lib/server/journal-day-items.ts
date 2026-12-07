@@ -11,6 +11,7 @@ export type { DayItem, DayItemDocument } from '#lib/dayItems.js';
 // localDateISO uses, so these match the activities' bucketing in journal.ts.
 export const healthDay = sql<string>`date(${schema.healthEvents.occurredAt}, 'unixepoch', 'localtime')`;
 const weightDay = sql<string>`date(${schema.weightEntries.recordedAt}, 'unixepoch', 'localtime')`;
+const doseDay = sql<string>`date(${schema.medicationDoses.givenAt}, 'unixepoch', 'localtime')`;
 const documentDay = sql<string>`coalesce(${schema.documents.documentDate}, date(${schema.documents.createdAt}, 'unixepoch', 'localtime'))`;
 
 // The event a document is attached to, only when it belongs to the same
@@ -72,7 +73,7 @@ export async function getDayItems(
 	companionId: string,
 	range: { from: string; to: string }
 ): Promise<Map<string, DayItem[]>> {
-	const [events, linkRows, weights, docs] = await Promise.all([
+	const [events, linkRows, weights, doseRows, docs] = await Promise.all([
 		selectHealthEvents(
 			and(eq(schema.healthEvents.companionId, companionId), inRange(healthDay, range))
 		),
@@ -106,6 +107,22 @@ export async function getDayItems(
 			.leftJoin(schema.users, eq(schema.users.id, schema.weightEntries.loggedBy))
 			.where(and(eq(schema.weightEntries.companionId, companionId), inRange(weightDay, range)))
 			.orderBy(asc(schema.weightEntries.recordedAt), asc(schema.weightEntries.id)),
+		db
+			.select({
+				id: schema.medicationDoses.id,
+				givenAt: schema.medicationDoses.givenAt,
+				note: schema.medicationDoses.note,
+				giverName: schema.users.displayName,
+				medicationId: schema.medications.id,
+				name: schema.medications.name,
+				doseLabel: schema.medications.dose,
+				day: doseDay
+			})
+			.from(schema.medicationDoses)
+			.innerJoin(schema.medications, eq(schema.medications.id, schema.medicationDoses.medicationId))
+			.leftJoin(schema.users, eq(schema.users.id, schema.medicationDoses.givenBy))
+			.where(and(eq(schema.medications.companionId, companionId), inRange(doseDay, range)))
+			.orderBy(asc(schema.medicationDoses.givenAt), asc(schema.medicationDoses.id)),
 		db
 			.select({ ...documentColumns, eventTitle: owningEvent.title })
 			.from(schema.documents)
@@ -178,7 +195,7 @@ export async function getDayItems(
 		documents: docsByEvent.get(e.id) ?? []
 	});
 	// Push order is the within-day order: own-day health, linked health from
-	// other days, then weights, then documents.
+	// other days, then weights, then doses, then documents.
 	for (const e of events) push(e.day, toHealthItem(e, e.day, false));
 	const linkedFromElsewhere = linkRows
 		.map((l) => ({ date: l.date, event: eventById.get(l.healthEventId) }))
@@ -202,6 +219,45 @@ export async function getDayItems(
 			notes: w.notes,
 			logger: w.loggerName ? { displayName: w.loggerName } : null
 		});
+	}
+	// One item per medication per day; rows arrive ordered by time, so groups
+	// and the doses inside them keep first-seen order.
+	const doseGroups = new Map<string, { day: string; item: Extract<DayItem, { kind: 'dose' }> }>();
+	for (const r of doseRows) {
+		const key = `${r.day}:${r.medicationId}`;
+		let group = doseGroups.get(key);
+		if (!group) {
+			group = {
+				day: r.day,
+				item: {
+					kind: 'dose',
+					id: r.medicationId,
+					medicationId: r.medicationId,
+					name: r.name,
+					doseLabel: r.doseLabel,
+					doses: []
+				}
+			};
+			doseGroups.set(key, group);
+		}
+		group.item.doses.push({
+			id: r.id,
+			at: r.givenAt.toISOString(),
+			givenBy: r.giverName ? { displayName: r.giverName } : null,
+			note: r.note
+		});
+	}
+	const doseItemsByDay = new Map<string, Extract<DayItem, { kind: 'dose' }>[]>();
+	for (const { day, item } of doseGroups.values()) {
+		const list = doseItemsByDay.get(day) ?? [];
+		list.push(item);
+		doseItemsByDay.set(day, list);
+	}
+	for (const [day, items] of doseItemsByDay) {
+		items.sort(
+			(a, b) => a.doses[0].at.localeCompare(b.doses[0].at) || a.name.localeCompare(b.name)
+		);
+		for (const item of items) push(day, item);
 	}
 	for (const d of docs) {
 		push(d.date, { kind: 'document', eventTitle: d.eventTitle ?? null, ...toDocument(d) });
@@ -227,6 +283,11 @@ export async function listDayItemDates(
 			.select({ day: weightDay.as('day') })
 			.from(schema.weightEntries)
 			.where(and(eq(schema.weightEntries.companionId, companionId), window(weightDay))),
+		db
+			.select({ day: doseDay.as('day') })
+			.from(schema.medicationDoses)
+			.innerJoin(schema.medications, eq(schema.medications.id, schema.medicationDoses.medicationId))
+			.where(and(eq(schema.medications.companionId, companionId), window(doseDay))),
 		db
 			.select({ day: documentDay.as('day') })
 			.from(schema.documents)

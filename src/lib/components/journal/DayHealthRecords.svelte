@@ -91,7 +91,7 @@
 								</span>
 							</span>
 						</button>
-					{:else}
+					{:else if item.kind === 'document'}
 						<button type="button" class={rowClass} onclick={() => onPreviewDocument(item)}>
 							<FileText class="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden="true" />
 							<span class="min-w-0 flex-1">

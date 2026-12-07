@@ -63,7 +63,7 @@
 		<span>{item.weight} {item.unit}</span>
 		<span class="sr-only">, {t(locale, 'page.journal.dayItem.weight')}</span>
 	</button>
-{:else}
+{:else if item.kind === 'document'}
 	<button type="button" class={chipClass} onclick={() => onPreviewDocument(item)}>
 		<FileText class="h-3 w-3 shrink-0" aria-hidden="true" />
 		<span class="max-w-48 truncate">
