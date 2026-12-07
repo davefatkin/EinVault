@@ -1,15 +1,17 @@
 <script lang="ts">
-	import { untrack } from 'svelte';
+	import { untrack, type Snippet } from 'svelte';
 	import { enhance } from '$app/forms';
 	import { Timer } from '@lucide/svelte';
 	import { Card, CardHeader, CardTitle, CardContent } from '#lib/components/ui/card/index.js';
 	import { Button } from '#lib/components/ui/button/index.js';
+	import LocalTime from '#lib/components/LocalTime.svelte';
 	import EmptyState from '#lib/components/EmptyState.svelte';
 	import { t, getLocale } from '#lib/i18n/index.js';
 	import { eventIcon, eventLabel } from '#lib/i18n/labels.js';
 	import { formatMinutes } from '#lib/customActivities.js';
 	import type { Species } from '#lib/activityTypes.js';
 	import {
+		ACTIVITY_TIME_ALL,
 		ACTIVITY_TIME_RANGES,
 		formatWeekLabel,
 		parseActivityTimeRange,
@@ -50,7 +52,13 @@
 	let palette = $derived(seriesPalette(data.series));
 
 	// Newest week first.
-	let shownWeeks = $derived(data.weeks.slice(-weeks).reverse());
+	// All time has no weekly bars; slice(-0) would return every week.
+	let shownWeeks = $derived(weeks === ACTIVITY_TIME_ALL ? [] : data.weeks.slice(-weeks).reverse());
+	// Shown rows first, hidden ones after, each in the server's order.
+	let totalRows = $derived([
+		...data.totals.filter((s) => !hiddenSet.has(s.key)),
+		...data.totals.filter((s) => hiddenSet.has(s.key))
+	]);
 	let rangeTotals = $derived.by(() => {
 		const totals: Record<string, number> = {};
 		for (const w of shownWeeks) {
@@ -155,8 +163,74 @@
 			{t(locale, 'page.companion.logActivity')}
 		</Button>
 	{/snippet}
+	{#snippet toggleForm(key: string, off: boolean, cls: string, body: Snippet)}
+		<form
+			method="POST"
+			action="?/setActivityTimeHidden"
+			use:enhance={({ formData }) => {
+				hidden = formData.getAll('hidden').map(String);
+				return async ({ update }) => update({ refreshAll: false, reset: false });
+			}}
+		>
+			{#each toggled(key) as k (k)}
+				<input type="hidden" name="hidden" value={k} />
+			{/each}
+			<button
+				type="submit"
+				aria-pressed={!off}
+				class="{cls} {off ? 'text-muted-foreground opacity-60' : 'text-foreground'}"
+			>
+				{@render body()}
+			</button>
+		</form>
+	{/snippet}
 	<CardContent class="pt-0">
-		{#if legend.length === 0}
+		{#if weeks === ACTIVITY_TIME_ALL}
+			{#if data.totals.length === 0}
+				<EmptyState
+					size="sm"
+					title={t(locale, 'page.dashboard.activityTime.emptyAll')}
+					action={archived ? undefined : emptyAction}
+				/>
+			{:else}
+				<ul
+					class="flex flex-col gap-1.5"
+					aria-label={t(locale, 'page.dashboard.activityTime.totals')}
+				>
+					{#each totalRows as s (s.key)}
+						{@const off = hiddenSet.has(s.key)}
+						<li>
+							{#snippet totalBody()}
+								<span class="shrink-0" aria-hidden="true">{icon(s)}</span>
+								<span class="min-w-0 flex-1">
+									<span class="block truncate font-medium {off ? 'line-through' : ''}">
+										{label(s)}
+									</span>
+									<span class="block text-xs text-muted-foreground">
+										{t(
+											locale,
+											s.sessions === 1 ? 'activities.sessions.one' : 'activities.sessions.other',
+											{ count: s.sessions }
+										)}
+										{#if s.minutes > 0}
+											· {formatMinutes(s.minutes)}
+										{/if}
+										· {t(locale, 'activities.lastOn')}
+										<LocalTime date={s.lastAt} format="date" />
+									</span>
+								</span>
+							{/snippet}
+							{@render toggleForm(
+								s.key,
+								off,
+								'flex w-full min-h-7 items-center gap-2 rounded-md border border-border px-2 py-1.5 text-left text-sm transition-colors hover:bg-accent',
+								totalBody
+							)}
+						</li>
+					{/each}
+				</ul>
+			{/if}
+		{:else if legend.length === 0}
 			<EmptyState
 				size="sm"
 				title={t(locale, 'page.dashboard.activityTime.emptyRange', { weeks: String(weeks) })}
@@ -171,38 +245,26 @@
 					{#each legend as s (s.key)}
 						{@const off = hiddenSet.has(s.key)}
 						<li class="max-w-full">
-							<form
-								method="POST"
-								action="?/setActivityTimeHidden"
-								use:enhance={({ formData }) => {
-									hidden = formData.getAll('hidden').map(String);
-									return async ({ update }) => update({ refreshAll: false, reset: false });
-								}}
-							>
-								{#each toggled(s.key) as key (key)}
-									<input type="hidden" name="hidden" value={key} />
-								{/each}
-								<button
-									type="submit"
-									aria-pressed={!off}
-									class="flex max-w-full min-h-7 items-center gap-1.5 rounded-md border border-border px-2 py-1 text-xs transition-colors hover:bg-accent {off
-										? 'text-muted-foreground opacity-60'
-										: 'text-foreground'}"
-								>
-									<span
-										class="h-2.5 w-2.5 shrink-0 rounded-[3px] {off
-											? 'border border-muted-foreground'
-											: ''}"
-										style:background-color={off ? 'transparent' : palette.colors[s.key]}
-										aria-hidden="true"
-									></span>
-									<span aria-hidden="true">{icon(s)}</span>
-									<span class="min-w-0 truncate {off ? 'line-through' : ''}">{label(s)}</span>
-									<span class="shrink-0 tabular-nums text-muted-foreground">
-										{formatMinutes(rangeTotals[s.key])}
-									</span>
-								</button>
-							</form>
+							{#snippet legendBody()}
+								<span
+									class="h-2.5 w-2.5 shrink-0 rounded-[3px] {off
+										? 'border border-muted-foreground'
+										: ''}"
+									style:background-color={off ? 'transparent' : palette.colors[s.key]}
+									aria-hidden="true"
+								></span>
+								<span aria-hidden="true">{icon(s)}</span>
+								<span class="min-w-0 truncate {off ? 'line-through' : ''}">{label(s)}</span>
+								<span class="shrink-0 tabular-nums text-muted-foreground">
+									{formatMinutes(rangeTotals[s.key])}
+								</span>
+							{/snippet}
+							{@render toggleForm(
+								s.key,
+								off,
+								'flex max-w-full min-h-7 items-center gap-1.5 rounded-md border border-border px-2 py-1 text-xs transition-colors hover:bg-accent',
+								legendBody
+							)}
 						</li>
 					{/each}
 				</ul>

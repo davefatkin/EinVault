@@ -769,6 +769,8 @@ const messages = {
 	'page.dashboard.activityTime.range12': '12w',
 	'page.dashboard.activityTime.rangeAll': 'All',
 	'page.dashboard.activityTime.rangeAllAria': 'Show all time',
+	'page.dashboard.activityTime.totals': 'All-time totals',
+	'page.dashboard.activityTime.emptyAll': 'No activities logged yet',
 	'page.dashboard.activityTime.rangeGroup': 'Activity time range',
 	'page.dashboard.activityTime.rangeAria': 'Show {weeks} weeks',
 	'page.dashboard.activityTime.legend': 'Activities shown',

@@ -58,7 +58,7 @@ Want a look before you self-host? There's a read-only demo at **[demo.einvault.a
 - **Supplies:** household stock tied to medications, counted (tablets, chews) or timed (a bag of food that lasts 30 days), with a purchase log and optional costs, run-out and expiry warnings, and doses that draw down the count. Warnings follow each user's reminder email setting
 - **Incidents:** track something that goes wrong, like a symptom or an injury, until it is resolved, with severity, dated updates with photos and videos, and links to vet visits; caretakers can log them on shift and owners get an alert
 - **Activity logging:** walks, meals, bathroom trips, litter box visits, treats, play sessions, and grooming, with the choices matched to each companion's species (dog, cat, or other)
-- **Custom activities:** add your own activities (like scent work or training) with an icon and an optional duration, and pick them anywhere an activity is logged. An **Activity time** card on each companion page shows weekly running totals of time per activity
+- **Custom activities:** add your own activities (like scent work or training) with an icon and an optional duration, and pick them anywhere an activity is logged. An **Activity time** card on each companion page shows weekly time per activity, or all-time totals per activity
 - **Quick logs:** personal one-tap buttons for repetitive events, reorderable and shareable with other users
 - **Bearer-token API:** log activities and journal entries, manage notes, record health and weight, manage reminders, list medications and log doses, and read companion, shift, and roster data headlessly from smart buttons, scripts, and devices
 - **Reminders:** recurring and one-time reminders for medications, vaccinations, grooming, and more

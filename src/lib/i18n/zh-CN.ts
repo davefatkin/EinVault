@@ -752,6 +752,8 @@ const messages = {
 	'page.dashboard.activityTime.range12': '12 周',
 	'page.dashboard.activityTime.rangeAll': '全部',
 	'page.dashboard.activityTime.rangeAllAria': '显示全部时间',
+	'page.dashboard.activityTime.totals': '全部时间合计',
+	'page.dashboard.activityTime.emptyAll': '尚未记录任何活动',
 	'page.dashboard.activityTime.rangeGroup': '活动时长范围',
 	'page.dashboard.activityTime.rangeAria': '显示 {weeks} 周',
 	'page.dashboard.activityTime.legend': '显示的活动',
