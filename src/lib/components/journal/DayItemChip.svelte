@@ -1,18 +1,24 @@
 <script lang="ts">
-	import { HeartPulse, Scale, FileText, Paperclip } from '@lucide/svelte';
+	import { HeartPulse, Scale, FileText, Paperclip, Pill } from '@lucide/svelte';
 	import { badgeVariants } from '#lib/components/ui/badge/index.js';
 	import LocalTime from '#lib/components/LocalTime.svelte';
 	import { cn } from '#lib/utils.js';
 	import { t, getLocale } from '#lib/i18n/index.js';
-	import type { DayItem, DayItemDocument, DayRecordItem } from '#lib/dayItems.js';
+	import {
+		medicationHref,
+		type DayItem,
+		type DayItemDocument,
+		type DayRecordItem
+	} from '#lib/dayItems.js';
 
 	interface Props {
 		item: DayItem;
+		companionId: string;
 		onOpenRecord: (item: DayRecordItem) => void;
 		onPreviewDocument: (doc: DayItemDocument) => void;
 	}
 
-	let { item, onOpenRecord, onPreviewDocument }: Props = $props();
+	let { item, companionId, onOpenRecord, onPreviewDocument }: Props = $props();
 	const locale = getLocale();
 
 	// Outline badge tokens keep health records visually apart from the gold
@@ -63,7 +69,7 @@
 		<span>{item.weight} {item.unit}</span>
 		<span class="sr-only">, {t(locale, 'page.journal.dayItem.weight')}</span>
 	</button>
-{:else}
+{:else if item.kind === 'document'}
 	<button type="button" class={chipClass} onclick={() => onPreviewDocument(item)}>
 		<FileText class="h-3 w-3 shrink-0" aria-hidden="true" />
 		<span class="max-w-48 truncate">
@@ -71,4 +77,19 @@
 		</span>
 		<span class="sr-only">, {t(locale, 'page.journal.dayItem.document')}</span>
 	</button>
+{:else if item.kind === 'dose'}
+	<a href={medicationHref(companionId, item.medicationId)} class={chipClass}>
+		<Pill class="h-3 w-3 shrink-0" aria-hidden="true" />
+		<span class="max-w-48 truncate">{item.name}</span>
+		{#if item.doses.length > 1}<span class="shrink-0">×{item.doses.length}</span>{/if}
+		<span class="sr-only">
+			, {t(
+				locale,
+				item.doses.length === 1
+					? 'page.journal.dayItem.dose.one'
+					: 'page.journal.dayItem.dose.other',
+				{ count: item.doses.length }
+			)}
+		</span>
+	</a>
 {/if}

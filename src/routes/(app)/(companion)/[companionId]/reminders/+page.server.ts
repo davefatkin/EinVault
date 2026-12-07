@@ -1,8 +1,8 @@
 import { fail, redirect } from '@sveltejs/kit';
 import type { PageServerLoad, Actions } from './$types';
-import { t } from '#lib/i18n/index.js';
+import { t, type Locale } from '#lib/i18n/index.js';
 import { db, schema } from '#lib/server/db/index.js';
-import { eq, and } from 'drizzle-orm';
+import { eq, and, gt, isNull, desc } from 'drizzle-orm';
 import { generateId } from '#lib/server/utils.js';
 import { parseReminderType, parseRecurrence } from '#lib/server/validation.js';
 import {
@@ -24,6 +24,25 @@ const LEAD_ERROR_KEYS = {
 	tooLong: 'error.leadDaysTooLong'
 } as const;
 
+/**
+ * The checks for a medication a reminder is about to be linked to: same
+ * companion, still active, and the due date not after its last day.
+ */
+async function checkNewLink(
+	companionId: string,
+	medicationId: string,
+	dueAt: Date,
+	locale: Locale
+) {
+	const medication = await getMedication(companionId, medicationId);
+	if (!medication) return fail(404, { error: t(locale, 'error.medicationNotFound') });
+	if (!isMedicationActive(medication.endedOn, localDateISO()))
+		return fail(400, { error: t(locale, 'error.medicationEnded') });
+	if (medication.endedOn && localDateISO(dueAt) > medication.endedOn)
+		return fail(400, { error: t(locale, 'error.reminderAfterMedicationEnd') });
+	return null;
+}
+
 export const load: PageServerLoad = async ({ params, locals, parent }) => {
 	if (!locals.user) redirect(302, '/auth/login');
 	const { companion } = await parent();
@@ -42,9 +61,36 @@ export const load: PageServerLoad = async ({ params, locals, parent }) => {
 		}
 	});
 
+	// The picker offers active medications, plus any ended one an open reminder
+	// still points at so saving that reminder never unlinks it silently.
+	const linkedOpen = new Set(
+		reminders.filter((r) => !r.completedAt && r.medicationId).map((r) => r.medicationId)
+	);
+	const today = localDateISO();
+	const medicationOptions = (
+		await db
+			.select({
+				id: schema.medications.id,
+				name: schema.medications.name,
+				dose: schema.medications.dose,
+				endedOn: schema.medications.endedOn
+			})
+			.from(schema.medications)
+			.where(eq(schema.medications.companionId, params.companionId))
+	)
+		.map((m) => ({
+			id: m.id,
+			name: m.name,
+			dose: m.dose,
+			ended: !isMedicationActive(m.endedOn, today)
+		}))
+		.filter((m) => !m.ended || linkedOpen.has(m.id))
+		.sort((a, b) => a.name.localeCompare(b.name));
+
 	return {
 		companion,
 		reminders,
+		medicationOptions,
 		defaultRecurrenceUnit: locals.user.defaultRecurrenceUnit ?? null
 	};
 };
@@ -73,15 +119,12 @@ export const actions: Actions = {
 		);
 		if (!leads.ok) return fail(400, { error: t(locals.locale, LEAD_ERROR_KEYS[leads.reason]) });
 
-		// A dose reminder from a medication's page: same companion, still active.
-		const medicationId = String(data.get('medicationId') ?? '').trim() || null;
+		// Only a Medication reminder keeps a link.
+		const submitted = String(data.get('medicationId') ?? '').trim() || null;
+		const medicationId = type === 'medication' ? submitted : null;
 		if (medicationId) {
-			const medication = await getMedication(params.companionId, medicationId);
-			if (!medication) return fail(404, { error: t(locals.locale, 'error.medicationNotFound') });
-			if (!isMedicationActive(medication.endedOn, localDateISO()))
-				return fail(400, { error: t(locals.locale, 'error.medicationEnded') });
-			if (medication.endedOn && localDateISO(dueAt) > medication.endedOn)
-				return fail(400, { error: t(locals.locale, 'error.reminderAfterMedicationEnd') });
+			const refused = await checkNewLink(params.companionId, medicationId, dueAt, locals.locale);
+			if (refused) return refused;
 		}
 
 		const id = generateId(15);
@@ -104,7 +147,8 @@ export const actions: Actions = {
 			loggedBy: locals.user.id
 		});
 
-		if (medicationId) redirect(303, `/${params.companionId}/medications/${medicationId}`);
+		if (medicationId && data.get('returnTo') === 'medication')
+			redirect(303, `/${params.companionId}/medications/${medicationId}`);
 		return { success: true };
 	},
 
@@ -129,7 +173,13 @@ export const actions: Actions = {
 
 		const existing = await db.query.reminders.findFirst({
 			where: and(eq(schema.reminders.id, id), eq(schema.reminders.companionId, params.companionId)),
-			columns: { id: true, dueAt: true, notifyLeadDays: true, medicationId: true }
+			columns: {
+				id: true,
+				dueAt: true,
+				notifyLeadDays: true,
+				medicationId: true,
+				completedAt: true
+			}
 		});
 		if (!existing) return fail(404, { error: t(locals.locale, 'error.reminderNotFound') });
 
@@ -150,8 +200,22 @@ export const actions: Actions = {
 		const dueChanged =
 			Math.floor(existing.dueAt.getTime() / 60_000) !== Math.floor(dueAt.getTime() / 60_000);
 
+		// A completed occurrence keeps its link: its dose, if any, belongs to it.
+		// Otherwise an unchanged link stays whatever the type; any other link is
+		// stored only for a Medication reminder, after the same checks as add.
+		const submitted = String(data.get('medicationId') ?? '').trim() || null;
+		let medicationId = existing.medicationId;
+		// A form that omits the field leaves the link alone; an empty value clears it.
+		if (!existing.completedAt && data.has('medicationId') && submitted !== existing.medicationId) {
+			medicationId = type === 'medication' ? submitted : null;
+			if (medicationId) {
+				const refused = await checkNewLink(params.companionId, medicationId, dueAt, locals.locale);
+				if (refused) return refused;
+			}
+		}
+
 		// A dose reminder can't move past its medication's last day (same rule as add).
-		if (dueChanged && existing.medicationId) {
+		if (dueChanged && existing.medicationId && medicationId === existing.medicationId) {
 			const medication = await getMedication(params.companionId, existing.medicationId);
 			if (medication?.endedOn && localDateISO(dueAt) > medication.endedOn)
 				return fail(400, { error: t(locals.locale, 'error.reminderAfterMedicationEnd') });
@@ -172,7 +236,8 @@ export const actions: Actions = {
 				recurrenceUnit: recurrence?.unit ?? null,
 				recurrenceInterval: recurrence?.interval ?? null,
 				recurrenceAnchor: recurrence?.anchor ?? null,
-				recurrenceAnchorValue: recurrence?.anchorValue ?? null
+				recurrenceAnchorValue: recurrence?.anchorValue ?? null,
+				medicationId
 			})
 			.where(eq(schema.reminders.id, id));
 
@@ -231,12 +296,31 @@ export const actions: Actions = {
 
 		const outcome = db.transaction(
 			(tx) => {
+				// The current link of the later open occurrence (the one deleted below),
+				// including none, moves back to the reopened row.
+				const later = existing.isRecurring
+					? tx
+							.select({ medicationId: schema.reminders.medicationId })
+							.from(schema.reminders)
+							.where(
+								and(
+									eq(schema.reminders.seriesId, existing.seriesId ?? existing.id),
+									isNull(schema.reminders.completedAt),
+									gt(schema.reminders.dueAt, existing.dueAt)
+								)
+							)
+							.orderBy(desc(schema.reminders.dueAt))
+							.limit(1)
+							.get()
+					: undefined;
+				const carried = later ? later.medicationId : existing.medicationId;
+
 				// An ended medication never gets an open reminder back (R1).
-				if (existing.medicationId) {
+				if (carried) {
 					const medication = tx
 						.select({ endedOn: schema.medications.endedOn })
 						.from(schema.medications)
-						.where(eq(schema.medications.id, existing.medicationId))
+						.where(eq(schema.medications.id, carried))
 						.get();
 					if (medication && !isMedicationActive(medication.endedOn, localDateISO()))
 						return 'ended' as const;
@@ -255,6 +339,11 @@ export const actions: Actions = {
 				tx.delete(schema.medicationDoses).where(eq(schema.medicationDoses.reminderId, id)).run();
 
 				reopenOccurrence(tx, existing);
+				if (carried !== existing.medicationId)
+					tx.update(schema.reminders)
+						.set({ medicationId: carried })
+						.where(eq(schema.reminders.id, id))
+						.run();
 				return 'restored' as const;
 			},
 			{ behavior: 'immediate' }

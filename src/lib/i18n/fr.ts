@@ -845,7 +845,7 @@ const messages: Record<keyof Messages, string> = {
 	'page.journal.day.healthRecords': 'Dossiers de santé',
 	'page.journal.day.noHealthRecords': 'Aucun dossier de santé pour ce jour.',
 	'page.journal.day.healthRecordsHint':
-		'Les événements de santé, pesées et documents datés de ce jour apparaissent ici.',
+		'Les événements de santé, pesées, prises de médicaments et documents datés de ce jour apparaissent ici.',
 	'page.journal.day.add': 'Ajouter',
 	'page.journal.day.addHealthEvent': 'Événement de santé',
 	'page.journal.day.addIncident': 'Incident',
@@ -865,6 +865,8 @@ const messages: Record<keyof Messages, string> = {
 	'page.journal.dayItem.document': 'document',
 	'page.journal.dayItem.attachments.one': '{count} document joint',
 	'page.journal.dayItem.attachments.other': '{count} documents joints',
+	'page.journal.dayItem.dose.one': 'prise de médicament',
+	'page.journal.dayItem.dose.other': '{count} prises de médicament',
 
 	// Page: Journal (caretaker)
 	'page.journal.caretaker.todaysNotes': "Notes d'aujourd'hui",
@@ -949,6 +951,14 @@ const messages: Record<keyof Messages, string> = {
 	'page.reminders.labelType': 'Type',
 	'page.reminders.labelDueDate': "Date d'échéance *",
 	'page.reminders.labelNotes': 'Notes',
+	'page.reminders.labelMedication': 'Médicament',
+	'page.reminders.medicationNone': 'Aucun',
+	'page.reminders.medicationEnded': '{name} (terminé)',
+	'page.reminders.medicationHint':
+		'Fait enregistre une dose. Terminer ou supprimer ce médicament supprime aussi ce rappel.',
+	'page.reminders.noMedications':
+		'Ajoutez un médicament pour lier ce rappel afin que Fait enregistre une dose.',
+	'page.reminders.noMedicationsLink': 'Aller aux médicaments',
 	'page.reminders.skippedBadge': 'Ignoré',
 	'page.reminders.labelRecurring': 'Rappel récurrent',
 	'page.reminders.labelRepeatEvery': 'Répéter tous les',

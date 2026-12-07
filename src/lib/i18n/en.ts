@@ -828,7 +828,7 @@ const messages = {
 	'page.journal.day.healthRecords': 'Health records',
 	'page.journal.day.noHealthRecords': 'No health records for this day.',
 	'page.journal.day.healthRecordsHint':
-		'Health events, weights and documents dated this day show here.',
+		'Health events, weights, medication doses and documents dated this day show here.',
 	'page.journal.day.add': 'Add',
 	'page.journal.day.addHealthEvent': 'Health event',
 	'page.journal.day.addIncident': 'Incident',
@@ -848,6 +848,8 @@ const messages = {
 	'page.journal.dayItem.document': 'document',
 	'page.journal.dayItem.attachments.one': '{count} attached document',
 	'page.journal.dayItem.attachments.other': '{count} attached documents',
+	'page.journal.dayItem.dose.one': 'medication dose',
+	'page.journal.dayItem.dose.other': '{count} medication doses',
 
 	// Page: Journal (caretaker)
 	'page.journal.caretaker.todaysNotes': "Today's notes",
@@ -931,6 +933,13 @@ const messages = {
 	'page.reminders.labelType': 'Type',
 	'page.reminders.labelDueDate': 'Due date *',
 	'page.reminders.labelNotes': 'Notes',
+	'page.reminders.labelMedication': 'Medication',
+	'page.reminders.medicationNone': 'None',
+	'page.reminders.medicationEnded': '{name} (ended)',
+	'page.reminders.medicationHint':
+		'Done logs a dose. Ending or deleting this medication also removes this reminder.',
+	'page.reminders.noMedications': 'Add a medication to link this reminder so Done logs a dose.',
+	'page.reminders.noMedicationsLink': 'Go to Medications',
 	'page.reminders.skippedBadge': 'Skipped',
 	'page.reminders.labelRecurring': 'Recurring reminder',
 	'page.reminders.labelRepeatEvery': 'Repeat every',

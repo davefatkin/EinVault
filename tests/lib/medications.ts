@@ -65,6 +65,23 @@ export function endMedication(dataDir: string, id: string) {
 	}
 }
 
+/** Inserts a manual dose given by the seeded member; removed with its medication. */
+export function insertDose(dataDir: string, medicationId: string, givenAt: Date): string {
+	const id = `e2e-dose-${Math.random().toString(36).slice(2, 10)}`;
+	const sqlite = open(dataDir);
+	try {
+		sqlite
+			.prepare(
+				`INSERT INTO medication_doses (id, medication_id, given_at, given_by, source)
+				 VALUES (?, ?, ?, ?, 'manual')`
+			)
+			.run(id, medicationId, Math.floor(givenAt.getTime() / 1000), SEED.member.id);
+	} finally {
+		sqlite.close();
+	}
+	return id;
+}
+
 export function dosesFor(dataDir: string, medicationId: string) {
 	const sqlite = open(dataDir);
 	try {

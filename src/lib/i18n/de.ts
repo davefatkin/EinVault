@@ -844,7 +844,7 @@ const messages: Record<keyof Messages, string> = {
 	'page.journal.day.healthRecords': 'Gesundheitseinträge',
 	'page.journal.day.noHealthRecords': 'Keine Gesundheitseinträge an diesem Tag.',
 	'page.journal.day.healthRecordsHint':
-		'Gesundheitsereignisse, Gewichte und Dokumente mit dem Datum dieses Tages erscheinen hier.',
+		'Gesundheitsereignisse, Gewichte, Medikamentengaben und Dokumente mit dem Datum dieses Tages erscheinen hier.',
 	'page.journal.day.add': 'Hinzufügen',
 	'page.journal.day.addHealthEvent': 'Gesundheitsereignis',
 	'page.journal.day.addIncident': 'Vorfall',
@@ -864,6 +864,8 @@ const messages: Record<keyof Messages, string> = {
 	'page.journal.dayItem.document': 'Dokument',
 	'page.journal.dayItem.attachments.one': '{count} angehängtes Dokument',
 	'page.journal.dayItem.attachments.other': '{count} angehängte Dokumente',
+	'page.journal.dayItem.dose.one': 'Medikamentengabe',
+	'page.journal.dayItem.dose.other': '{count} Medikamentengaben',
 
 	// Page: Journal (caretaker)
 	'page.journal.caretaker.todaysNotes': 'Heutige Notizen',
@@ -948,6 +950,14 @@ const messages: Record<keyof Messages, string> = {
 	'page.reminders.labelType': 'Typ',
 	'page.reminders.labelDueDate': 'Fälligkeitsdatum *',
 	'page.reminders.labelNotes': 'Notizen',
+	'page.reminders.labelMedication': 'Medikament',
+	'page.reminders.medicationNone': 'Keines',
+	'page.reminders.medicationEnded': '{name} (beendet)',
+	'page.reminders.medicationHint':
+		'Erledigt trägt eine Dosis ein. Wird dieses Medikament beendet oder gelöscht, verschwindet auch diese Erinnerung.',
+	'page.reminders.noMedications':
+		'Lege ein Medikament an, um diese Erinnerung zu verknüpfen, damit Erledigt eine Dosis einträgt.',
+	'page.reminders.noMedicationsLink': 'Zu den Medikamenten',
 	'page.reminders.skippedBadge': 'Übersprungen',
 	'page.reminders.labelRecurring': 'Wiederkehrende Erinnerung',
 	'page.reminders.labelRepeatEvery': 'Wiederholen alle',

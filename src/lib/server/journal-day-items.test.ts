@@ -2,7 +2,7 @@ import { describe, it, expect, beforeAll, afterAll } from 'vitest';
 import { eq, sql } from 'drizzle-orm';
 import { db, schema } from '#lib/server/db/index.js';
 import { localDateISO } from '#lib/date.js';
-import { getDayItems, listDayItemDates } from './journal-day-items';
+import { getDayItems, listDayItemDates, type DayItem } from './journal-day-items';
 
 // Day bucketing must follow the server TZ. Node re-reads TZ on assignment
 // (tzset), so SQLite's 'localtime' and JS Date agree after this.
@@ -444,6 +444,110 @@ describe('linked health events', () => {
 		const items = (await getDayItems(c, { from: '2026-07-20', to: '2026-07-20' })).get(
 			'2026-07-20'
 		)!;
+		expect(JSON.parse(JSON.stringify(items))).toEqual(items);
+	});
+});
+
+describe('medication doses', () => {
+	const c = 'c-di-dose';
+	const other = 'c-di-dose-other';
+	const at = (h: number, m = 0, d = 20) => new Date(2026, 6, d, h, m);
+
+	async function addMedication(companionId: string, name: string) {
+		const id = nextId('med');
+		await db
+			.insert(schema.medications)
+			.values({ id, companionId, name, dose: '5 mg', startedOn: '2026-01-01' });
+		return id;
+	}
+	async function addDose(medicationId: string, when: Date, givenBy: string | null = null) {
+		const id = nextId('dose');
+		await db
+			.insert(schema.medicationDoses)
+			.values({ id, medicationId, givenAt: when, givenBy, source: 'manual' });
+		return id;
+	}
+	const doseItems = (items: DayItem[]) =>
+		items.filter((i): i is Extract<DayItem, { kind: 'dose' }> => i.kind === 'dose');
+	const get = async (comp = c) =>
+		(await getDayItems(comp, { from: '2026-07-01', to: '2026-07-31' })).get('2026-07-20') ?? [];
+
+	beforeAll(async () => {
+		await addCompanion(c);
+		await addCompanion(other);
+		await db.insert(schema.users).values({
+			id: 'u-di-dose',
+			username: 'di-dose',
+			displayName: 'Dose Giver',
+			role: 'member'
+		} as typeof schema.users.$inferInsert);
+	});
+
+	it('groups doses per medication per day, ascending, with the giver', async () => {
+		const a = await addMedication(c, 'A');
+		const b = await addMedication(c, 'B');
+		const a2 = await addDose(a, at(20), 'u-di-dose');
+		const a1 = await addDose(a, at(8));
+		const b1 = await addDose(b, at(9));
+		const items = doseItems(await get());
+		expect(items.map((i) => i.name)).toEqual(['A', 'B']);
+		expect(items[0]).toMatchObject({ id: a, medicationId: a, doseLabel: '5 mg' });
+		expect(items[0].doses.map((d) => d.id)).toEqual([a1, a2]);
+		expect(items[0].doses[1].givenBy).toEqual({ displayName: 'Dose Giver' });
+		expect(items[0].doses[0].givenBy).toBeNull();
+		expect(items[1].doses.map((d) => d.id)).toEqual([b1]);
+	});
+
+	it('buckets doses by local day at 23:30', async () => {
+		const m = await addMedication(c, 'Late');
+		await addDose(m, at(23, 30, 25));
+		await addDose(m, at(0, 30, 26));
+		const map = await getDayItems(c, { from: '2026-07-25', to: '2026-07-26' });
+		expect(doseItems(map.get('2026-07-25') ?? []).map((i) => i.doses.length)).toEqual([1]);
+		expect(doseItems(map.get('2026-07-26') ?? []).map((i) => i.doses.length)).toEqual([1]);
+	});
+
+	it("never lists another companion's doses", async () => {
+		const m = await addMedication(other, 'Theirs');
+		await addDose(m, at(10));
+		expect(doseItems(await get()).map((i) => i.name)).not.toContain('Theirs');
+		expect(doseItems(await get(other)).map((i) => i.name)).toEqual(['Theirs']);
+	});
+
+	it('orders doses after weights and before documents', async () => {
+		const d = 12;
+		const comp = 'c-di-dose-order';
+		await addCompanion(comp);
+		const m = await addMedication(comp, 'Ordered');
+		await addDose(m, at(7, 0, d));
+		await addWeight(comp, at(9, 0, d));
+		await addDoc(comp, { title: 'Doc', documentDate: '2026-07-12' });
+		const items = (await getDayItems(comp, { from: '2026-07-12', to: '2026-07-12' })).get(
+			'2026-07-12'
+		)!;
+		expect(items.map((i) => i.kind)).toEqual(['weight', 'dose', 'document']);
+	});
+
+	it('drops doses of a deleted medication', async () => {
+		const comp = 'c-di-dose-del';
+		await addCompanion(comp);
+		const m = await addMedication(comp, 'Gone');
+		await addDose(m, at(10));
+		await db.delete(schema.medications).where(eq(schema.medications.id, m));
+		expect(doseItems(await get(comp))).toEqual([]);
+	});
+
+	it('lists a dose-only day in listDayItemDates', async () => {
+		const comp = 'c-di-dose-dates';
+		await addCompanion(comp);
+		const m = await addMedication(comp, 'Dated');
+		await addDose(m, at(10, 0, 3));
+		expect(await listDayItemDates(comp, { limit: 10 })).toEqual(['2026-07-03']);
+	});
+
+	it('survives the Load more JSON round trip', async () => {
+		const items = await get();
+		expect(doseItems(items).length).toBeGreaterThan(0);
 		expect(JSON.parse(JSON.stringify(items))).toEqual(items);
 	});
 });

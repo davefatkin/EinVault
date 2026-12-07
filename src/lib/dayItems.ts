@@ -1,5 +1,6 @@
-// Client-safe shapes for a journal day's health records. Built server-side by
-// #lib/server/journal-day-items; rendered by DayItemChip, DayHealthRecords and HealthDetailModal.
+// Client-safe shapes for a journal day's health records and medication doses. Built server-side by
+// #lib/server/journal-day-items; rendered by DayItemChip, DayHealthRecords (which also renders
+// doses) and HealthDetailModal.
 // Display fields only: no storage keys, providers or upload bookkeeping.
 import type { HealthEventType } from '#lib/health.js';
 import type { DocumentCategory, WeightUnit } from '#lib/activityTypes.js';
@@ -13,6 +14,8 @@ export type DayItemDocument = {
 	mimeType: string;
 	filename: string; // for /api/documents/{companionId}/{filename}
 };
+
+export type DayItemDose = { id: string; at: string; givenBy: UserRef; note: string | null };
 
 export type DayItem =
 	| {
@@ -39,6 +42,14 @@ export type DayItem =
 			notes: string | null;
 			logger: UserRef;
 	  }
+	| {
+			kind: 'dose';
+			id: string; // medicationId (one item per medication per day)
+			medicationId: string;
+			name: string;
+			doseLabel: string | null; // medications.dose
+			doses: DayItemDose[]; // ascending by givenAt, then id
+	  }
 	| ({ kind: 'document'; eventTitle: string | null } & DayItemDocument);
 
 export function documentUrl(companionId: string, filename: string): string {
@@ -54,6 +65,10 @@ export type AttachableDocument = {
 	date: string; // YYYY-MM-DD, same rule as DayItemDocument.date
 	category: DocumentCategory;
 };
+
+export function medicationHref(companionId: string, medicationId: string): string {
+	return `/${companionId}/medications/${medicationId}`;
+}
 
 /** The record's detail on the health page, where it can be edited. */
 export function healthRecordHref(companionId: string, item: DayRecordItem): string {
