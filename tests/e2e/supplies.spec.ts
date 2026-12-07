@@ -419,6 +419,7 @@ test('the admin currency setting changes what new purchases show', async ({
 		await setCurrency('EUR');
 		await asAdmin.reload();
 		await expect(asAdmin.locator('select#currency')).toHaveValue('EUR');
+		await expect(asAdmin.locator('select#currency option[value="CZK"]')).toHaveCount(1);
 
 		const detailUrl = await addCountedSupply(asMember, name, 5);
 		await asMember.goto(detailUrl);
