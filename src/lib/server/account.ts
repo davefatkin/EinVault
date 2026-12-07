@@ -26,7 +26,7 @@ import { isMoodTrendRange } from '#lib/moodTrend.js';
 import {
 	ACTIVITY_TIME_HIDDEN_MAX,
 	ACTIVITY_TIME_KEY_RE,
-	isActivityTimeRange
+	parseActivityTimeRange
 } from '#lib/activityTime.js';
 
 export async function handleAccountUpdate(
@@ -188,8 +188,8 @@ export async function handleActivityTimeWeeksUpdate(
 	if (user.role === 'caretaker') return fail(403, { error: t(locale, 'error.forbidden') });
 
 	const data = await request.formData();
-	const weeks = Number(data.get('weeks'));
-	if (!isActivityTimeRange(weeks)) {
+	const weeks = parseActivityTimeRange(data.get('weeks'));
+	if (weeks === null) {
 		return fail(400, { error: t(locale, 'error.invalidActivityTimeRange') });
 	}
 

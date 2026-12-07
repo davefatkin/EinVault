@@ -2,10 +2,12 @@ import { DAILY_EVENT_TYPES, type DailyEventType } from '#lib/activityTypes.js';
 import type { Locale } from '#lib/i18n/index.js';
 import { addDaysISO } from '#lib/moodTrend.js';
 
-export const ACTIVITY_TIME_RANGES = [4, 12] as const;
+/** Saved range value meaning "all time" instead of a number of weeks. */
+export const ACTIVITY_TIME_ALL = 0;
+export const ACTIVITY_TIME_RANGES = [4, 12, ACTIVITY_TIME_ALL] as const;
 export type ActivityTimeRange = (typeof ACTIVITY_TIME_RANGES)[number];
 export const ACTIVITY_TIME_DEFAULT: ActivityTimeRange = 4;
-export const ACTIVITY_TIME_MAX: ActivityTimeRange = 12;
+export const ACTIVITY_TIME_MAX: 12 = 12;
 
 /** Limits on the saved hidden list: number of keys, and the shape of each key. */
 export const ACTIVITY_TIME_HIDDEN_MAX = 50;
@@ -17,13 +19,29 @@ export type ActivityTimeSeries = {
 	customActivity: { name: string; icon: string | null } | null;
 };
 
+/** Lifetime totals for one activity: sessions, logged minutes, last time done. */
+export type ActivityTotal = ActivityTimeSeries & {
+	sessions: number;
+	minutes: number;
+	lastAt: Date;
+};
+
 export type ActivityTimeData = {
 	weeks: { start: string; minutes: Record<string, number> }[];
 	series: ActivityTimeSeries[];
+	/** All-time totals, biggest first. */
+	totals: ActivityTotal[];
 };
 
 export function isActivityTimeRange(v: unknown): v is ActivityTimeRange {
 	return typeof v === 'number' && (ACTIVITY_TIME_RANGES as readonly number[]).includes(v);
+}
+
+/** Parses a submitted range; only the exact strings '4', '12' and '0' count. */
+export function parseActivityTimeRange(raw: unknown): ActivityTimeRange | null {
+	if (typeof raw !== 'string') return null;
+	const found = ACTIVITY_TIME_RANGES.find((r) => String(r) === raw);
+	return found ?? null;
 }
 
 export function resolveActivityTimeWeeks(stored: number | null | undefined): ActivityTimeRange {

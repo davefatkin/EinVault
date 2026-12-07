@@ -780,6 +780,8 @@ const messages: Record<keyof Messages, string> = {
 	'page.dashboard.activityTime.title': "Temps d'activité",
 	'page.dashboard.activityTime.range4': '4 sem',
 	'page.dashboard.activityTime.range12': '12 sem',
+	'page.dashboard.activityTime.rangeAll': 'Tout',
+	'page.dashboard.activityTime.rangeAllAria': 'Afficher toute la période',
 	'page.dashboard.activityTime.rangeGroup': "Période du temps d'activité",
 	'page.dashboard.activityTime.rangeAria': 'Afficher {weeks} semaines',
 	'page.dashboard.activityTime.legend': 'Activités affichées',

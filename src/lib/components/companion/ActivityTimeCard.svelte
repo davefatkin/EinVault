@@ -12,7 +12,7 @@
 	import {
 		ACTIVITY_TIME_RANGES,
 		formatWeekLabel,
-		isActivityTimeRange,
+		parseActivityTimeRange,
 		seriesPalette,
 		weekSegments,
 		type WeekSegment,
@@ -75,7 +75,8 @@
 
 	const RANGE_KEY = {
 		4: 'page.dashboard.activityTime.range4',
-		12: 'page.dashboard.activityTime.range12'
+		12: 'page.dashboard.activityTime.range12',
+		0: 'page.dashboard.activityTime.rangeAll'
 	} as const;
 
 	const label = (s: ActivityTimeSeries) => eventLabel(locale, s);
@@ -122,8 +123,10 @@
 				aria-label={t(locale, 'page.dashboard.activityTime.rangeGroup')}
 				class="inline-flex rounded-lg border border-border p-1"
 				use:enhance={({ submitter }) => {
-					const next = Number((submitter as HTMLButtonElement | null)?.value);
-					if (isActivityTimeRange(next)) weeks = next;
+					const next = parseActivityTimeRange(
+						(submitter as HTMLButtonElement | null)?.value ?? null
+					);
+					if (next !== null) weeks = next;
 					// A failed save stays silent; the next load shows the stored value.
 					return async ({ update }) => update({ refreshAll: false, reset: false });
 				}}
@@ -134,7 +137,9 @@
 						name="weeks"
 						value={r}
 						aria-pressed={weeks === r}
-						title={t(locale, 'page.dashboard.activityTime.rangeAria', { weeks: String(r) })}
+						title={r === 0
+							? t(locale, 'page.dashboard.activityTime.rangeAllAria')
+							: t(locale, 'page.dashboard.activityTime.rangeAria', { weeks: String(r) })}
 						class="min-h-6 rounded-sm px-2 py-1 text-xs font-medium transition-colors {weeks === r
 							? 'bg-primary text-primary-foreground'
 							: 'text-muted-foreground hover:bg-accent'}"

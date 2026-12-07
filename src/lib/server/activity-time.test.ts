@@ -124,3 +124,65 @@ describe('loadActivityTime', () => {
 		expect(data.series).toEqual([]);
 	});
 });
+
+describe('loadActivityTime totals', () => {
+	const TC = 'at-tot-comp';
+	const TO = 'at-tot-other';
+
+	beforeAll(async () => {
+		await db.insert(schema.companions).values([
+			{ id: TC, name: 'Totals' },
+			{ id: TO, name: 'Other' },
+			{ id: 'at-tot-empty', name: 'Empty' }
+		] as (typeof schema.companions.$inferInsert)[]);
+		const now = new Date();
+		await db.insert(schema.customActivities).values([
+			{ id: 'ca-timed', name: 'Timed', icon: '⏱', createdAt: now, updatedAt: now },
+			{ id: 'ca-untimed', name: 'Untimed', icon: '🪥', createdAt: now, updatedAt: now },
+			{
+				id: 'ca-old',
+				name: 'Old',
+				icon: '📦',
+				createdAt: now,
+				updatedAt: now,
+				archivedAt: now
+			}
+		]);
+		await log(TC, 'walk', at('2026-11-01'), 30);
+		await log(TC, 'walk', at('2026-11-05'), 20);
+		await log(TC, 'walk', at('2026-11-10'), null);
+		await log(TC, 'meal', at('2026-11-02'), null);
+		await log(TC, 'meal', at('2026-11-03'), null);
+		await log(TC, 'other', at('2026-10-01'), 15, 'ca-timed');
+		await log(TC, 'other', at('2026-10-09'), 15, 'ca-timed');
+		await log(TC, 'other', at('2026-09-01'), 10, 'ca-untimed');
+		await log(TC, 'other', at('2026-09-20'), null, 'ca-untimed');
+		await log(TC, 'other', at('2026-08-01'), 5, 'ca-old');
+		await log(TO, 'walk', at('2026-11-20'), 99);
+	});
+
+	it('totals sessions, minutes and last done per activity, biggest first', async () => {
+		const { totals } = await loadActivityTime(TC, { today: '2026-12-06', weekStart: 1 });
+		expect(totals.map((t) => [t.key, t.sessions, t.minutes])).toEqual([
+			['type:walk', 3, 50],
+			['custom:ca-timed', 2, 30],
+			['custom:ca-untimed', 2, 10],
+			['custom:ca-old', 1, 5]
+		]);
+		expect(totals.map((t) => t.lastAt)).toEqual([
+			at('2026-11-10'),
+			at('2026-10-09'),
+			at('2026-09-20'),
+			at('2026-08-01')
+		]);
+		expect(totals[1].customActivity).toEqual({ name: 'Timed', icon: '⏱' });
+	});
+
+	it('gives an empty list when nothing is logged', async () => {
+		const { totals } = await loadActivityTime('at-tot-empty', {
+			today: '2026-12-06',
+			weekStart: 1
+		});
+		expect(totals).toEqual([]);
+	});
+});

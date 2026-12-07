@@ -1,9 +1,11 @@
 import { and, eq, gt, gte, sql } from 'drizzle-orm';
 import { db, schema } from '#lib/server/db/index.js';
+import { ACTIVITY_HAS_DURATION } from '#lib/i18n/labels.js';
 import { addDaysISO } from '#lib/moodTrend.js';
 import {
 	ACTIVITY_TIME_MAX,
 	compareSeries,
+	type ActivityTotal,
 	seriesKey,
 	weekStartOf,
 	type ActivityTimeData,
@@ -75,5 +77,46 @@ export async function loadActivityTime(
 
 	const ordered = [...series.values()].sort(compareSeries);
 
-	return { weeks, series: ordered };
+	return { weeks, series: ordered, totals: await loadTotals(companionId) };
+}
+
+/**
+ * Lifetime totals per activity. One entry is one session; minutes count only
+ * stored durations. Timed built-ins and any built-in with logged time are
+ * listed, plus every custom activity with an entry (archived included).
+ * Biggest first: minutes, then sessions, then stack order.
+ */
+async function loadTotals(companionId: string): Promise<ActivityTotal[]> {
+	const rows = await db
+		.select({
+			type: dailyEvents.type,
+			customActivityId: dailyEvents.customActivityId,
+			name: customActivities.name,
+			icon: customActivities.icon,
+			sessions: sql<number>`count(*)`,
+			minutes: sql<number>`sum(case when ${dailyEvents.durationMinutes} > 0 then ${dailyEvents.durationMinutes} else 0 end)`,
+			lastAt: sql<number>`max(${dailyEvents.loggedAt})`
+		})
+		.from(dailyEvents)
+		.leftJoin(customActivities, eq(customActivities.id, dailyEvents.customActivityId))
+		.where(eq(dailyEvents.companionId, companionId))
+		.groupBy(dailyEvents.type, dailyEvents.customActivityId);
+
+	const totals: ActivityTotal[] = [];
+	for (const row of rows) {
+		const minutes = Number(row.minutes);
+		const custom = row.customActivityId !== null && row.name !== null;
+		if (!custom && minutes <= 0 && !ACTIVITY_HAS_DURATION[row.type]) continue;
+		totals.push({
+			key: seriesKey(row.type, row.customActivityId),
+			type: row.type,
+			customActivity: custom ? { name: row.name as string, icon: row.icon } : null,
+			sessions: Number(row.sessions),
+			minutes,
+			lastAt: new Date(Number(row.lastAt) * 1000)
+		});
+	}
+	return totals.sort(
+		(a, b) => b.minutes - a.minutes || b.sessions - a.sessions || compareSeries(a, b)
+	);
 }

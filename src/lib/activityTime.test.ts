@@ -2,6 +2,7 @@ import { describe, it, expect } from 'vitest';
 import {
 	ACTIVITY_TIME_RANGES,
 	isActivityTimeRange,
+	parseActivityTimeRange,
 	resolveActivityTimeWeeks,
 	seriesPalette,
 	weekSegments,
@@ -11,18 +12,32 @@ import {
 } from './activityTime';
 
 describe('activity time ranges', () => {
-	it('offers 4 and 12 weeks', () => {
-		expect(ACTIVITY_TIME_RANGES).toEqual([4, 12]);
+	it('offers 4 weeks, 12 weeks and all time (0)', () => {
+		expect(ACTIVITY_TIME_RANGES).toEqual([4, 12, 0]);
 		expect(isActivityTimeRange(12)).toBe(true);
+		expect(isActivityTimeRange(0)).toBe(true);
 		expect(isActivityTimeRange(7)).toBe(false);
 		expect(isActivityTimeRange('4')).toBe(false);
 	});
 
 	it('resolves stored values with a default of 4', () => {
 		expect(resolveActivityTimeWeeks(12)).toBe(12);
+		expect(resolveActivityTimeWeeks(0)).toBe(0);
+		expect(resolveActivityTimeWeeks(8)).toBe(4);
 		expect(resolveActivityTimeWeeks(7)).toBe(4);
 		expect(resolveActivityTimeWeeks(null)).toBe(4);
 		expect(resolveActivityTimeWeeks(undefined)).toBe(4);
+	});
+});
+
+describe('parseActivityTimeRange', () => {
+	it('accepts only the exact strings 4, 12 and 0', () => {
+		expect(parseActivityTimeRange('0')).toBe(0);
+		expect(parseActivityTimeRange('4')).toBe(4);
+		expect(parseActivityTimeRange('12')).toBe(12);
+		for (const bad of [null, '', ' ', '8', '4.0', '00', new File([], 'x')]) {
+			expect(parseActivityTimeRange(bad)).toBeNull();
+		}
 	});
 });
 

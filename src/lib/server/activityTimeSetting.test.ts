@@ -38,8 +38,21 @@ describe('handleActivityTimeWeeksUpdate', () => {
 		expect((await stored('u-at')).weeks).toBe(12);
 	});
 
-	it('rejects values outside 4/12 with 400 and keeps the stored value', async () => {
-		for (const bad of ['7', 'abc', '', '0']) {
+	it('saves all time as 0', async () => {
+		const res = await handleActivityTimeWeeksUpdate(member, weeks('0'), 'en');
+		expect(res).toEqual({ activityTimeSuccess: true });
+		expect((await stored('u-at')).weeks).toBe(0);
+		await handleActivityTimeWeeksUpdate(member, weeks('12'), 'en');
+	});
+
+	it('rejects a missing weeks field with 400 and keeps the stored value', async () => {
+		const res = await handleActivityTimeWeeksUpdate(member, post('setActivityTimeWeeks', []), 'en');
+		expect(res).toMatchObject({ status: 400, data: { error: 'Invalid activity time range.' } });
+		expect((await stored('u-at')).weeks).toBe(12);
+	});
+
+	it('rejects values outside 4/12/0 with 400 and keeps the stored value', async () => {
+		for (const bad of ['7', 'abc', '', '00', '4.0']) {
 			const res = await handleActivityTimeWeeksUpdate(member, weeks(bad), 'en');
 			expect(res).toMatchObject({ status: 400, data: { error: 'Invalid activity time range.' } });
 		}
