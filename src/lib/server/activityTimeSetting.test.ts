@@ -64,6 +64,22 @@ describe('handleActivityTimeHiddenUpdate', () => {
 		expect((await stored('u-at')).hidden).toEqual(['custom:ca-scent', 'type:walk', 'custom:gone']);
 	});
 
+	it('rejects keys that do not match type:/custom: with a safe id', async () => {
+		const before = (await stored('u-at')).hidden;
+		for (const bad of [
+			'walk',
+			'foo:bar',
+			'custom:',
+			'custom:a b',
+			'type:<x>',
+			`custom:${'a'.repeat(65)}`
+		]) {
+			const res = await handleActivityTimeHiddenUpdate(member, hidden('type:walk', bad), 'en');
+			expect(res).toMatchObject({ status: 400 });
+		}
+		expect((await stored('u-at')).hidden).toEqual(before);
+	});
+
 	it('saves an empty list when nothing is hidden', async () => {
 		const res = await handleActivityTimeHiddenUpdate(member, hidden(), 'en');
 		expect(res).toEqual({ activityTimeSuccess: true });

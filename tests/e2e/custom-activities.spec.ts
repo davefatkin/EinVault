@@ -223,6 +223,16 @@ test.describe('custom activities management page', () => {
 		await expect(scent.getByText(/\d+h|\d+m/)).toBeVisible();
 		await expect(scent.getByText('Not logged yet')).toHaveCount(0);
 	});
+
+	test('a caretaker cannot read the page data', async ({ asCaretaker }) => {
+		const res = await asCaretaker.request.get(
+			'/settings/activities/__data.json?x-sveltekit-invalidated=001',
+			{ maxRedirects: 0 }
+		);
+		expect(await res.text()).not.toContain('managedActivities');
+		// Kit answers a data request's redirect as a 200 with a redirect payload.
+		expect(await res.text()).toContain('/care');
+	});
 });
 
 test.describe('activity time card', () => {

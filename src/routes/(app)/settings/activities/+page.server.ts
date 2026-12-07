@@ -14,6 +14,7 @@ import type { MessageKey } from '#lib/i18n/index.js';
 
 export const load: PageServerLoad = async ({ locals }) => {
 	if (!locals.user) redirect(302, '/auth/login');
+	if (locals.user.role === 'caretaker') redirect(302, '/care');
 	return { managedActivities: await listManagedCustomActivities() };
 };
 

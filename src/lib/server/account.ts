@@ -25,7 +25,7 @@ import { buildTestEmail } from '#lib/server/mail/templates.js';
 import { isMoodTrendRange } from '#lib/moodTrend.js';
 import {
 	ACTIVITY_TIME_HIDDEN_MAX,
-	ACTIVITY_TIME_KEY_MAX,
+	ACTIVITY_TIME_KEY_RE,
 	isActivityTimeRange
 } from '#lib/activityTime.js';
 
@@ -212,7 +212,7 @@ export async function handleActivityTimeHiddenUpdate(
 	const data = await request.formData();
 	const raw = data.getAll('hidden');
 	const valid = raw.every(
-		(v): v is string => typeof v === 'string' && v.length > 0 && v.length <= ACTIVITY_TIME_KEY_MAX
+		(v): v is string => typeof v === 'string' && ACTIVITY_TIME_KEY_RE.test(v)
 	);
 	if (!valid) {
 		return fail(400, { error: t(locale, 'error.invalidActivityTimeHidden') });

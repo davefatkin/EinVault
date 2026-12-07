@@ -24,10 +24,16 @@ export const LogRequest = z
 			description:
 				"Optional subtype values. Allowed values depend on type and the companion's species, e.g. bathroom: pee|poop (dogs), litter: pee|poop|scoop|change (cats). Order is not significant."
 		}),
-		customActivityId: z.string().min(1).max(64).optional().openapi({
-			description:
-				'Id from GET /api/custom-activities. Only valid with type "other"; archived activities are accepted.'
-		}),
+		customActivityId: z
+			.string()
+			.min(1)
+			.max(64)
+			.regex(/^[A-Za-z0-9_-]+$/)
+			.optional()
+			.openapi({
+				description:
+					'Id from GET /api/custom-activities. Only valid with type "other"; archived activities are accepted.'
+			}),
 		loggedAt: z.string().optional().openapi({
 			format: 'date-time',
 			description: 'ISO 8601. Defaults to now; bounded to now-5y..now+1d.'

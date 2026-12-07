@@ -48,6 +48,7 @@ describe('custom activity api shapes', () => {
 		expect(LogRequest.safeParse(base).success).toBe(true);
 		expect(LogRequest.safeParse({ ...base, customActivityId: 'ca-1' }).success).toBe(true);
 		expect(LogRequest.safeParse({ ...base, customActivityId: '' }).success).toBe(false);
+		expect(LogRequest.safeParse({ ...base, customActivityId: 'a b' }).success).toBe(false);
 	});
 
 	it('toApiDailyEvent emits customActivityId null for plain rows', () => {

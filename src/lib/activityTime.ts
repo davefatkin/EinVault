@@ -7,9 +7,9 @@ export type ActivityTimeRange = (typeof ACTIVITY_TIME_RANGES)[number];
 export const ACTIVITY_TIME_DEFAULT: ActivityTimeRange = 4;
 export const ACTIVITY_TIME_MAX: ActivityTimeRange = 12;
 
-/** Limits on the saved hidden list: number of keys and characters per key. */
+/** Limits on the saved hidden list: number of keys, and the shape of each key. */
 export const ACTIVITY_TIME_HIDDEN_MAX = 50;
-export const ACTIVITY_TIME_KEY_MAX = 70;
+export const ACTIVITY_TIME_KEY_RE = /^(type|custom):[A-Za-z0-9_-]{1,64}$/;
 
 export type ActivityTimeSeries = {
 	key: string;
