@@ -90,10 +90,10 @@ describe('locale catalogs', () => {
 						);
 						continue;
 					}
-					// Family forms match the English `.other`. Only `.other` must show {count};
-					// a form like "Every day" or "1 month old" may leave it out.
+					// Family forms match the English `.other`. Only `.one` may leave out {count},
+					// for a form like "Every day" or "1 month old".
 					const expected = placeholders(en[`${f.base}.other` as keyof typeof en]);
-					if (f.category === 'other') {
+					if (f.category !== 'one') {
 						expect(placeholders(value), `${locale} ${key}`).toEqual(expected);
 					} else {
 						expect(withoutCount(placeholders(value)), `${locale} ${key}`).toEqual(
@@ -101,6 +101,13 @@ describe('locale catalogs', () => {
 						);
 					}
 				}
+			});
+
+			it('has no malformed placeholders', () => {
+				const stray = Object.entries(catalog)
+					.filter(([, value]) => /[{}]/.test(value.replace(/\{[a-zA-Z0-9_]+\}/g, '')))
+					.map(([key]) => key);
+				expect(stray).toEqual([]);
 			});
 
 			it('has every plural category the language uses', () => {
