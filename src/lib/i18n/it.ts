@@ -777,11 +777,10 @@ const messages: Record<keyof Messages, string> = {
 	'page.dashboard.activityTime.rangeGroup': 'Periodo tempo di attività',
 	'page.dashboard.activityTime.rangeAria': 'Mostra {weeks} settimane',
 	'page.dashboard.activityTime.legend': 'Attività mostrate',
-	'page.dashboard.activityTime.show': 'Mostra {name}',
-	'page.dashboard.activityTime.hide': 'Nascondi {name}',
 	'page.dashboard.activityTime.emptyRange':
 		'Nessuna attività con durata nelle ultime {weeks} settimane',
 	'page.dashboard.activityTime.nothingSelected': 'Nessuna selezione',
+	'page.dashboard.activityTime.otherSegment': 'Altre attività',
 	'page.dashboard.activityTime.weekLabel': 'Settimana del {date}: {total}',
 
 	// Page: caretaker home

@@ -782,11 +782,10 @@ const messages: Record<keyof Messages, string> = {
 	'page.dashboard.activityTime.rangeGroup': "Période du temps d'activité",
 	'page.dashboard.activityTime.rangeAria': 'Afficher {weeks} semaines',
 	'page.dashboard.activityTime.legend': 'Activités affichées',
-	'page.dashboard.activityTime.show': 'Afficher {name}',
-	'page.dashboard.activityTime.hide': 'Masquer {name}',
 	'page.dashboard.activityTime.emptyRange':
 		'Aucune activité chronométrée ces {weeks} dernières semaines',
 	'page.dashboard.activityTime.nothingSelected': 'Aucune sélection',
+	'page.dashboard.activityTime.otherSegment': 'Autres activités',
 	'page.dashboard.activityTime.weekLabel': 'Semaine du {date} : {total}',
 
 	// Page: caretaker home

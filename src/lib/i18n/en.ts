@@ -769,10 +769,9 @@ const messages = {
 	'page.dashboard.activityTime.rangeGroup': 'Activity time range',
 	'page.dashboard.activityTime.rangeAria': 'Show {weeks} weeks',
 	'page.dashboard.activityTime.legend': 'Activities shown',
-	'page.dashboard.activityTime.show': 'Show {name}',
-	'page.dashboard.activityTime.hide': 'Hide {name}',
 	'page.dashboard.activityTime.emptyRange': 'No timed activities in the last {weeks} weeks',
 	'page.dashboard.activityTime.nothingSelected': 'Nothing selected',
+	'page.dashboard.activityTime.otherSegment': 'Other activities',
 	'page.dashboard.activityTime.weekLabel': 'Week of {date}: {total}',
 
 	// Page: caretaker home

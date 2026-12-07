@@ -1,4 +1,4 @@
-import type { DailyEventType } from '#lib/activityTypes.js';
+import { DAILY_EVENT_TYPES, type DailyEventType } from '#lib/activityTypes.js';
 import type { Locale } from '#lib/i18n/index.js';
 import { addDaysISO } from '#lib/moodTrend.js';
 
@@ -42,33 +42,92 @@ export function weekStartOf(ymd: string, weekStart: 0 | 1): string {
 	return addDaysISO(ymd, -((weekday - weekStart + 7) % 7));
 }
 
-// Color slots, defined as CSS variables in ActivityTimeCard. Walk, play and
-// grooming are the built-ins that normally carry time, so they own the first
-// three; the rest of the built-ins share the neutral. Custom activities take
-// slots 4 to 8 by name, and any past that fold into the neutral (a ninth hue
-// is no longer safe to tell apart). Walk and play are swapped from slot order
-// so the pairs that touch when grooming or play has no time (play next to the
-// first custom activity, walk next to grooming) stay distinct under color
-// vision deficiency.
-const BUILTIN_SLOT: Partial<Record<DailyEventType, number>> = { walk: 2, play: 1, grooming: 3 };
-const CUSTOM_SLOTS = [4, 5, 6, 7, 8];
+/** Distinct palette slots (CSS variables --at-1 to --at-8 in ActivityTimeCard). */
+export const ACTIVITY_TIME_SLOTS = 8;
+/** Key of the merged segment holding every series past the last slot. */
+export const ACTIVITY_TIME_TAIL_KEY = 'tail';
 const NEUTRAL = 'var(--at-neutral)';
 
-/** Series key to CSS color. Pass every series of the loaded data so colors stay put. */
-export function seriesColors(series: ActivityTimeSeries[]): Record<string, string> {
-	const out: Record<string, string> = {};
-	const customs = series
-		.filter((s) => s.customActivity)
-		.sort((a, b) => a.customActivity!.name.localeCompare(b.customActivity!.name));
-	customs.forEach((s, i) => {
-		out[s.key] = i < CUSTOM_SLOTS.length ? `var(--at-${CUSTOM_SLOTS[i]})` : NEUTRAL;
-	});
-	for (const s of series) {
-		if (s.customActivity) continue;
-		const slot = BUILTIN_SLOT[s.type];
-		out[s.key] = slot ? `var(--at-${slot})` : NEUTRAL;
+/** Stack order: built-ins in their usual order, then custom activities by name. */
+export function compareSeries(a: ActivityTimeSeries, b: ActivityTimeSeries): number {
+	if (a.customActivity && b.customActivity) {
+		return a.customActivity.name.localeCompare(b.customActivity.name);
 	}
-	return out;
+	if (a.customActivity || b.customActivity) return a.customActivity ? 1 : -1;
+	return DAILY_EVENT_TYPES.indexOf(a.type) - DAILY_EVENT_TYPES.indexOf(b.type);
+}
+
+export type SeriesPalette = {
+	/** Every series in stack order. */
+	ordered: ActivityTimeSeries[];
+	/** Series key to CSS color. */
+	colors: Record<string, string>;
+	/** Series past the last slot: neutral, and merged into one segment per bar. */
+	tail: Set<string>;
+};
+
+/**
+ * Slots go to the series present in the loaded data, in stack order, so
+ * neighbors in a bar take neighboring (validated) slots. Pass every loaded
+ * series, not the visible ones, so hiding one or switching the range never
+ * repaints the others. Past the last slot a hue is no longer safe to tell
+ * apart, so the rest share the neutral and draw as one merged segment.
+ */
+export function seriesPalette(series: ActivityTimeSeries[]): SeriesPalette {
+	const ordered = [...series].sort(compareSeries);
+	const colors: Record<string, string> = {};
+	const tail = new Set<string>();
+	ordered.forEach((s, i) => {
+		if (i < ACTIVITY_TIME_SLOTS) {
+			colors[s.key] = `var(--at-${i + 1})`;
+		} else {
+			colors[s.key] = NEUTRAL;
+			tail.add(s.key);
+		}
+	});
+	return { ordered, colors, tail };
+}
+
+export type WeekSegment = {
+	key: string;
+	color: string;
+	minutes: number;
+	parts: { series: ActivityTimeSeries; minutes: number }[];
+};
+
+/**
+ * One week's stacked segments: one per visible slotted series with time,
+ * then the visible tail series summed into a single neutral segment.
+ * `visible` must be in stack order.
+ */
+export function weekSegments(
+	minutes: Record<string, number>,
+	visible: ActivityTimeSeries[],
+	palette: SeriesPalette
+): WeekSegment[] {
+	const segments: WeekSegment[] = [];
+	const tailParts: WeekSegment['parts'] = [];
+	for (const s of visible) {
+		const m = minutes[s.key] ?? 0;
+		if (m <= 0) continue;
+		if (palette.tail.has(s.key)) tailParts.push({ series: s, minutes: m });
+		else
+			segments.push({
+				key: s.key,
+				color: palette.colors[s.key],
+				minutes: m,
+				parts: [{ series: s, minutes: m }]
+			});
+	}
+	if (tailParts.length > 0) {
+		segments.push({
+			key: ACTIVITY_TIME_TAIL_KEY,
+			color: NEUTRAL,
+			minutes: tailParts.reduce((sum, p) => sum + p.minutes, 0),
+			parts: tailParts
+		});
+	}
+	return segments;
 }
 
 /** "Nov 30" style label for the first day of a week. */

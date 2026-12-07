@@ -13,7 +13,9 @@
 		ACTIVITY_TIME_RANGES,
 		formatWeekLabel,
 		isActivityTimeRange,
-		seriesColors,
+		seriesPalette,
+		weekSegments,
+		type WeekSegment,
 		type ActivityTimeData,
 		type ActivityTimeRange,
 		type ActivityTimeSeries
@@ -43,9 +45,9 @@
 	let hidden = $state<string[]>(untrack(() => initialHidden));
 	let hiddenSet = $derived(new Set(hidden));
 
-	// Colors come from every loaded series, so hiding one or switching the
+	// Slots come from every loaded series, so hiding one or switching the
 	// range never repaints the others.
-	let colors = $derived(seriesColors(data.series));
+	let palette = $derived(seriesPalette(data.series));
 
 	// Newest week first.
 	let shownWeeks = $derived(data.weeks.slice(-weeks).reverse());
@@ -57,13 +59,11 @@
 		return totals;
 	});
 	// The legend lists every series with time in the range, in stack order.
-	let legend = $derived(data.series.filter((s) => (rangeTotals[s.key] ?? 0) > 0));
+	let legend = $derived(palette.ordered.filter((s) => (rangeTotals[s.key] ?? 0) > 0));
 	let visible = $derived(legend.filter((s) => !hiddenSet.has(s.key)));
 	let rows = $derived(
 		shownWeeks.map((w) => {
-			const segments = visible
-				.filter((s) => (w.minutes[s.key] ?? 0) > 0)
-				.map((s) => ({ series: s, minutes: w.minutes[s.key] }));
+			const segments = weekSegments(w.minutes, visible, palette);
 			return {
 				start: w.start,
 				segments,
@@ -86,13 +86,24 @@
 		return hiddenSet.has(key) ? hidden.filter((k) => k !== key) : [key, ...hidden];
 	}
 
+	/** Hover text: the series name, or the merged tail with each part. */
+	function segmentTitle(seg: WeekSegment): string {
+		const one = (p: WeekSegment['parts'][number]) =>
+			`${label(p.series)}: ${formatMinutes(p.minutes)}`;
+		if (seg.parts.length === 1) return one(seg.parts[0]);
+		const head = `${t(locale, 'page.dashboard.activityTime.otherSegment')}: ${formatMinutes(seg.minutes)}`;
+		return [head, ...seg.parts.map(one)].join('\n');
+	}
+
 	function rowLabel(row: (typeof rows)[number]): string {
 		const head = t(locale, 'page.dashboard.activityTime.weekLabel', {
 			date: formatWeekLabel(row.start, locale),
 			total: formatMinutes(row.total)
 		});
 		if (row.segments.length === 0) return head;
-		const parts = row.segments.map((seg) => `${label(seg.series)} ${formatMinutes(seg.minutes)}`);
+		const parts = row.segments.flatMap((seg) =>
+			seg.parts.map((p) => `${label(p.series)} ${formatMinutes(p.minutes)}`)
+		);
 		return `${head} (${parts.join(', ')})`;
 	}
 </script>
@@ -169,11 +180,6 @@
 								<button
 									type="submit"
 									aria-pressed={!off}
-									aria-label={t(
-										locale,
-										off ? 'page.dashboard.activityTime.show' : 'page.dashboard.activityTime.hide',
-										{ name: label(s) }
-									)}
 									class="flex max-w-full min-h-7 items-center gap-1.5 rounded-md border border-border px-2 py-1 text-xs transition-colors hover:bg-accent {off
 										? 'text-muted-foreground opacity-60'
 										: 'text-foreground'}"
@@ -182,7 +188,7 @@
 										class="h-2.5 w-2.5 shrink-0 rounded-[3px] {off
 											? 'border border-muted-foreground'
 											: ''}"
-										style:background-color={off ? 'transparent' : colors[s.key]}
+										style:background-color={off ? 'transparent' : palette.colors[s.key]}
 										aria-hidden="true"
 									></span>
 									<span aria-hidden="true">{icon(s)}</span>
@@ -212,16 +218,17 @@
 								</span>
 								<div class="h-3" role="img" aria-label={rowLabel(row)}>
 									{#if row.total > 0}
+										<!-- Clipped so gaps never push a short bar past its width. -->
 										<div
-											class="flex h-full gap-[2px]"
+											class="flex h-full gap-[2px] overflow-hidden rounded-r-[4px]"
 											style:width="{(row.total / maxTotal) * 100}%"
 										>
-											{#each row.segments as seg (seg.series.key)}
+											{#each row.segments as seg (seg.key)}
 												<div
-													class="h-full min-w-[2px] transition-[filter] last:rounded-r-[4px] hover:brightness-110"
+													class="h-full min-w-0 transition-[filter] hover:brightness-110"
 													style:flex="{seg.minutes} 1 0%"
-													style:background-color={colors[seg.series.key]}
-													title="{label(seg.series)}: {formatMinutes(seg.minutes)}"
+													style:background-color={seg.color}
+													title={segmentTitle(seg)}
 												></div>
 											{/each}
 										</div>
@@ -242,7 +249,7 @@
 <style>
 	/* Categorical slots validated (dataviz validate_palette.js) against the
 	   card surface in each theme: #ffffff light, #1a1b2e dark. The neutral
-	   holds the rarely timed built-ins and any custom activity past slot 8. */
+	   marks the merged segment of series past slot 8. */
 	.activity-time {
 		--at-1: #257de0;
 		--at-2: #f47230;

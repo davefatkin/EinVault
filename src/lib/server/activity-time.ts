@@ -1,9 +1,9 @@
 import { and, eq, gt, gte, sql } from 'drizzle-orm';
 import { db, schema } from '#lib/server/db/index.js';
-import { DAILY_EVENT_TYPES } from '#lib/activityTypes.js';
 import { addDaysISO } from '#lib/moodTrend.js';
 import {
 	ACTIVITY_TIME_MAX,
+	compareSeries,
 	seriesKey,
 	weekStartOf,
 	type ActivityTimeData,
@@ -73,14 +73,7 @@ export async function loadActivityTime(
 		}
 	}
 
-	// Built-ins in their usual order, then custom activities by name.
-	const ordered = [...series.values()].sort((a, b) => {
-		if (a.customActivity && b.customActivity) {
-			return a.customActivity.name.localeCompare(b.customActivity.name);
-		}
-		if (a.customActivity || b.customActivity) return a.customActivity ? 1 : -1;
-		return DAILY_EVENT_TYPES.indexOf(a.type) - DAILY_EVENT_TYPES.indexOf(b.type);
-	});
+	const ordered = [...series.values()].sort(compareSeries);
 
 	return { weeks, series: ordered };
 }

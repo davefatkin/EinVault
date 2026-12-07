@@ -228,8 +228,9 @@ test.describe('custom activities management page', () => {
 test.describe('activity time card', () => {
 	test('range and hidden activities persist across reloads', async ({ asMember }) => {
 		const card = asMember.getByTestId('activity-time');
+		// Named by the activity (and its total); aria-pressed means shown.
 		const legendEntry = (name: string) =>
-			card.getByRole('button', { name: new RegExp(`^(Hide|Show) ${name}$`) });
+			card.getByRole('button', { name: new RegExp(`^${name} \\d`) });
 		const saved = (action: string) =>
 			asMember.waitForResponse((r) => r.url().includes(action) && r.request().method() === 'POST');
 		const saveRange = async (label: string) => {

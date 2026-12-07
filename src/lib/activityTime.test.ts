@@ -3,7 +3,8 @@ import {
 	ACTIVITY_TIME_RANGES,
 	isActivityTimeRange,
 	resolveActivityTimeWeeks,
-	seriesColors,
+	seriesPalette,
+	weekSegments,
 	seriesKey,
 	weekStartOf,
 	type ActivityTimeSeries
@@ -47,42 +48,85 @@ describe('weekStartOf', () => {
 	});
 });
 
-describe('seriesColors', () => {
-	const builtin = (type: ActivityTimeSeries['type']): ActivityTimeSeries => ({
-		key: `type:${type}`,
-		type,
-		customActivity: null
-	});
-	const custom = (id: string, name: string): ActivityTimeSeries => ({
-		key: `custom:${id}`,
-		type: 'other',
-		customActivity: { name, icon: null }
-	});
+const builtin = (type: ActivityTimeSeries['type']): ActivityTimeSeries => ({
+	key: `type:${type}`,
+	type,
+	customActivity: null
+});
+const custom = (id: string, name: string): ActivityTimeSeries => ({
+	key: `custom:${id}`,
+	type: 'other',
+	customActivity: { name, icon: null }
+});
 
-	it('gives built-ins fixed colors and custom activities the next slots by name', () => {
-		const colors = seriesColors([
-			builtin('grooming'),
-			builtin('walk'),
-			builtin('meal'),
+describe('seriesPalette', () => {
+	it('gives slots only to present series, built-ins first, then custom by name', () => {
+		const palette = seriesPalette([
 			custom('b', 'Zoomies'),
+			builtin('grooming'),
 			custom('a', 'Agility')
 		]);
-		expect(colors['type:walk']).toBe('var(--at-2)');
-		expect(colors['type:grooming']).toBe('var(--at-3)');
-		expect(colors['type:meal']).toBe('var(--at-neutral)');
-		expect(colors['custom:a']).toBe('var(--at-4)');
-		expect(colors['custom:b']).toBe('var(--at-5)');
+		expect(palette.ordered.map((s) => s.key)).toEqual(['type:grooming', 'custom:a', 'custom:b']);
+		expect(palette.colors).toEqual({
+			'type:grooming': 'var(--at-1)',
+			'custom:a': 'var(--at-2)',
+			'custom:b': 'var(--at-3)'
+		});
+		expect(palette.tail.size).toBe(0);
 	});
 
-	it('folds custom activities past the last slot into the neutral color', () => {
-		const many = Array.from({ length: 7 }, (_, i) => custom(`c${i}`, `Activity ${i}`));
-		const colors = seriesColors(many);
-		expect(colors['custom:c4']).toBe('var(--at-8)');
-		expect(colors['custom:c5']).toBe('var(--at-neutral)');
-		expect(colors['custom:c6']).toBe('var(--at-neutral)');
+	it('keeps built-ins in their usual order', () => {
+		const palette = seriesPalette([builtin('play'), builtin('meal'), builtin('walk')]);
+		expect(palette.ordered.map((s) => s.type)).toEqual(['walk', 'meal', 'play']);
 	});
 
-	it('keeps a built-in color when other series come and go', () => {
-		expect(seriesColors([builtin('play')])['type:play']).toBe('var(--at-1)');
+	it('gives 8 distinct slots and puts the rest in the neutral tail', () => {
+		const ten = [
+			builtin('walk'),
+			builtin('play'),
+			...Array.from({ length: 8 }, (_, i) => custom(`c${i}`, `Activity ${i}`))
+		];
+		const palette = seriesPalette(ten);
+		const slotted = palette.ordered.slice(0, 8).map((s) => palette.colors[s.key]);
+		expect(new Set(slotted).size).toBe(8);
+		expect([...palette.tail]).toEqual(['custom:c6', 'custom:c7']);
+		expect(palette.colors['custom:c6']).toBe('var(--at-neutral)');
+	});
+});
+
+describe('weekSegments', () => {
+	const ten = [
+		builtin('walk'),
+		builtin('play'),
+		...Array.from({ length: 8 }, (_, i) => custom(`c${i}`, `Activity ${i}`))
+	];
+	const palette = seriesPalette(ten);
+	const minutes = { 'type:walk': 30, 'custom:c0': 10, 'custom:c6': 15, 'custom:c7': 5 };
+
+	it('merges the tail into one neutral segment after the slotted ones', () => {
+		const segs = weekSegments(minutes, palette.ordered, palette);
+		expect(segs.map((s) => [s.key, s.minutes])).toEqual([
+			['type:walk', 30],
+			['custom:c0', 10],
+			['tail', 20]
+		]);
+		expect(segs[2].color).toBe('var(--at-neutral)');
+		expect(segs[2].parts.map((p) => p.series.key)).toEqual(['custom:c6', 'custom:c7']);
+		// Never two neighbors in the same color.
+		for (let i = 1; i < segs.length; i++) expect(segs[i].color).not.toBe(segs[i - 1].color);
+	});
+
+	it('drops a hidden tail series from the merged segment', () => {
+		const visible = palette.ordered.filter((s) => s.key !== 'custom:c7');
+		const segs = weekSegments(minutes, visible, palette);
+		expect(segs.at(-1)).toMatchObject({ key: 'tail', minutes: 15 });
+	});
+
+	it('draws no tail segment when the tail has no visible time', () => {
+		const visible = palette.ordered.filter((s) => !palette.tail.has(s.key));
+		expect(weekSegments(minutes, visible, palette).map((s) => s.key)).toEqual([
+			'type:walk',
+			'custom:c0'
+		]);
 	});
 });

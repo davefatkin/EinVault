@@ -752,10 +752,9 @@ const messages = {
 	'page.dashboard.activityTime.rangeGroup': '活动时长范围',
 	'page.dashboard.activityTime.rangeAria': '显示 {weeks} 周',
 	'page.dashboard.activityTime.legend': '显示的活动',
-	'page.dashboard.activityTime.show': '显示{name}',
-	'page.dashboard.activityTime.hide': '隐藏{name}',
 	'page.dashboard.activityTime.emptyRange': '最近 {weeks} 周没有计时的活动',
 	'page.dashboard.activityTime.nothingSelected': '未选择任何活动',
+	'page.dashboard.activityTime.otherSegment': '其他活动',
 	'page.dashboard.activityTime.weekLabel': '{date} 起的一周：{total}',
 
 	// Page: caretaker home
