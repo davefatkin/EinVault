@@ -205,7 +205,9 @@ describe('reminders linked to a medication', () => {
 
 	it('add links the reminder and redirects to the medication', async () => {
 		const m = await med();
-		await expect(call('add', base({ title: 'med-add', medicationId: m }))).rejects.toMatchObject({
+		await expect(
+			call('add', base({ title: 'med-add', medicationId: m, returnTo: 'medication' }))
+		).rejects.toMatchObject({
 			status: 303,
 			location: `/${companionId}/medications/${m}`
 		});
@@ -236,9 +238,9 @@ describe('reminders linked to a medication', () => {
 		expect(res.data?.error).toBe('This reminder is due after the medication ends.');
 		expect(await lastTitled('med-late')).toBeUndefined();
 		const lastDay = await med(companionId, '2030-06-20');
-		await expect(
-			call('add', base({ title: 'med-last-day', medicationId: lastDay }))
-		).rejects.toMatchObject({ status: 303 });
+		expect(await call('add', base({ title: 'med-last-day', medicationId: lastDay }))).toEqual({
+			success: true
+		});
 	});
 
 	it("load names each reminder's medication, and none for an unlinked one", async () => {
@@ -377,13 +379,16 @@ describe('reminders linked to a medication', () => {
 	it('update refuses moving a dose reminder past the last day', async () => {
 		const m = await med(companionId, '2030-06-19');
 		await linkedSeries(m, 'rl-move');
-		const late = await call('update', base({ id: 'rl-move', title: 'rl-move' }));
+		const late = await call('update', base({ id: 'rl-move', title: 'rl-move', medicationId: m }));
 		expect(late.status).toBe(400);
 		expect(late.data?.error).toBe('This reminder is due after the medication ends.');
 		expect((await row('rl-move')).dueAt).toEqual(day(1));
 
 		const lastDay = day(19);
-		const ok = await call('update', base({ id: 'rl-move', dueAt: lastDay.toISOString() }));
+		const ok = await call(
+			'update',
+			base({ id: 'rl-move', medicationId: m, dueAt: lastDay.toISOString() })
+		);
 		expect(ok).toEqual({ updateSuccess: true });
 		expect((await row('rl-move')).dueAt).toEqual(lastDay);
 	});
@@ -401,6 +406,245 @@ describe('reminders linked to a medication', () => {
 		);
 		expect(res).toEqual({ updateSuccess: true });
 		expect((await row('rl-keep')).title).toBe('renamed');
+	});
+
+	it('add stores no link for a non-medication type', async () => {
+		const m = await med();
+		await call('add', base({ title: 'link-vet', type: 'vet', medicationId: m }));
+		expect((await lastTitled('link-vet'))?.medicationId).toBeNull();
+	});
+
+	it('add redirects to the medication only with returnTo=medication', async () => {
+		const m = await med();
+		await expect(
+			call('add', base({ title: 'link-ret', medicationId: m, returnTo: 'medication' }))
+		).rejects.toMatchObject({ status: 303, location: `/${companionId}/medications/${m}` });
+		expect(await call('add', base({ title: 'link-stay', medicationId: m }))).toEqual({
+			success: true
+		});
+		expect((await lastTitled('link-stay'))?.medicationId).toBe(m);
+	});
+
+	async function plain(id: string, over: Partial<typeof schema.reminders.$inferInsert> = {}) {
+		await db.insert(schema.reminders).values({
+			id,
+			companionId,
+			title: id,
+			type: 'medication',
+			dueAt: day(20),
+			loggedBy: 'rl-user',
+			...over
+		} as typeof schema.reminders.$inferInsert);
+	}
+	const link = (id: string, over: Record<string, string> = {}) =>
+		call('update', base({ id, title: id, ...over }));
+
+	it('update links an unlinked reminder', async () => {
+		const m = await med();
+		await plain('lk-link');
+		expect(await link('lk-link', { medicationId: m })).toEqual({ updateSuccess: true });
+		expect((await row('lk-link')).medicationId).toBe(m);
+	});
+
+	it('update relinks and unlinks', async () => {
+		const m = await med();
+		const m2 = await med();
+		await plain('lk-re', { medicationId: m });
+		await link('lk-re', { medicationId: m2 });
+		expect((await row('lk-re')).medicationId).toBe(m2);
+		await link('lk-re', { medicationId: '' });
+		expect((await row('lk-re')).medicationId).toBeNull();
+	});
+
+	it("update rejects another companion's medication", async () => {
+		const m = await med(other);
+		await plain('lk-other');
+		const res = await link('lk-other', { medicationId: m });
+		expect(res.status).toBe(404);
+		expect((await row('lk-other')).medicationId).toBeNull();
+	});
+
+	it('update rejects linking an ended medication', async () => {
+		const m = await med(companionId, '2020-01-01');
+		await plain('lk-ended');
+		const res = await link('lk-ended', { medicationId: m });
+		expect(res.status).toBe(400);
+		expect(res.data?.error).toBe('This medication has ended.');
+		expect((await row('lk-ended')).medicationId).toBeNull();
+	});
+
+	it('update rejects a new link due after its end', async () => {
+		const m = await med(companionId, '2030-06-19');
+		await plain('lk-late');
+		const res = await link('lk-late', { medicationId: m });
+		expect(res.status).toBe(400);
+		expect(res.data?.error).toBe('This reminder is due after the medication ends.');
+		expect((await row('lk-late')).medicationId).toBeNull();
+	});
+
+	it('update keeps an unchanged link to an ended medication', async () => {
+		const m = await med(companionId, '2020-01-01');
+		await plain('lk-keep-ended', { medicationId: m });
+		await db
+			.update(schema.reminders)
+			.set({ dueAt: day(20) })
+			.where(eq(schema.reminders.id, 'lk-keep-ended'));
+		expect(await link('lk-keep-ended', { medicationId: m })).toEqual({ updateSuccess: true });
+		expect((await row('lk-keep-ended')).medicationId).toBe(m);
+	});
+
+	it('update unlinks when type leaves medication and the picker is empty', async () => {
+		const m = await med();
+		await plain('lk-type', { medicationId: m });
+		await link('lk-type', { type: 'vet', medicationId: '' });
+		expect((await row('lk-type')).medicationId).toBeNull();
+		await plain('lk-type2', { medicationId: m });
+		await link('lk-type2', { type: 'vet' });
+		expect((await row('lk-type2')).medicationId).toBeNull();
+	});
+
+	it('update refuses a different link under a non-medication type', async () => {
+		const m = await med();
+		const m2 = await med();
+		await plain('lk-diff', { medicationId: m });
+		await link('lk-diff', { type: 'vet', medicationId: m2 });
+		expect((await row('lk-diff')).medicationId).toBeNull();
+	});
+
+	it('update keeps an existing link when resubmitted unchanged under another type', async () => {
+		const m = await med();
+		await plain('lk-other-type', { type: 'vet', medicationId: m });
+		expect(await link('lk-other-type', { type: 'vet', medicationId: m })).toEqual({
+			updateSuccess: true
+		});
+		expect((await row('lk-other-type')).medicationId).toBe(m);
+	});
+
+	it('update ignores medicationId on a completed reminder', async () => {
+		const m = await med();
+		const m2 = await med();
+		await plain('lk-done', { medicationId: m, completedAt: day(1), outcome: 'completed' });
+		await link('lk-done', { medicationId: m2 });
+		expect((await row('lk-done')).medicationId).toBe(m);
+		await link('lk-done', { medicationId: '' });
+		expect((await row('lk-done')).medicationId).toBe(m);
+		await link('lk-done', { type: 'vet', medicationId: '' });
+		expect((await row('lk-done')).medicationId).toBe(m);
+	});
+
+	it('Done on a reminder linked by update writes a dose', async () => {
+		const m = await med();
+		await plain('lk-dose');
+		await link('lk-dose', { medicationId: m });
+		const res = completeReminder(await row('lk-dose'), 'rl-user')!;
+		expect(res.doseId).toBeTruthy();
+		const doses = await dosesFor(m);
+		expect(doses).toHaveLength(1);
+		expect(doses[0].reminderId).toBe('lk-dose');
+	});
+
+	it('restore carries the link of the deleted open occurrence', async () => {
+		const m = await med();
+		await plain('lk-rs', {
+			dueAt: day(1),
+			isRecurring: true,
+			recurrenceUnit: 'day',
+			recurrenceInterval: 1,
+			seriesId: 'lk-rs'
+		});
+		const first = completeReminder(await row('lk-rs'), 'rl-user')!;
+		const nextId = first.nextReminderId!;
+		await call(
+			'update',
+			base({
+				id: nextId,
+				title: 'lk-rs',
+				medicationId: m,
+				dueAt: day(2).toISOString(),
+				isRecurring: 'on',
+				recurrenceUnit: 'day',
+				recurrenceInterval: '1'
+			})
+		);
+		expect((await row(nextId)).medicationId).toBe(m);
+
+		expect(await call('restore', { id: 'lk-rs' })).toEqual({ restoreSuccess: true });
+		expect((await row('lk-rs')).medicationId).toBe(m);
+		expect((await row('lk-rs')).completedAt).toBeNull();
+		expect(
+			await db.query.reminders.findFirst({ where: eq(schema.reminders.id, nextId) })
+		).toBeUndefined();
+	});
+
+	it('restore refuses when the carried link has ended', async () => {
+		const m = await med();
+		await plain('lk-rs2', {
+			dueAt: day(1),
+			isRecurring: true,
+			recurrenceUnit: 'day',
+			recurrenceInterval: 1,
+			seriesId: 'lk-rs2'
+		});
+		const first = completeReminder(await row('lk-rs2'), 'rl-user')!;
+		await db
+			.update(schema.reminders)
+			.set({ medicationId: m })
+			.where(eq(schema.reminders.id, first.nextReminderId!));
+		await db
+			.update(schema.medications)
+			.set({ endedOn: '2020-01-01' })
+			.where(eq(schema.medications.id, m));
+		const res = await call('restore', { id: 'lk-rs2' });
+		expect(res.status).toBe(400);
+		expect((await row('lk-rs2')).completedAt).not.toBeNull();
+	});
+
+	it('load lists active medications plus ended ones linked from open reminders', async () => {
+		const comp = 'rl-comp-load';
+		await db
+			.insert(schema.companions)
+			.values({ id: comp, name: 'Load' } as typeof schema.companions.$inferInsert);
+		const mk = async (id: string, name: string, endedOn: string | null, dose: string | null) =>
+			db
+				.insert(schema.medications)
+				.values({ id, companionId: comp, name, dose, startedOn: '2026-01-01', endedOn });
+		await mk('ld-a', 'zeta', null, '5 mg');
+		await mk('ld-b', 'Alpha', null, null);
+		await mk('ld-c', 'ended-linked', '2020-01-01', null);
+		await mk('ld-d', 'ended-unlinked', '2020-01-01', null);
+		await mk('ld-e', 'ended-done', '2020-01-01', null);
+		await db.insert(schema.reminders).values([
+			{
+				id: 'ld-r1',
+				companionId: comp,
+				title: 'x',
+				type: 'medication',
+				dueAt: day(2),
+				medicationId: 'ld-c'
+			},
+			{
+				id: 'ld-r2',
+				companionId: comp,
+				title: 'y',
+				type: 'medication',
+				dueAt: day(2),
+				medicationId: 'ld-e',
+				completedAt: day(1),
+				outcome: 'completed'
+			}
+		]);
+		const data = (await load({
+			params: { companionId: comp },
+			locals: { user: { id: 'rl-user', role: 'member' }, locale: 'en' },
+			parent: async () => ({ companion: { id: comp } })
+		} as unknown as Parameters<typeof load>[0])) as {
+			medicationOptions: { id: string; name: string; dose: string | null; ended: boolean }[];
+		};
+		expect(data.medicationOptions).toEqual([
+			{ id: 'ld-b', name: 'Alpha', dose: null, ended: false },
+			{ id: 'ld-c', name: 'ended-linked', dose: null, ended: true },
+			{ id: 'ld-a', name: 'zeta', dose: '5 mg', ended: false }
+		]);
 	});
 
 	it('complete ignores Log event for a dose reminder', async () => {
