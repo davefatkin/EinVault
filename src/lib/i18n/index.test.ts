@@ -22,6 +22,25 @@ describe('Simplified Chinese locale', () => {
 	});
 });
 
+describe('Czech locale', () => {
+	it('recognizes browser and saved locale codes', () => {
+		expect(resolveLocale('cs')).toBe('cs');
+		expect(resolveLocale('cs-CZ')).toBe('cs');
+		expect(parseAcceptLanguage('cs-CZ,cs;q=0.9,en;q=0.8')).toBe('cs');
+		expect(LOCALE_LABELS.cs).toBe('Čeština');
+	});
+	it('uses the few form for 2 to 4', () => {
+		expect(tp('cs', 'age.unit.days', 1)).toBe('1 den');
+		expect(tp('cs', 'age.unit.days', 2)).toBe('2 dny');
+		expect(tp('cs', 'age.unit.days', 4)).toBe('4 dny');
+		expect(tp('cs', 'age.unit.days', 5)).toBe('5 dní');
+		expect(tp('cs', 'age.unit.days', 0)).toBe('0 dní');
+		expect(tp('cs', 'page.reminders.detailEveryDays', 1)).toBe('Každý den');
+		expect(tp('cs', 'page.reminders.detailEveryDays', 3)).toBe('Každé 3 dny');
+		expect(tp('cs', 'page.reminders.detailEveryDays', 10)).toBe('Každých 10 dní');
+	});
+});
+
 describe('tp', () => {
 	it('picks one for exactly 1 and other for everything else in English', () => {
 		expect(tp('en', 'page.reminders.leadDays', 1)).toBe('1 day');

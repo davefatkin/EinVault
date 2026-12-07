@@ -6,6 +6,7 @@ import es from './es';
 import fr from './fr';
 import pt from './pt';
 import zhCN from './zh-CN';
+import cs from './cs';
 import type { MessageKey } from './en';
 import type { TimeFormat } from '#lib/timeFormat.js';
 
@@ -29,9 +30,9 @@ export type PluralExtraKey = `${PluralBase}.${'zero' | 'two' | 'few' | 'many'}`;
 /** A locale catalog: every English key, plus any extra plural categories the language needs. */
 export type Catalog = Record<MessageKey, string> & Partial<Record<PluralExtraKey, string>>;
 
-export type Locale = 'en' | 'it' | 'de' | 'es' | 'fr' | 'pt' | 'zh-CN';
+export type Locale = 'en' | 'it' | 'de' | 'es' | 'fr' | 'pt' | 'zh-CN' | 'cs';
 
-export const SUPPORTED_LOCALES: Locale[] = ['de', 'en', 'es', 'fr', 'it', 'pt', 'zh-CN'];
+export const SUPPORTED_LOCALES: Locale[] = ['cs', 'de', 'en', 'es', 'fr', 'it', 'pt', 'zh-CN'];
 export const DEFAULT_LOCALE: Locale = 'en';
 export const LOCALE_LABELS: Record<Locale, string> = {
 	en: 'English',
@@ -40,7 +41,8 @@ export const LOCALE_LABELS: Record<Locale, string> = {
 	es: 'Español',
 	fr: 'Français',
 	pt: 'Português',
-	'zh-CN': '简体中文'
+	'zh-CN': '简体中文',
+	cs: 'Čeština'
 };
 
 const catalogs: Record<Locale, Record<string, string>> = {
@@ -50,7 +52,8 @@ const catalogs: Record<Locale, Record<string, string>> = {
 	es,
 	fr,
 	pt,
-	'zh-CN': zhCN
+	'zh-CN': zhCN,
+	cs
 };
 
 /** Resolve a raw string to a supported locale. */
