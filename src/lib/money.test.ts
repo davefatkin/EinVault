@@ -41,6 +41,13 @@ describe('money', () => {
 		expect(formatMoney(12850, 'CNY', 'en')).toBe('CN¥128.50');
 		expect(formatMoney(12850, 'CNY', 'zh-CN')).toMatch(/^[¥￥]128\.50$/);
 	});
+	it('supports Czech koruna in the picker, minor units and display', () => {
+		expect(COMMON_CURRENCIES).toContain('CZK');
+		expect(currencyDigits('CZK')).toBe(2);
+		expect(parseMoney('128,50', 'CZK')).toBe(12850);
+		expect(formatMoney(12850, 'CZK', 'en')).toMatch(/^CZK\s128\.50$/);
+		expect(formatMoney(12850, 'CZK', 'cs')).toMatch(/^128,50\sKč$/);
+	});
 	it('validates codes', () => {
 		expect(isValidCurrency('USD')).toBe(true);
 		expect(isValidCurrency('XYZ')).toBe(false);

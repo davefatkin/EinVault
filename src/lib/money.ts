@@ -47,6 +47,7 @@ export const COMMON_CURRENCIES = [
 	'SEK',
 	'NOK',
 	'DKK',
+	'CZK',
 	'BRL',
 	'MXN'
 ] as const;
