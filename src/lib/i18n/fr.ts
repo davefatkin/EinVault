@@ -7,6 +7,8 @@ const messages: Record<keyof Messages, string> = {
 	'common.saved': 'Enregistré.',
 	'common.cancel': 'Annuler',
 	'common.keySpace': 'Espace',
+	'common.keyControl': 'Contrôle',
+	'common.keyCommand': 'Commande',
 	'common.delete': 'Supprimer',
 	'common.edit': 'Modifier',
 	'common.close': 'Fermer',
@@ -783,7 +785,8 @@ const messages: Record<keyof Messages, string> = {
 	'page.dashboard.activityTime.rangeAll': 'Tout',
 	'page.dashboard.activityTime.rangeAllAria': 'Afficher toute la période',
 	'page.dashboard.activityTime.totals': 'Totaux sur toute la période',
-	'page.dashboard.activityTime.emptyAll': "Aucune activité enregistrée pour l'instant",
+	'page.dashboard.activityTime.emptyAll':
+		"Aucune activité chronométrée ou personnalisée pour l'instant",
 	'page.dashboard.activityTime.rangeGroup': "Période du temps d'activité",
 	'page.dashboard.activityTime.rangeAria': 'Afficher {weeks} semaines',
 	'page.dashboard.activityTime.legend': 'Activités affichées',

@@ -18,13 +18,21 @@ export function modKeyLabel(platform: string, key: string): string {
 /** Stands for the space bar in emojiPickerKeys; callers show it translated. */
 export const SPACE_KEY = 'Space';
 
+/** Mac symbol keys read aloud as their symbol name; callers give a spoken one. */
+export const SPOKEN_KEY_MESSAGES = {
+	'⌃': 'common.keyControl',
+	'⌘': 'common.keyCommand',
+	[SPACE_KEY]: 'common.keySpace'
+} as const;
+
 /**
  * Keys that open the system emoji picker, or null where there is no standard
  * one (Linux) or a touch keyboard has its own (phones, tablets). Call after
- * mount; SSR has no navigator.
+ * mount; SSR has no navigator. iPadOS Safari reports itself as a Mac, so
+ * touch points tell it apart from a real one.
  */
-export function emojiPickerKeys(platform: string): string[] | null {
-	if (/^mac/i.test(platform)) return ['⌃', '⌘', SPACE_KEY];
+export function emojiPickerKeys(platform: string, maxTouchPoints = 0): string[] | null {
+	if (/^mac/i.test(platform)) return maxTouchPoints > 1 ? null : ['⌃', '⌘', SPACE_KEY];
 	if (/^win/i.test(platform)) return ['Win', '.'];
 	return null;
 }

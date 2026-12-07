@@ -3,13 +3,12 @@
 	import { enhance } from '$app/forms';
 	import { Archive, ArchiveRestore, Pencil, Shapes } from '@lucide/svelte';
 	import PageHeader from '#lib/components/PageHeader.svelte';
-	import LocalTime from '#lib/components/LocalTime.svelte';
+	import ActivityTotalsLine from '#lib/components/ActivityTotalsLine.svelte';
 	import CustomActivityForm from '#lib/components/settings/CustomActivityForm.svelte';
 	import { Button } from '#lib/components/ui/button/index.js';
 	import { Card, CardHeader, CardTitle, CardContent } from '#lib/components/ui/card/index.js';
 	import { t, getLocale } from '#lib/i18n/index.js';
 	import { eventIcon } from '#lib/i18n/labels.js';
-	import { formatMinutes } from '#lib/customActivities.js';
 
 	let { data, form }: { data: PageData; form: ActionData } = $props();
 	const locale = getLocale();
@@ -76,20 +75,11 @@
 								<p class="font-medium truncate">{activity.name}</p>
 								<p class="text-xs text-muted-foreground">
 									{#if activity.sessions > 0}
-										{t(
-											locale,
-											activity.sessions === 1
-												? 'activities.sessions.one'
-												: 'activities.sessions.other',
-											{ count: activity.sessions }
-										)}
-										{#if activity.totalMinutes > 0}
-											· {formatMinutes(activity.totalMinutes)}
-										{/if}
-										{#if activity.lastLoggedAt}
-											· {t(locale, 'activities.lastOn')}
-											<LocalTime date={activity.lastLoggedAt} format="date" />
-										{/if}
+										<ActivityTotalsLine
+											sessions={activity.sessions}
+											minutes={activity.totalMinutes}
+											lastAt={activity.lastLoggedAt}
+										/>
 									{:else}
 										{t(locale, 'activities.notLogged')}
 									{/if}

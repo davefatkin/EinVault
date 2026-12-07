@@ -183,7 +183,7 @@ test.describe('custom activities management page', () => {
 		await asMember.goto('/settings/activities');
 		await waitForHydration(asMember);
 		const hint = asMember.locator('form[action="?/create"]').getByText('Emoji picker:');
-		await expect(hint.locator('kbd')).toHaveText(['⌃', '⌘', 'Space']);
+		await expect(hint.locator('kbd')).toHaveText(['⌃Control', '⌘Command', 'Space']);
 	});
 
 	test('no emoji picker keys where there is no standard shortcut', async ({ asMember }) => {
@@ -365,12 +365,15 @@ test.describe('activity time card', () => {
 			await expect(legendEntry('Scent work')).toHaveAttribute('aria-pressed', 'true');
 		} finally {
 			// Shared asMember user: always restore the defaults for later tests.
-			await asMember.goto(`/${EIN}`);
-			await waitForHydration(asMember);
-			if ((await legendEntry('Scent work').getAttribute('aria-pressed')) === 'false') {
-				await toggle('Scent work');
+			try {
+				await asMember.goto(`/${EIN}`);
+				await waitForHydration(asMember);
+				if ((await legendEntry('Scent work').getAttribute('aria-pressed')) === 'false') {
+					await toggle('Scent work');
+				}
+			} finally {
+				await saveRange('4w');
 			}
-			await saveRange('4w');
 		}
 	});
 
@@ -403,6 +406,8 @@ test.describe('activity time card', () => {
 			await expect(row('Tooth brushing')).toContainText(/\d+m/);
 			await expect(row(/Meal/)).toHaveCount(0);
 
+			// Visible rows sort by minutes, so Scent work starts off the bottom.
+			await expect(totals.getByRole('listitem').last()).not.toContainText('Scent work');
 			await toggle(/Scent work/);
 			await expect(toggleButton(/Scent work/)).toHaveAttribute('aria-pressed', 'false');
 			await expect(totals.getByRole('listitem').last()).toContainText('Scent work');
@@ -414,16 +419,16 @@ test.describe('activity time card', () => {
 			await expect(totals.getByRole('listitem').last()).toContainText('Scent work');
 		} finally {
 			// Shared asMember user: restore the defaults for later tests.
-			await asMember.goto(`/${EIN}`);
-			await waitForHydration(asMember);
-			if (await allButton.isVisible()) {
-				if ((await allButton.getAttribute('aria-pressed')) === 'true') {
-					if ((await toggleButton(/Scent work/).getAttribute('aria-pressed')) === 'false') {
-						await toggle(/Scent work/);
-					}
-				}
+			try {
+				await asMember.goto(`/${EIN}`);
+				await waitForHydration(asMember);
+				const onAll = (await allButton.getAttribute('aria-pressed')) === 'true';
+				const hidden =
+					onAll && (await toggleButton(/Scent work/).getAttribute('aria-pressed')) === 'false';
+				if (hidden) await toggle(/Scent work/);
+			} finally {
+				await saveRange('4w');
 			}
-			await saveRange('4w');
 		}
 	});
 });

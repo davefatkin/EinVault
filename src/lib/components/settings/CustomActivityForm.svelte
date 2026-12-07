@@ -5,7 +5,7 @@
 	import { Input } from '#lib/components/ui/input/index.js';
 	import { Label } from '#lib/components/ui/label/index.js';
 	import { Kbd } from '#lib/components/ui/kbd/index.js';
-	import { emojiPickerKeys, SPACE_KEY } from '#lib/shortcuts.js';
+	import { emojiPickerKeys, SPACE_KEY, SPOKEN_KEY_MESSAGES } from '#lib/shortcuts.js';
 	import MarkdownTextarea from '#lib/components/MarkdownTextarea.svelte';
 	import { t, getLocale } from '#lib/i18n/index.js';
 	import {
@@ -41,7 +41,7 @@
 	// The system emoji picker's keys, shown where there is a standard one.
 	let pickerKeys = $state<string[] | null>(null);
 	onMount(() => {
-		pickerKeys = emojiPickerKeys(navigator.platform);
+		pickerKeys = emojiPickerKeys(navigator.platform, navigator.maxTouchPoints);
 	});
 </script>
 
@@ -87,6 +87,8 @@
 	<fieldset class="space-y-2">
 		<legend class="text-sm font-medium">{t(locale, 'activities.iconLabel')}</legend>
 		<input type="hidden" name="icon" value={icon} />
+		<!-- The radios only drive the hidden icon field. The shared name keeps arrow-key
+		     grouping; pointing form at an id that doesn't exist keeps them out of the post. -->
 		<div class="flex flex-wrap gap-1.5">
 			{#each ['', ...suggested] as choice (choice)}
 				<label
@@ -95,6 +97,7 @@
 					<input
 						type="radio"
 						name="{uid}-icon-choice"
+						form="{uid}-no-form"
 						value={choice}
 						bind:group={icon}
 						onchange={() => (otherIcon = '')}
@@ -125,7 +128,18 @@
 					{t(locale, 'activities.iconPickerKeys')}
 					{#each pickerKeys as key, i (key)}
 						{#if i > 0}<span aria-hidden="true">+</span>{/if}
-						<Kbd>{key === SPACE_KEY ? t(locale, 'common.keySpace') : key}</Kbd>
+						{@const spoken = SPOKEN_KEY_MESSAGES[key as keyof typeof SPOKEN_KEY_MESSAGES]}
+						{#if key === SPACE_KEY}
+							<Kbd>{t(locale, 'common.keySpace')}</Kbd>
+						{:else if spoken}
+							<Kbd>
+								<span aria-hidden="true">{key}</span><span class="sr-only">
+									{t(locale, spoken)}
+								</span>
+							</Kbd>
+						{:else}
+							<Kbd>{key}</Kbd>
+						{/if}
 					{/each}
 				</p>
 			{/if}

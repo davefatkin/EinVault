@@ -159,6 +159,8 @@ describe('loadActivityTime totals', () => {
 		await log(TC, 'other', at('2026-09-20'), null, 'ca-untimed');
 		await log(TC, 'other', at('2026-08-01'), 5, 'ca-old');
 		await log(TO, 'walk', at('2026-11-20'), 99);
+		await log(TO, 'meal', at('2026-11-21'), 12);
+		await log(TO, 'meal', at('2026-11-22'), null);
 	});
 
 	it('totals sessions, minutes and last done per activity, biggest first', async () => {
@@ -176,6 +178,16 @@ describe('loadActivityTime totals', () => {
 			at('2026-08-01')
 		]);
 		expect(totals[1].customActivity).toEqual({ name: 'Timed', icon: '⏱' });
+	});
+
+	it('lists a normally untimed built-in once it has logged minutes', async () => {
+		const other = await loadActivityTime(TO, { today: '2026-12-06', weekStart: 1 });
+		expect(other.totals.map((t) => [t.key, t.sessions, t.minutes])).toEqual([
+			['type:walk', 1, 99],
+			['type:meal', 2, 12]
+		]);
+		const { totals } = await loadActivityTime(TC, { today: '2026-12-06', weekStart: 1 });
+		expect(totals.some((t) => t.key === 'type:meal')).toBe(false);
 	});
 
 	it('gives an empty list when nothing is logged', async () => {

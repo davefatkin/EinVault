@@ -48,6 +48,10 @@ describe('emojiPickerKeys', () => {
 		expect(emojiPickerKeys('MacIntel')).toEqual(['⌃', '⌘', 'Space']);
 		expect(emojiPickerKeys('Win32')).toEqual(['Win', '.']);
 	});
+	it('has none on an iPad, which reports itself as a Mac', () => {
+		expect(emojiPickerKeys('MacIntel', 5)).toBeNull();
+		expect(emojiPickerKeys('MacIntel', 0)).toEqual(['⌃', '⌘', 'Space']);
+	});
 	it('has none where there is no standard shortcut or a touch keyboard', () => {
 		for (const platform of ['Linux x86_64', 'Linux armv8l', 'iPhone', 'iPad', '']) {
 			expect(emojiPickerKeys(platform), platform).toBeNull();

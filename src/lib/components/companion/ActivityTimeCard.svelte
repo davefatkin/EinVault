@@ -4,7 +4,7 @@
 	import { Timer } from '@lucide/svelte';
 	import { Card, CardHeader, CardTitle, CardContent } from '#lib/components/ui/card/index.js';
 	import { Button } from '#lib/components/ui/button/index.js';
-	import LocalTime from '#lib/components/LocalTime.svelte';
+	import ActivityTotalsLine from '#lib/components/ActivityTotalsLine.svelte';
 	import EmptyState from '#lib/components/EmptyState.svelte';
 	import { t, getLocale } from '#lib/i18n/index.js';
 	import { eventIcon, eventLabel } from '#lib/i18n/labels.js';
@@ -145,7 +145,7 @@
 						name="weeks"
 						value={r}
 						aria-pressed={weeks === r}
-						title={r === 0
+						title={r === ACTIVITY_TIME_ALL
 							? t(locale, 'page.dashboard.activityTime.rangeAllAria')
 							: t(locale, 'page.dashboard.activityTime.rangeAria', { weeks: String(r) })}
 						class="min-h-6 rounded-sm px-2 py-1 text-xs font-medium transition-colors {weeks === r
@@ -207,16 +207,11 @@
 										{label(s)}
 									</span>
 									<span class="block text-xs text-muted-foreground">
-										{t(
-											locale,
-											s.sessions === 1 ? 'activities.sessions.one' : 'activities.sessions.other',
-											{ count: s.sessions }
-										)}
-										{#if s.minutes > 0}
-											· {formatMinutes(s.minutes)}
-										{/if}
-										· {t(locale, 'activities.lastOn')}
-										<LocalTime date={s.lastAt} format="date" />
+										<ActivityTotalsLine
+											sessions={s.sessions}
+											minutes={s.minutes}
+											lastAt={s.lastAt}
+										/>
 									</span>
 								</span>
 							{/snippet}
