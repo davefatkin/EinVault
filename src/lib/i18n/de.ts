@@ -150,6 +150,8 @@ const messages: Record<keyof Messages, string> = {
 	'error.invalidLocale': 'Ungültige Sprache.',
 	'error.invalidReminderUndo': 'Ungültiger Wert für Rückgängig-Fenster.',
 	'error.invalidMoodTrendRange': 'Ungültiger Zeitraum.',
+	'error.invalidActivityTimeRange': 'Ungültiger Zeitraum.',
+	'error.invalidActivityTimeHidden': 'Ungültige Auswahl.',
 	'error.invalidRecurrence': 'Ungültige Wiederholungskonfiguration.',
 	'error.invalidLeadDays': 'Ungültige Vorab-Hinweise.',
 	'error.tooManyLeadDays': 'Höchstens 3 Vorab-Hinweise sind möglich.',
@@ -775,6 +777,18 @@ const messages: Record<keyof Messages, string> = {
 	'page.dashboard.moodTrend.emptyTitle': 'Noch keine Stimmung erfasst',
 	'page.dashboard.moodTrend.emptyRange': 'Keine Stimmung in diesem Zeitraum',
 	'page.dashboard.moodTrend.emptyCta': 'Heutige Stimmung eintragen',
+	'page.dashboard.activityTime.title': 'Aktivitätszeit',
+	'page.dashboard.activityTime.range4': '4 W',
+	'page.dashboard.activityTime.range12': '12 W',
+	'page.dashboard.activityTime.rangeGroup': 'Zeitraum für Aktivitätszeit',
+	'page.dashboard.activityTime.rangeAria': '{weeks} Wochen anzeigen',
+	'page.dashboard.activityTime.legend': 'Angezeigte Aktivitäten',
+	'page.dashboard.activityTime.show': '{name} anzeigen',
+	'page.dashboard.activityTime.hide': '{name} ausblenden',
+	'page.dashboard.activityTime.emptyRange':
+		'Keine Aktivitäten mit Dauer in den letzten {weeks} Wochen',
+	'page.dashboard.activityTime.nothingSelected': 'Nichts ausgewählt',
+	'page.dashboard.activityTime.weekLabel': 'Woche ab {date}: {total}',
 
 	// Page: caretaker home
 	'page.caretaker.home.noCompanionsHeading': 'Keine Begleiter zugewiesen',

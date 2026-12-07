@@ -150,6 +150,8 @@ const messages: Record<keyof Messages, string> = {
 	'error.invalidLocale': 'Idioma no válido.',
 	'error.invalidReminderUndo': 'Valor de ventana de deshacer no válido.',
 	'error.invalidMoodTrendRange': 'Periodo no válido.',
+	'error.invalidActivityTimeRange': 'Periodo no válido.',
+	'error.invalidActivityTimeHidden': 'Selección no válida.',
 	'error.invalidRecurrence': 'Configuración de recurrencia no válida.',
 	'error.invalidLeadDays': 'Avisos previos no válidos.',
 	'error.tooManyLeadDays': 'Usa como máximo 3 avisos previos.',
@@ -772,6 +774,18 @@ const messages: Record<keyof Messages, string> = {
 	'page.dashboard.moodTrend.emptyTitle': 'Aún no hay estados de ánimo',
 	'page.dashboard.moodTrend.emptyRange': 'Sin estados de ánimo en este periodo',
 	'page.dashboard.moodTrend.emptyCta': 'Registrar el ánimo de hoy',
+	'page.dashboard.activityTime.title': 'Tiempo de actividad',
+	'page.dashboard.activityTime.range4': '4 sem',
+	'page.dashboard.activityTime.range12': '12 sem',
+	'page.dashboard.activityTime.rangeGroup': 'Periodo de tiempo de actividad',
+	'page.dashboard.activityTime.rangeAria': 'Mostrar {weeks} semanas',
+	'page.dashboard.activityTime.legend': 'Actividades mostradas',
+	'page.dashboard.activityTime.show': 'Mostrar {name}',
+	'page.dashboard.activityTime.hide': 'Ocultar {name}',
+	'page.dashboard.activityTime.emptyRange':
+		'No hay actividades con duración en las últimas {weeks} semanas',
+	'page.dashboard.activityTime.nothingSelected': 'Nada seleccionado',
+	'page.dashboard.activityTime.weekLabel': 'Semana del {date}: {total}',
 
 	// Page: caretaker home
 	'page.caretaker.home.noCompanionsHeading': 'Sin compañeros asignados',

@@ -56,6 +56,7 @@
 	import { convertWeight } from '#lib/weightChart.js';
 	import { SPECIES_QUICK_DEFAULTS, toSpecies } from '#lib/species.js';
 	import MoodTrendCard from '#lib/components/companion/MoodTrendCard.svelte';
+	import ActivityTimeCard from '#lib/components/companion/ActivityTimeCard.svelte';
 	import OpenIncidentBanner from '#lib/components/incidents/OpenIncidentBanner.svelte';
 	import { incidentPath } from '#lib/incidents.js';
 	import MedicationSummaryRow from '#lib/components/medications/MedicationSummaryRow.svelte';
@@ -695,6 +696,17 @@
 		today={data.moodToday}
 		initialDays={data.moodTrendDays}
 	/>
+
+	{#if data.activityTime}
+		<ActivityTimeCard
+			companionId={companion.id}
+			archived={companion.isActive === false}
+			data={data.activityTime}
+			initialWeeks={data.activityTimeWeeks}
+			initialHidden={data.activityTimeHidden}
+			{species}
+		/>
+	{/if}
 
 	<!-- With none added yet: a quiet card with one line and an add button in the header. -->
 	{#snippet addFirstCard(card: {

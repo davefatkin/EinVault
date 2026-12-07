@@ -224,3 +224,65 @@ test.describe('custom activities management page', () => {
 		await expect(scent.getByText('Not logged yet')).toHaveCount(0);
 	});
 });
+
+test.describe('activity time card', () => {
+	test('range and hidden activities persist across reloads', async ({ asMember }) => {
+		const card = asMember.getByTestId('activity-time');
+		const legendEntry = (name: string) =>
+			card.getByRole('button', { name: new RegExp(`^(Hide|Show) ${name}$`) });
+		const saved = (action: string) =>
+			asMember.waitForResponse((r) => r.url().includes(action) && r.request().method() === 'POST');
+		const saveRange = async (label: string) => {
+			const done = saved('setActivityTimeWeeks');
+			await card.getByRole('button', { name: label, exact: true }).click();
+			await done;
+		};
+		const toggle = async (name: string) => {
+			const done = saved('setActivityTimeHidden');
+			await legendEntry(name).click();
+			await done;
+		};
+
+		await asMember.goto(`/${EIN}`);
+		await waitForHydration(asMember);
+		try {
+			await expect(card.getByText('Activity time')).toBeVisible();
+			await expect(card.getByRole('button', { name: '4w', exact: true })).toHaveAttribute(
+				'aria-pressed',
+				'true'
+			);
+			await expect(legendEntry('Scent work')).toHaveAttribute('aria-pressed', 'true');
+			// The archived activity's time is older than four weeks.
+			await expect(legendEntry('Agility drills')).toHaveCount(0);
+
+			await saveRange('12w');
+			await expect(legendEntry('Agility drills')).toBeVisible();
+			await toggle('Scent work');
+			await expect(legendEntry('Scent work')).toHaveAttribute('aria-pressed', 'false');
+
+			await asMember.reload();
+			await waitForHydration(asMember);
+			await expect(card.getByRole('button', { name: '12w', exact: true })).toHaveAttribute(
+				'aria-pressed',
+				'true'
+			);
+			await expect(legendEntry('Scent work')).toHaveAttribute('aria-pressed', 'false');
+			await expect(card.getByRole('img', { name: /Scent work/ })).toHaveCount(0);
+
+			await toggle('Scent work');
+			await expect(legendEntry('Scent work')).toHaveAttribute('aria-pressed', 'true');
+			await expect(card.getByRole('img', { name: /Scent work/ }).first()).toBeAttached();
+
+			await asMember.reload();
+			await expect(legendEntry('Scent work')).toHaveAttribute('aria-pressed', 'true');
+		} finally {
+			// Shared asMember user: always restore the defaults for later tests.
+			await asMember.goto(`/${EIN}`);
+			await waitForHydration(asMember);
+			if ((await legendEntry('Scent work').getAttribute('aria-pressed')) === 'false') {
+				await toggle('Scent work');
+			}
+			await saveRange('4w');
+		}
+	});
+});

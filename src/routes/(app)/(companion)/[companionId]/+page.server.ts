@@ -9,13 +9,25 @@ import { completeReminder, skipReminder } from '#lib/server/reminders.js';
 import { reminderLogEventUrl } from '#lib/health.js';
 import { listQuickLogButtons } from '#lib/server/quick-logs.js';
 import { handleQuickLogExecute, handleQuickLogUndo } from '#lib/server/quick-log-actions.js';
-import { handleMoodTrendDaysUpdate } from '#lib/server/account.js';
+import {
+	handleActivityTimeHiddenUpdate,
+	handleActivityTimeWeeksUpdate,
+	handleMoodTrendDaysUpdate
+} from '#lib/server/account.js';
 import { listOpenIncidents } from '#lib/server/incidents.js';
 import { companionHasMedications, listMedicationSummaries } from '#lib/server/medications.js';
 import { companionHasSupplies, loadSupplyStates, toSupplySummary } from '#lib/server/supplies.js';
 import { givenAction, undoDoseAction } from '#lib/server/medication-actions.js';
 import { getGettingStartedView } from '#lib/server/getting-started.js';
-import { addDaysISO, MOOD_TREND_MAX, resolveMoodTrendDays, type Mood } from '#lib/moodTrend.js';
+import {
+	addDaysISO,
+	MOOD_TREND_MAX,
+	resolveMoodTrendDays,
+	WEEK_START,
+	type Mood
+} from '#lib/moodTrend.js';
+import { loadActivityTime } from '#lib/server/activity-time.js';
+import { resolveActivityTimeWeeks } from '#lib/activityTime.js';
 
 export const load: PageServerLoad = async ({ params, locals, parent, cookies }) => {
 	if (!locals.user) redirect(302, '/auth/login');
@@ -37,7 +49,8 @@ export const load: PageServerLoad = async ({ params, locals, parent, cookies }) 
 		medications,
 		supplyStates,
 		hasMedications,
-		hasSupplies
+		hasSupplies,
+		activityTime
 	] = await Promise.all([
 		db.query.healthEvents.findMany({
 			where: eq(schema.healthEvents.companionId, params.companionId),
@@ -128,7 +141,14 @@ export const load: PageServerLoad = async ({ params, locals, parent, cookies }) 
 		loadSupplyStates({ companionId: params.companionId, today: moodToday, alertsOnly: true }),
 		// With none at all, the cards turn into a short prompt to add one.
 		companionHasMedications(params.companionId),
-		companionHasSupplies(params.companionId)
+		companionHasSupplies(params.companionId),
+		// Members and admins only; the card is not shown to caretakers.
+		locals.user.role === 'caretaker'
+			? null
+			: loadActivityTime(params.companionId, {
+					today: moodToday,
+					weekStart: WEEK_START[locals.locale]
+				})
 	]);
 	const supplies = supplyStates.filter((s) => s.runningLow || s.expiring).map(toSupplySummary);
 
@@ -159,7 +179,10 @@ export const load: PageServerLoad = async ({ params, locals, parent, cookies }) 
 		noMedications: !hasMedications,
 		noSupplies: !hasSupplies,
 		moodTrendDays: resolveMoodTrendDays(locals.user.moodTrendDays),
-		moodToday
+		moodToday,
+		activityTime,
+		activityTimeWeeks: resolveActivityTimeWeeks(locals.user.activityTimeWeeks),
+		activityTimeHidden: locals.user.activityTimeHidden ?? []
 	};
 };
 
@@ -218,5 +241,15 @@ export const actions: Actions = {
 	setMoodTrendDays: async ({ request, locals }) => {
 		if (!locals.user) return fail(401, { error: t(locals.locale, 'error.unauthorized') });
 		return handleMoodTrendDaysUpdate(locals.user, request, locals.locale);
+	},
+
+	setActivityTimeWeeks: async ({ request, locals }) => {
+		if (!locals.user) return fail(401, { error: t(locals.locale, 'error.unauthorized') });
+		return handleActivityTimeWeeksUpdate(locals.user, request, locals.locale);
+	},
+
+	setActivityTimeHidden: async ({ request, locals }) => {
+		if (!locals.user) return fail(401, { error: t(locals.locale, 'error.unauthorized') });
+		return handleActivityTimeHiddenUpdate(locals.user, request, locals.locale);
 	}
 };

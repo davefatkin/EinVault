@@ -150,6 +150,8 @@ const messages: Record<keyof Messages, string> = {
 	'error.invalidLocale': 'Langue invalide.',
 	'error.invalidReminderUndo': "Valeur de fenêtre d'annulation invalide.",
 	'error.invalidMoodTrendRange': 'Période invalide.',
+	'error.invalidActivityTimeRange': 'Période invalide.',
+	'error.invalidActivityTimeHidden': 'Sélection invalide.',
 	'error.invalidRecurrence': 'Configuration de récurrence invalide.',
 	'error.invalidLeadDays': 'Rappels anticipés invalides.',
 	'error.tooManyLeadDays': 'Utilisez au maximum 3 rappels anticipés.',
@@ -774,6 +776,18 @@ const messages: Record<keyof Messages, string> = {
 	'page.dashboard.moodTrend.emptyTitle': 'Aucune humeur enregistrée',
 	'page.dashboard.moodTrend.emptyRange': 'Aucune humeur sur cette période',
 	'page.dashboard.moodTrend.emptyCta': "Noter l'humeur du jour",
+	'page.dashboard.activityTime.title': "Temps d'activité",
+	'page.dashboard.activityTime.range4': '4 sem',
+	'page.dashboard.activityTime.range12': '12 sem',
+	'page.dashboard.activityTime.rangeGroup': "Période du temps d'activité",
+	'page.dashboard.activityTime.rangeAria': 'Afficher {weeks} semaines',
+	'page.dashboard.activityTime.legend': 'Activités affichées',
+	'page.dashboard.activityTime.show': 'Afficher {name}',
+	'page.dashboard.activityTime.hide': 'Masquer {name}',
+	'page.dashboard.activityTime.emptyRange':
+		'Aucune activité chronométrée ces {weeks} dernières semaines',
+	'page.dashboard.activityTime.nothingSelected': 'Aucune sélection',
+	'page.dashboard.activityTime.weekLabel': 'Semaine du {date} : {total}',
 
 	// Page: caretaker home
 	'page.caretaker.home.noCompanionsHeading': 'Aucun compagnon assigné',
