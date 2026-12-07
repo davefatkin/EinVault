@@ -205,7 +205,8 @@ export const actions: Actions = {
 		// stored only for a Medication reminder, after the same checks as add.
 		const submitted = String(data.get('medicationId') ?? '').trim() || null;
 		let medicationId = existing.medicationId;
-		if (!existing.completedAt && submitted !== existing.medicationId) {
+		// A form that omits the field leaves the link alone; an empty value clears it.
+		if (!existing.completedAt && data.has('medicationId') && submitted !== existing.medicationId) {
 			medicationId = type === 'medication' ? submitted : null;
 			if (medicationId) {
 				const refused = await checkNewLink(params.companionId, medicationId, dueAt, locals.locale);

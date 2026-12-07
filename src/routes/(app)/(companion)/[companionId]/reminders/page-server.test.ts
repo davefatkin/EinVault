@@ -379,16 +379,13 @@ describe('reminders linked to a medication', () => {
 	it('update refuses moving a dose reminder past the last day', async () => {
 		const m = await med(companionId, '2030-06-19');
 		await linkedSeries(m, 'rl-move');
-		const late = await call('update', base({ id: 'rl-move', title: 'rl-move', medicationId: m }));
+		const late = await call('update', base({ id: 'rl-move', title: 'rl-move' }));
 		expect(late.status).toBe(400);
 		expect(late.data?.error).toBe('This reminder is due after the medication ends.');
 		expect((await row('rl-move')).dueAt).toEqual(day(1));
 
 		const lastDay = day(19);
-		const ok = await call(
-			'update',
-			base({ id: 'rl-move', medicationId: m, dueAt: lastDay.toISOString() })
-		);
+		const ok = await call('update', base({ id: 'rl-move', dueAt: lastDay.toISOString() }));
 		expect(ok).toEqual({ updateSuccess: true });
 		expect((await row('rl-move')).dueAt).toEqual(lastDay);
 	});
@@ -493,13 +490,20 @@ describe('reminders linked to a medication', () => {
 		expect((await row('lk-keep-ended')).medicationId).toBe(m);
 	});
 
+	it('update without a medicationId field keeps the link', async () => {
+		const m = await med();
+		await plain('lk-absent', { medicationId: m });
+		await call('update', base({ id: 'lk-absent', title: 'lk-absent', type: 'vet' }));
+		expect((await row('lk-absent')).medicationId).toBe(m);
+	});
+
 	it('update unlinks when type leaves medication and the picker is empty', async () => {
 		const m = await med();
 		await plain('lk-type', { medicationId: m });
 		await link('lk-type', { type: 'vet', medicationId: '' });
 		expect((await row('lk-type')).medicationId).toBeNull();
 		await plain('lk-type2', { medicationId: m });
-		await link('lk-type2', { type: 'vet' });
+		await link('lk-type2', { type: 'vet', medicationId: '' });
 		expect((await row('lk-type2')).medicationId).toBeNull();
 	});
 
