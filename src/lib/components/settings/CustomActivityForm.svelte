@@ -1,8 +1,11 @@
 <script lang="ts">
+	import { onMount } from 'svelte';
 	import { enhance } from '$app/forms';
 	import { Button } from '#lib/components/ui/button/index.js';
 	import { Input } from '#lib/components/ui/input/index.js';
 	import { Label } from '#lib/components/ui/label/index.js';
+	import { Kbd } from '#lib/components/ui/kbd/index.js';
+	import { emojiPickerKeys, SPACE_KEY } from '#lib/shortcuts.js';
 	import MarkdownTextarea from '#lib/components/MarkdownTextarea.svelte';
 	import { t, getLocale } from '#lib/i18n/index.js';
 	import {
@@ -34,6 +37,12 @@
 	let icon = $state(activity?.icon ?? '');
 	// svelte-ignore state_referenced_locally
 	let otherIcon = $state(activity?.icon && !suggested.includes(activity.icon) ? activity.icon : '');
+
+	// The system emoji picker's keys, shown where there is a standard one.
+	let pickerKeys = $state<string[] | null>(null);
+	onMount(() => {
+		pickerKeys = emojiPickerKeys(navigator.platform);
+	});
 </script>
 
 <form
@@ -109,11 +118,17 @@
 				maxlength={CUSTOM_ACTIVITY_ICON_MAX}
 				bind:value={otherIcon}
 				oninput={() => (icon = otherIcon.trim())}
-				aria-describedby="{uid}-icon-hint"
+				aria-describedby={pickerKeys ? `${uid}-icon-hint` : undefined}
 			/>
-			<p id="{uid}-icon-hint" class="hidden text-xs text-muted-foreground sm:block">
-				{t(locale, 'activities.iconOtherHint')}
-			</p>
+			{#if pickerKeys}
+				<p id="{uid}-icon-hint" class="flex items-center gap-1 text-xs text-muted-foreground">
+					{t(locale, 'activities.iconPickerKeys')}
+					{#each pickerKeys as key, i (key)}
+						{#if i > 0}<span aria-hidden="true">+</span>{/if}
+						<Kbd>{key === SPACE_KEY ? t(locale, 'common.keySpace') : key}</Kbd>
+					{/each}
+				</p>
+			{/if}
 		</div>
 	</fieldset>
 

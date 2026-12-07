@@ -6,6 +6,7 @@ const messages: Record<keyof Messages, string> = {
 	'common.saving': 'Speichern…',
 	'common.saved': 'Gespeichert.',
 	'common.cancel': 'Abbrechen',
+	'common.keySpace': 'Leertaste',
 	'common.delete': 'Löschen',
 	'common.edit': 'Bearbeiten',
 	'common.close': 'Schließen',
@@ -1118,7 +1119,7 @@ const messages: Record<keyof Messages, string> = {
 	'activities.iconLabel': 'Symbol',
 	'activities.iconNone': 'Keins',
 	'activities.iconOtherLabel': 'Anderes Emoji',
-	'activities.iconOtherHint': 'Windows: Win + . (Punkt). Mac: Control + Befehl + Leertaste.',
+	'activities.iconPickerKeys': 'Emoji-Auswahl:',
 	'activities.instructionsLabel': 'Anleitung',
 	'activities.instructionsPlaceholder':
 		"Optionale Schritte oder Tipps, die beim Eintragen als „So geht's“ angezeigt werden.",

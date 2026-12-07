@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { isModShortcut, isPreviewToggle, modKeyLabel } from './shortcuts';
+import { emojiPickerKeys, isModShortcut, isPreviewToggle, modKeyLabel } from './shortcuts';
 
 function key(init: Partial<KeyboardEvent>) {
 	return {
@@ -40,5 +40,17 @@ describe('modKeyLabel', () => {
 		expect(modKeyLabel('Win32', 'P')).toBe('Ctrl+P');
 		expect(modKeyLabel('Linux x86_64', 'P')).toBe('Ctrl+P');
 		expect(modKeyLabel('', 'P')).toBe('Ctrl+P');
+	});
+});
+
+describe('emojiPickerKeys', () => {
+	it('names the system emoji picker keys on Mac and Windows', () => {
+		expect(emojiPickerKeys('MacIntel')).toEqual(['⌃', '⌘', 'Space']);
+		expect(emojiPickerKeys('Win32')).toEqual(['Win', '.']);
+	});
+	it('has none where there is no standard shortcut or a touch keyboard', () => {
+		for (const platform of ['Linux x86_64', 'Linux armv8l', 'iPhone', 'iPad', '']) {
+			expect(emojiPickerKeys(platform), platform).toBeNull();
+		}
 	});
 });

@@ -14,3 +14,17 @@ export function isPreviewToggle(e: KeyboardEvent): boolean {
 export function modKeyLabel(platform: string, key: string): string {
 	return /mac|iphone|ipad|ipod/i.test(platform) ? `⌘${key}` : `Ctrl+${key}`;
 }
+
+/** Stands for the space bar in emojiPickerKeys; callers show it translated. */
+export const SPACE_KEY = 'Space';
+
+/**
+ * Keys that open the system emoji picker, or null where there is no standard
+ * one (Linux) or a touch keyboard has its own (phones, tablets). Call after
+ * mount; SSR has no navigator.
+ */
+export function emojiPickerKeys(platform: string): string[] | null {
+	if (/^mac/i.test(platform)) return ['⌃', '⌘', SPACE_KEY];
+	if (/^win/i.test(platform)) return ['Win', '.'];
+	return null;
+}

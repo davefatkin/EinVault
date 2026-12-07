@@ -6,6 +6,7 @@ const messages: Record<keyof Messages, string> = {
 	'common.saving': 'Guardando…',
 	'common.saved': 'Guardado.',
 	'common.cancel': 'Cancelar',
+	'common.keySpace': 'Espacio',
 	'common.delete': 'Eliminar',
 	'common.edit': 'Editar',
 	'common.close': 'Cerrar',
@@ -1114,7 +1115,7 @@ const messages: Record<keyof Messages, string> = {
 	'activities.iconLabel': 'Icono',
 	'activities.iconNone': 'Ninguno',
 	'activities.iconOtherLabel': 'Otro emoji',
-	'activities.iconOtherHint': 'Windows: Win + . (punto). Mac: Control + Comando + Espacio.',
+	'activities.iconPickerKeys': 'Selector de emojis:',
 	'activities.instructionsLabel': 'Instrucciones',
 	'activities.instructionsPlaceholder':
 		'Pasos o consejos opcionales que se muestran como «Cómo hacerlo» al registrar.',

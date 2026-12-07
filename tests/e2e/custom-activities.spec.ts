@@ -161,6 +161,41 @@ test.describe('custom activities management page', () => {
 		else await form.getByLabel('Other emoji').fill(icon);
 	}
 
+	test('the emoji picker keys follow the platform', async ({ asMember }) => {
+		const hint = asMember.locator('form[action="?/create"]').getByText('Emoji picker:');
+		const keys = () => hint.locator('kbd');
+
+		await asMember.addInitScript(() =>
+			Object.defineProperty(navigator, 'platform', { get: () => 'Win32' })
+		);
+		await asMember.goto('/settings/activities');
+		await waitForHydration(asMember);
+		await expect(keys()).toHaveText(['Win', '.']);
+		await expect(asMember.getByLabel('Other emoji').first()).toHaveAccessibleDescription(
+			/Emoji picker/
+		);
+	});
+
+	test('the emoji picker keys show the Mac shortcut', async ({ asMember }) => {
+		await asMember.addInitScript(() =>
+			Object.defineProperty(navigator, 'platform', { get: () => 'MacIntel' })
+		);
+		await asMember.goto('/settings/activities');
+		await waitForHydration(asMember);
+		const hint = asMember.locator('form[action="?/create"]').getByText('Emoji picker:');
+		await expect(hint.locator('kbd')).toHaveText(['⌃', '⌘', 'Space']);
+	});
+
+	test('no emoji picker keys where there is no standard shortcut', async ({ asMember }) => {
+		await asMember.addInitScript(() =>
+			Object.defineProperty(navigator, 'platform', { get: () => 'Linux x86_64' })
+		);
+		await asMember.goto('/settings/activities');
+		await waitForHydration(asMember);
+		await expect(asMember.getByLabel('Other emoji').first()).toBeVisible();
+		await expect(asMember.getByText('Emoji picker:')).toHaveCount(0);
+	});
+
 	test('icon picker: a suggestion, any other emoji, then none', async ({ asMember }) => {
 		const name = `Fetch ${uniq()}`;
 		await asMember.goto('/settings/activities');
