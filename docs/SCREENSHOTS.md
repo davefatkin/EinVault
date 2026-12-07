@@ -77,6 +77,11 @@
 ![Caretaker sheet dark](screenshots/member_sheet_dark.png)
 ![Caretaker sheet light](screenshots/member_sheet_light.png)
 
+### Custom activities
+
+![Custom activities dark](screenshots/member_activities_dark.png)
+![Custom activities light](screenshots/member_activities_light.png)
+
 ### More sheet (mobile)
 
 ![More sheet (mobile) dark](screenshots/member_more_mobile_dark.png)
