@@ -4,7 +4,7 @@ import { t } from '#lib/i18n/index.js';
 import type { Locale } from '#lib/i18n/index.js';
 import { failCareError } from '#lib/server/care-errors.js';
 import {
-	parseDailyEventType,
+	parseActivityChoice,
 	parseDurationMinutes,
 	parseIdArray,
 	parseShortName,
@@ -59,13 +59,20 @@ function parseItems(
 			items.push({ kind: 'dose', medicationId });
 			continue;
 		}
-		const type = parseDailyEventType(String(field('type') ?? ''));
-		if (!type) return { error: fail(400, { quickLogError: t(locale, 'error.typeRequired') }) };
+		const rawType = String(field('type') ?? '');
+		const choice = parseActivityChoice(rawType);
+		if (!choice) {
+			const key = rawType.startsWith('custom:')
+				? 'quickLog.error.invalidActivity'
+				: 'error.typeRequired';
+			return { error: fail(400, { quickLogError: t(locale, key) }) };
+		}
 		const note = parseItemNote(field('note'), locale);
 		if ('error' in note) return note;
 		items.push({
 			kind: 'activity',
-			type,
+			type: choice.type,
+			customActivityId: choice.customActivityId,
 			subtypes: data.getAll(`items[${i}].subtypes`).map(String),
 			durationMinutes: parseDurationMinutes(field('durationMinutes')),
 			note: note.value

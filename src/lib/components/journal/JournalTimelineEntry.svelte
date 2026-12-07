@@ -3,7 +3,7 @@
 	import { Button } from '#lib/components/ui/button/index.js';
 	import ByLine from '#lib/components/ByLine.svelte';
 	import { Pencil, NotebookPen } from '@lucide/svelte';
-	import { MOOD_ICONS, activityDisplayIcon, activityDisplayLabel } from '#lib/i18n/labels.js';
+	import { MOOD_ICONS, eventIcon, eventLabel } from '#lib/i18n/labels.js';
 	import { t, getLocale } from '#lib/i18n/index.js';
 	import { formatYmd } from '#lib/date.js';
 	import type { JournalEntry, DailyEvent } from '#lib/server/db/schema.js';
@@ -141,8 +141,8 @@
 						onclick={() => onOpenActivity(event, entry.date)}
 						class="inline-flex items-center gap-1 rounded-full bg-gold/15 px-2.5 py-0.5 text-xs font-semibold text-gold transition-colors hover:bg-gold/25 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
 					>
-						{activityDisplayIcon(event.type, event.subtypes, species)}
-						<span>{activityDisplayLabel(locale, event.type, event.subtypes)}</span>
+						{eventIcon(event, species)}
+						<span>{eventLabel(locale, event)}</span>
 						{#if event.durationMinutes}<span class="text-muted-foreground">
 								· {event.durationMinutes}m
 							</span>{/if}

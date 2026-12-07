@@ -4,7 +4,8 @@ import { generateId } from '#lib/server/utils.js';
 import { logDailyEvent } from '#lib/server/daily-events.js';
 import { listAllowedCompanions } from '#lib/server/companion-scope.js';
 import type { DailyEventType, UserRole } from '#lib/server/validation.js';
-import { ACTIVITY_HAS_DURATION } from '#lib/i18n/labels.js';
+import { durationAllowed, type CustomActivityRef } from '#lib/customActivities.js';
+import { resolveCustomActivityChoice } from '#lib/server/custom-activities.js';
 import { parseSubtypes } from '#lib/activitySubtypes.js';
 import { isActivityAllowed, toSpecies } from '#lib/species.js';
 import { isMedicationActive } from '#lib/medications.js';
@@ -17,10 +18,6 @@ export interface QuickLogInput {
 	items: QuickLogItemInput[];
 	isEnabled: boolean;
 	companionIds: string[];
-}
-
-function normalizeDuration(type: DailyEventType, durationMinutes: number | null): number | null {
-	return ACTIVITY_HAS_DURATION[type] ? durationMinutes : null;
 }
 
 function normalizeSubtypes(type: DailyEventType, subtypes: string[]): string[] | null {
@@ -57,7 +54,13 @@ async function filterBySpecies(ids: string[], types: DailyEventType[]): Promise<
 
 type ItemRow = typeof schema.quickLogItems.$inferSelect & {
 	medication: { name: string; companionId: string } | null;
+	customActivity: CustomActivityRef | null;
 };
+
+const ITEM_RELATIONS = {
+	medication: { columns: { name: true, companionId: true } },
+	customActivity: { columns: { name: true, icon: true, hasDuration: true } }
+} as const;
 
 function toItemViews(rows: ItemRow[]): QuickLogItemView[] {
 	const views: QuickLogItemView[] = [];
@@ -80,7 +83,9 @@ function toItemViews(rows: ItemRow[]): QuickLogItemView[] {
 				type: r.type,
 				subtypes: r.subtypes ?? [],
 				durationMinutes: r.durationMinutes,
-				note: r.note
+				note: r.note,
+				customActivityId: r.customActivityId,
+				customActivity: r.customActivity
 			});
 		}
 	}
@@ -110,7 +115,7 @@ export async function listQuickLogs(userId: string) {
 		where: eq(schema.quickLogs.userId, userId),
 		with: {
 			companions: { columns: { companionId: true } },
-			items: { with: { medication: { columns: { name: true, companionId: true } } } }
+			items: { with: ITEM_RELATIONS }
 		},
 		orderBy: (q, { asc }) => [asc(q.sortOrder), asc(q.createdAt)]
 	});
@@ -123,7 +128,7 @@ function activityTypes(items: { kind: string; type?: DailyEventType | null }[]):
 
 /** A save the user has to correct; `code` names the quickLog.error.* message. */
 export class QuickLogItemsError extends Error {
-	constructor(readonly code: 'doseCompanion') {
+	constructor(readonly code: 'doseCompanion' | 'invalidActivity') {
 		super(`Quick log items rejected: ${code}`);
 	}
 }
@@ -155,13 +160,19 @@ async function prepareItems(
 	const rows: Omit<typeof schema.quickLogItems.$inferInsert, 'quickLogId'>[] = [];
 	for (const item of items) {
 		if (item.kind === 'activity') {
+			const choice = await resolveCustomActivityChoice({
+				type: item.type,
+				customActivityId: item.customActivityId
+			});
+			if (!choice.ok) throw new QuickLogItemsError(choice.code);
 			rows.push({
 				id: generateId(15),
 				position: rows.length,
 				kind: 'activity',
 				type: item.type,
+				customActivityId: choice.custom?.id ?? null,
 				subtypes: normalizeSubtypes(item.type, item.subtypes),
-				durationMinutes: normalizeDuration(item.type, item.durationMinutes),
+				durationMinutes: durationAllowed(item.type, choice.custom) ? item.durationMinutes : null,
 				note: item.note
 			});
 			continue;
@@ -185,6 +196,8 @@ export interface QuickLogButton {
 	name: string;
 	// First activity item's type (the button icon).
 	type: DailyEventType;
+	// First activity item's custom activity, when it has one.
+	customActivity: CustomActivityRef | null;
 	durationMinutes: number | null;
 	subtypes: string[];
 	note: string | null;
@@ -207,7 +220,7 @@ export async function listQuickLogButtons(
 		where: and(eq(schema.quickLogs.userId, user.id), eq(schema.quickLogs.isEnabled, true)),
 		with: {
 			companions: { columns: { companionId: true } },
-			items: { with: { medication: { columns: { name: true, companionId: true } } } }
+			items: { with: ITEM_RELATIONS }
 		},
 		orderBy: (q, { asc }) => [asc(q.sortOrder), asc(q.createdAt)]
 	});
@@ -244,6 +257,7 @@ export async function listQuickLogButtons(
 				id: row.id,
 				name: row.name,
 				type: firstActivity?.type ?? row.type,
+				customActivity: firstActivity?.kind === 'activity' ? firstActivity.customActivity : null,
 				durationMinutes: row.durationMinutes,
 				subtypes: row.subtypes ?? [],
 				note: row.note,
@@ -397,7 +411,7 @@ export async function shareQuickLog(
 		where: and(eq(schema.quickLogs.id, id), eq(schema.quickLogs.userId, ownerId)),
 		with: {
 			companions: { columns: { companionId: true } },
-			items: { with: { medication: { columns: { name: true, companionId: true } } } }
+			items: { with: ITEM_RELATIONS }
 		}
 	});
 	if (!source) return 0;
@@ -457,6 +471,7 @@ export async function shareQuickLog(
 						position,
 						kind: i.kind,
 						type: i.kind === 'activity' ? i.type : null,
+						customActivityId: i.kind === 'activity' ? i.customActivityId : null,
 						subtypes: i.kind === 'activity' && i.subtypes.length ? i.subtypes : null,
 						durationMinutes: i.kind === 'activity' ? i.durationMinutes : null,
 						note: i.kind === 'activity' ? i.note : null,
@@ -480,7 +495,8 @@ export type ExecuteQuickLogError =
 	| 'noActiveShift'
 	| 'notAssigned'
 	| 'typeNotAllowedForSpecies'
-	| 'invalidSubtype';
+	| 'invalidSubtype'
+	| 'invalidActivity';
 
 // Run a quick log: resolve targets, run the activity items through
 // logDailyEvent, then the dose items through logDose (skipping doses already
@@ -544,6 +560,7 @@ export async function executeQuickLog(opts: {
 		}
 		const result = await logDailyEvent(opts.user, itemTargets, {
 			type,
+			customActivityId: item.customActivityId,
 			notes: item.note,
 			durationMinutes: item.durationMinutes,
 			subtypes: item.subtypes,

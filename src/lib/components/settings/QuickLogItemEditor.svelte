@@ -9,15 +9,19 @@
 	import SubtypePills from '#lib/components/log/SubtypePills.svelte';
 	import { t, getLocale } from '#lib/i18n/index.js';
 	import type { DailyEventType } from '#lib/activityTypes.js';
-	import { ACTIVITY_HAS_DURATION } from '#lib/i18n/labels.js';
+	import { choiceCustomId, choiceHasDuration, choiceType } from '#lib/activityChoice.js';
+	import type { CustomActivityOption, CustomActivityRef } from '#lib/customActivities.js';
 
 	export type EditItem =
 		| {
 				key: number;
 				kind: 'activity';
-				type: DailyEventType;
-				/** The saved type, kept on offer even if the species no longer allow it. */
+				/** A built-in type or `custom:<id>`. */
+				choice: string;
+				/** The saved choice, kept on offer even if the species no longer allow it. */
 				original: string | null;
+				/** The saved custom activity, for when it is archived and off the list. */
+				originalCustom: CustomActivityRef | null;
 				subtypes: string[];
 				duration: string;
 				note: string;
@@ -36,6 +40,7 @@
 		item = $bindable(),
 		index,
 		types,
+		customActivities,
 		medications,
 		companionName,
 		removable,
@@ -44,6 +49,7 @@
 		item: EditItem;
 		index: number;
 		types: readonly DailyEventType[];
+		customActivities: CustomActivityOption[];
 		medications: MedicationOption[];
 		companionName: (companionId: string) => string | undefined;
 		removable: boolean;
@@ -52,9 +58,16 @@
 
 	const locale = getLocale();
 	const field = (name: string) => `items[${index}].${name}`;
-	const hasDuration = $derived(
-		item.kind === 'activity' && (ACTIVITY_HAS_DURATION[item.type] ?? false)
-	);
+	const hasDuration = $derived.by(() => {
+		if (item.kind !== 'activity') return false;
+		// An archived activity is off the list; its saved setting still applies.
+		const originalId = item.original ? choiceCustomId(item.original) : null;
+		const saved =
+			originalId && item.originalCustom
+				? { id: originalId, hasDuration: item.originalCustom.hasDuration }
+				: null;
+		return choiceHasDuration(item.choice, customActivities, saved);
+	});
 </script>
 
 <div class="space-y-3 rounded-xl border bg-muted/30 p-3">
@@ -63,14 +76,20 @@
 	{#if item.kind === 'activity'}
 		<ActivityTypePills
 			{types}
+			{customActivities}
 			current={item.original}
-			bind:selected={item.type}
+			currentCustom={item.originalCustom}
+			bind:selected={item.choice}
 			name={field('type')}
 			legend={t(locale, 'quickLogs.typeLabel')}
 			compact
 		/>
 
-		<SubtypePills type={item.type} bind:selected={item.subtypes} name={field('subtypes')} />
+		<SubtypePills
+			type={choiceType(item.choice) ?? ''}
+			bind:selected={item.subtypes}
+			name={field('subtypes')}
+		/>
 
 		{#if hasDuration}
 			<div class="space-y-1.5 animate-slide-up">

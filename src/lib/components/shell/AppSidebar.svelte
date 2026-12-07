@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { Kbd } from '#lib/components/ui/kbd/index.js';
 	import { page } from '$app/state';
 	import CompanionAvatar from '#lib/components/CompanionAvatar.svelte';
 	import UserAvatar from '#lib/components/UserAvatar.svelte';
@@ -238,12 +239,7 @@
 		>
 			<Search class="h-4 w-4 shrink-0" />
 			<span class="flex-1 text-left">{t(locale, 'aria.openSearch')}</span>
-			<kbd
-				class="hidden sm:inline-flex h-5 items-center gap-0.5 rounded border border-border bg-muted px-1.5 font-mono text-[10px] text-muted-foreground"
-				aria-hidden="true"
-			>
-				{searchShortcut}
-			</kbd>
+			<Kbd class="hidden gap-0.5 sm:inline-flex" aria-hidden="true">{searchShortcut}</Kbd>
 		</button>
 
 		<!-- Account trigger + popover -->

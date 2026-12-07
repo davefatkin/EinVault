@@ -13,7 +13,8 @@ export type CareErrorCode =
 	| 'noActiveShift'
 	| 'notAssigned'
 	| 'typeNotAllowedForSpecies'
-	| 'invalidSubtype';
+	| 'invalidSubtype'
+	| 'invalidActivity';
 
 export const CARE_ERROR: Record<CareErrorCode, { status: number; key: MessageKey }> = {
 	notFound: { status: 404, key: 'error.quickLogNotFound' },
@@ -22,7 +23,8 @@ export const CARE_ERROR: Record<CareErrorCode, { status: number; key: MessageKey
 	noActiveShift: { status: 403, key: 'error.noActiveShift' },
 	notAssigned: { status: 403, key: 'error.notAssignedToCompanion' },
 	typeNotAllowedForSpecies: { status: 400, key: 'error.typeNotAllowedForSpecies' },
-	invalidSubtype: { status: 400, key: 'error.invalidSubtype' }
+	invalidSubtype: { status: 400, key: 'error.invalidSubtype' },
+	invalidActivity: { status: 400, key: 'error.invalidActivity' }
 };
 
 // Bearer-API path: throws an HttpError whose JSON body is { code, message }.

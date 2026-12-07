@@ -8,7 +8,7 @@
 	import EmptyState from '#lib/components/EmptyState.svelte';
 	import ActivityDetailModal from '#lib/components/log/ActivityDetailModal.svelte';
 	import { t, getLocale } from '#lib/i18n/index.js';
-	import { activityDisplayIcon, activityDisplayLabel } from '#lib/i18n/labels.js';
+	import { eventIcon, eventLabel } from '#lib/i18n/labels.js';
 	import { stripMarkdown } from '#lib/markdown.js';
 	import type { Species } from '#lib/activityTypes.js';
 
@@ -82,12 +82,12 @@
 					<span
 						class="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-gold/15 text-lg"
 					>
-						{activityDisplayIcon(event.type, event.subtypes, species)}
+						{eventIcon(event, species)}
 					</span>
 					<div class="flex-1 min-w-0">
 						<div class="flex items-center gap-2">
 							<Badge variant="gold">
-								{activityDisplayLabel(locale, event.type, event.subtypes)}
+								{eventLabel(locale, event)}
 							</Badge>
 							{#if event.durationMinutes}
 								<span class="text-xs text-muted-foreground">{event.durationMinutes} min</span>

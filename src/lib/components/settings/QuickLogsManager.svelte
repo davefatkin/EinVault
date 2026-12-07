@@ -23,9 +23,11 @@
 		type MedicationOption
 	} from './QuickLogItemEditor.svelte';
 	import { t, getLocale } from '#lib/i18n/index.js';
-	import type { DailyEventType, Species } from '#lib/activityTypes.js';
+	import type { Species } from '#lib/activityTypes.js';
 	import { allowedTypesFor, isActivityAllowed } from '#lib/species.js';
-	import { activityDisplayIcon, activityItemLabel } from '#lib/i18n/labels.js';
+	import { eventIcon, activityItemLabel } from '#lib/i18n/labels.js';
+	import { choiceType, toChoice } from '#lib/activityChoice.js';
+	import type { CustomActivityOption } from '#lib/customActivities.js';
 	import type { QuickLogItemView } from '#lib/quickLogItems.js';
 
 	interface QuickLogRow {
@@ -53,6 +55,7 @@
 		quickLogs,
 		companions,
 		medications = [],
+		customActivities = [],
 		shareableUsers,
 		form
 	}: {
@@ -60,6 +63,8 @@
 		companions: CompanionOption[];
 		/** Active medications a dose item can pick; none for caretakers. */
 		medications?: MedicationOption[];
+		/** Active custom activities an activity item can pick. */
+		customActivities?: CustomActivityOption[];
 		shareableUsers: UserOption[];
 		form: {
 			quickLogSaved?: boolean;
@@ -108,12 +113,13 @@
 		allMedicationOptions.filter((m) => editCompanionIds.includes(m.companionId))
 	);
 
-	function newActivity(type: DailyEventType = typeList[0] ?? 'meal'): EditItem {
+	function newActivity(choice: string = typeList[0] ?? 'meal'): EditItem {
 		return {
 			key: nextKey++,
 			kind: 'activity',
-			type,
+			choice,
 			original: null,
+			originalCustom: null,
 			subtypes: [],
 			duration: '',
 			note: ''
@@ -124,11 +130,13 @@
 		if (item.kind === 'dose') {
 			return { key: nextKey++, kind: 'dose', medicationId: item.medicationId };
 		}
+		const choice = toChoice(item.type, item.customActivityId);
 		return {
 			key: nextKey++,
 			kind: 'activity',
-			type: item.type,
-			original: item.type,
+			choice,
+			original: choice,
+			originalCustom: item.customActivity,
 			subtypes: item.subtypes,
 			duration: item.durationMinutes ? String(item.durationMinutes) : '',
 			note: item.note ?? ''
@@ -141,7 +149,9 @@
 		companions.filter((c) =>
 			editItems.every((i) => i.kind !== 'activity')
 				? true
-				: editItems.some((i) => i.kind === 'activity' && isActivityAllowed(c.species, i.type))
+				: editItems.some(
+						(i) => i.kind === 'activity' && isActivityAllowed(c.species, choiceType(i.choice) ?? '')
+					)
 		)
 	);
 
@@ -247,6 +257,7 @@
 					bind:item={editItems[i]}
 					index={i}
 					types={typeList}
+					{customActivities}
 					medications={medicationOptions}
 					{companionName}
 					removable={item.kind === 'dose' || activityCount > 1}
@@ -368,7 +379,8 @@
 							<span
 								class="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-gold/15 text-lg"
 							>
-								{activityDisplayIcon(row.type, row.subtypes)}
+								<!-- The first activity item carries the custom activity, if any. -->
+								{eventIcon(row.items.find((item) => item.kind === 'activity') ?? row)}
 							</span>
 							<div class="flex-1 min-w-0">
 								<p class="font-medium truncate {row.isEnabled ? '' : 'text-muted-foreground'}">

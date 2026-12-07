@@ -140,6 +140,32 @@ test.describe('custom quick logs', () => {
 		await expect(asMember.getByText('ate one sardine').first()).toBeVisible();
 	});
 
+	test('a quick log with a custom activity shows its icon and name', async ({ asMember }) => {
+		const name = `e2e Sniff ${Date.now().toString(36)}`;
+		await asMember.goto('/settings/quick-logs');
+		await waitForHydration(asMember);
+		await asMember.getByRole('button', { name: 'Add quick log' }).click();
+		await asMember.locator('input[name="name"]').fill(name);
+		await asMember.locator('label').filter({ hasText: 'Scent work' }).first().click();
+		await expect(
+			asMember.locator('input[name="items[0].type"][value="custom:ca-scent"]')
+		).toBeChecked();
+		await asMember.locator('input[name="items[0].durationMinutes"]').fill('20');
+		await asMember.getByRole('button', { name: 'Save', exact: true }).click();
+
+		const row = asMember.locator('div.divide-y > div').filter({ hasText: name });
+		await expect(row.getByText('Scent work (20 min)')).toBeVisible();
+		await expect(row.getByText('👃')).toBeVisible();
+
+		await asMember.goto(`/${EIN}`);
+		const button = asMember.getByRole('button', { name: new RegExp(name) });
+		await expect(button).toContainText('👃');
+		await button.click();
+		await asMember.getByRole('button', { name: new RegExp(`Log ${name}`) }).click();
+		const toast = asMember.locator('.toast-item').filter({ hasText: `${name} logged` });
+		await expect(toast).toContainText('Scent work (20 min)');
+	});
+
 	test('caretaker manages quick logs scoped to assigned companions', async ({ asCaretaker }) => {
 		await asCaretaker.goto('/care/settings/quick-logs');
 		await asCaretaker.getByRole('button', { name: 'Add quick log' }).click();

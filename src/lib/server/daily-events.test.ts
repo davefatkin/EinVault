@@ -314,3 +314,99 @@ describe('checkSpeciesAndNarrow', () => {
 		expect(res).toEqual({ ok: false, code: 'typeNotAllowedForSpecies' });
 	});
 });
+
+describe('logDailyEvent custom activities', () => {
+	const user = { id: 'dec-mem', role: 'member' as const };
+	const base = { notes: null, loggedAt: new Date() };
+	const now = new Date();
+
+	beforeAll(async () => {
+		await db.insert(schema.users).values({
+			id: 'dec-mem',
+			username: 'dec-mem',
+			displayName: 'M',
+			role: 'member'
+		} as typeof schema.users.$inferInsert);
+		await db
+			.insert(schema.companions)
+			.values({ id: 'dec-c1', name: 'Rex' } as typeof schema.companions.$inferInsert);
+		await db.insert(schema.customActivities).values([
+			{ id: 'dec-timed', name: 'Scent work', hasDuration: true, createdAt: now, updatedAt: now },
+			{ id: 'dec-untimed', name: 'Grooming', hasDuration: false, createdAt: now, updatedAt: now },
+			{
+				id: 'dec-old',
+				name: 'Old trick',
+				hasDuration: true,
+				createdAt: now,
+				updatedAt: now,
+				archivedAt: now
+			}
+		]);
+	});
+
+	async function stored(id: string) {
+		return db.query.dailyEvents.findFirst({ where: eq(schema.dailyEvents.id, id) });
+	}
+
+	it('stores the custom id and duration for a timed activity', async () => {
+		const r = await logDailyEvent(user, ['dec-c1'], {
+			...base,
+			type: 'other',
+			customActivityId: 'dec-timed',
+			durationMinutes: 45
+		});
+		if (!r.ok) throw new Error('expected ok');
+		const row = await stored(r.ids[0]);
+		expect(row).toMatchObject({ customActivityId: 'dec-timed', durationMinutes: 45 });
+	});
+
+	it('drops duration for an untimed activity', async () => {
+		const r = await logDailyEvent(user, ['dec-c1'], {
+			...base,
+			type: 'other',
+			customActivityId: 'dec-untimed',
+			durationMinutes: 45
+		});
+		if (!r.ok) throw new Error('expected ok');
+		expect(await stored(r.ids[0])).toMatchObject({
+			customActivityId: 'dec-untimed',
+			durationMinutes: null
+		});
+	});
+
+	it('accepts an archived activity', async () => {
+		const r = await logDailyEvent(user, ['dec-c1'], {
+			...base,
+			type: 'other',
+			customActivityId: 'dec-old',
+			durationMinutes: 10
+		});
+		expect(r.ok).toBe(true);
+	});
+
+	it('rejects an unknown id', async () => {
+		const r = await logDailyEvent(user, ['dec-c1'], {
+			...base,
+			type: 'other',
+			customActivityId: 'missing',
+			durationMinutes: null
+		});
+		expect(r).toEqual({ ok: false, code: 'invalidActivity' });
+	});
+
+	it('rejects an id on a non-other type', async () => {
+		const r = await logDailyEvent(user, ['dec-c1'], {
+			...base,
+			type: 'walk',
+			customActivityId: 'dec-timed',
+			durationMinutes: 10
+		});
+		expect(r).toEqual({ ok: false, code: 'invalidActivity' });
+	});
+
+	it('behaves as before when the id is omitted', async () => {
+		const r = await logDailyEvent(user, ['dec-c1'], { ...base, type: 'walk', durationMinutes: 20 });
+		if (!r.ok) throw new Error('expected ok');
+		expect(await stored(r.ids[0])).toMatchObject({ customActivityId: null, durationMinutes: 20 });
+	});
+});

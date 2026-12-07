@@ -27,6 +27,7 @@
 		companions={data.quickLogCompanions}
 		medications={data.quickLogMedications}
 		shareableUsers={data.shareableUsers}
+		customActivities={data.customActivities}
 		{form}
 	/>
 </div>

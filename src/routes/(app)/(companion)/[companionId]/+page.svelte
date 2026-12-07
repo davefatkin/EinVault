@@ -33,8 +33,8 @@
 	import {
 		REMINDER_ICONS,
 		activityTypeOptions,
-		activityDisplayIcon,
-		activityDisplayLabel,
+		eventIcon,
+		eventLabel,
 		healthTypeLabel,
 		documentCategoryLabel,
 		reminderTypeLabel
@@ -56,6 +56,7 @@
 	import { convertWeight } from '#lib/weightChart.js';
 	import { SPECIES_QUICK_DEFAULTS, toSpecies } from '#lib/species.js';
 	import MoodTrendCard from '#lib/components/companion/MoodTrendCard.svelte';
+	import ActivityTimeCard from '#lib/components/companion/ActivityTimeCard.svelte';
 	import OpenIncidentBanner from '#lib/components/incidents/OpenIncidentBanner.svelte';
 	import { incidentPath } from '#lib/incidents.js';
 	import MedicationSummaryRow from '#lib/components/medications/MedicationSummaryRow.svelte';
@@ -696,6 +697,17 @@
 		initialDays={data.moodTrendDays}
 	/>
 
+	{#if data.activityTime}
+		<ActivityTimeCard
+			companionId={companion.id}
+			archived={companion.isActive === false}
+			data={data.activityTime}
+			initialWeeks={data.activityTimeWeeks}
+			initialHidden={data.activityTimeHidden}
+			{species}
+		/>
+	{/if}
+
 	<!-- With none added yet: a quiet card with one line and an add button in the header. -->
 	{#snippet addFirstCard(card: {
 		testId: string;
@@ -999,12 +1011,12 @@
 									<span
 										class="w-7 h-7 shrink-0 rounded-lg bg-gold/15 flex items-center justify-center text-base"
 									>
-										{activityDisplayIcon(event.type, event.subtypes, species)}
+										{eventIcon(event, species)}
 									</span>
 									<div class="flex-1 min-w-0">
 										<div class="flex items-center gap-2">
 											<Badge variant="gold" class="text-xs">
-												{activityDisplayLabel(locale, event.type, event.subtypes)}
+												{eventLabel(locale, event)}
 											</Badge>
 											{#if event.notes}
 												<span class="truncate text-xs text-muted-foreground">

@@ -1,8 +1,9 @@
 <script lang="ts">
 	import type { PageData, ActionData } from './$types';
 	import { renderMarkdown, stripMarkdown } from '#lib/markdown.js';
-	import { isPreviewToggle, modKeyLabel } from '#lib/shortcuts.js';
-	import { onMount, tick } from 'svelte';
+	import { isPreviewToggle } from '#lib/shortcuts.js';
+	import MarkdownToggleHint from '#lib/components/MarkdownToggleHint.svelte';
+	import { tick } from 'svelte';
 	import { goto, refreshAll } from '$app/navigation';
 	import { page } from '$app/state';
 	import { stripUrlParams } from '#lib/stripUrlParams.js';
@@ -61,13 +62,8 @@
 	import { SvelteDate } from 'svelte/reactivity';
 	import { localDatetimes } from '#lib/actions/localDatetimes.js';
 	import { t, getLocale } from '#lib/i18n/index.js';
-	import {
-		moodOptions,
-		activityDisplayIcon,
-		activityDisplayLabel,
-		ACTIVITY_HAS_DURATION
-	} from '#lib/i18n/labels.js';
-	import type { DailyEventType } from '#lib/activityTypes.js';
+	import { moodOptions, eventIcon, eventLabel } from '#lib/i18n/labels.js';
+	import { choiceHasDuration, choiceType, toChoice } from '#lib/activityChoice.js';
 	import {
 		SPECIES_ACTIVITY_TYPES,
 		defaultActivityType,
@@ -196,10 +192,6 @@
 
 	// bind:this targets must be $state in Svelte 5
 	let textareaEl = $state<HTMLTextAreaElement | undefined>(undefined);
-	let toggleShortcut = $state('Ctrl+P');
-	onMount(() => {
-		toggleShortcut = modKeyLabel(navigator.platform, 'P');
-	});
 	let datePickerEl = $state<HTMLInputElement | undefined>(undefined);
 
 	// Copy the server copy into the editor only when the companion or date changes. Any other
@@ -315,13 +307,16 @@
 
 	let showActivityForm = $state(false);
 	// svelte-ignore state_referenced_locally
-	let selectedType = $state<string>(defaultActivityType(species));
+	let selectedType = $state<string | null>(defaultActivityType(species));
+	// The stored type of the pick ('other' for a custom activity). The form's
+	// reset after a save clears the bound radio group to null, hence the guard.
+	let selectedEventType = $derived(choiceType(selectedType) ?? '');
 	// This page isn't remounted when the companion switcher changes the route
 	// param, so fall back to the new species' default if the pick doesn't fit.
 	$effect(() => {
-		if (!isActivityAllowed(species, selectedType)) selectedType = defaultActivityType(species);
+		if (!isActivityAllowed(species, selectedEventType)) selectedType = defaultActivityType(species);
 	});
-	let hasDuration = $derived(ACTIVITY_HAS_DURATION[selectedType as DailyEventType] ?? false);
+	let hasDuration = $derived(choiceHasDuration(selectedType, data.customActivities));
 	let duration = $state('');
 	let addActivitySubtypes = $state<string[]>([]);
 	let siblingCompanions = $derived(
@@ -329,7 +324,7 @@
 			(c) =>
 				c.id !== data.companion.id &&
 				c.isActive &&
-				isActivityAllowed(toSpecies(c.species), selectedType)
+				isActivityAllowed(toSpecies(c.species), selectedEventType)
 		)
 	);
 	let selectedAdditionalIds = $state<string[]>([]);
@@ -346,21 +341,32 @@
 	});
 
 	let editingActivityId = $state<string | null>(null);
+	// Like selectedType, a form reset can leave this null while the editor is open.
 	// svelte-ignore state_referenced_locally
-	let editActivityType = $state<string>(defaultActivityType(species));
-	// The edited event's saved type, kept pickable even when the species no
-	// longer allows it (logged before a species change).
+	let editActivityType = $state<string | null>(defaultActivityType(species));
+	// The edited event's saved choice, kept pickable even when the species no
+	// longer allows it (logged before a species change) or its custom activity
+	// is archived.
 	let editActivityOriginalType = $state<string | null>(null);
 	let editActivitySubtypes = $state<string[]>([]);
-	let editActivityHasDuration = $derived(
-		ACTIVITY_HAS_DURATION[editActivityType as DailyEventType] ?? false
-	);
 
 	function startEditActivity(event: (typeof data.dailyEvents)[0]) {
 		editingActivityId = event.id;
-		editActivityType = event.type;
-		editActivityOriginalType = event.type;
+		editActivityType = toChoice(event.type, event.customActivityId);
+		editActivityOriginalType = editActivityType;
 		editActivitySubtypes = event.subtypes ?? [];
+	}
+
+	// Editing never drops a stored duration: the field stays while the entry has
+	// one, even for an untimed choice. An archived activity is missing from the
+	// layout list, so its own setting comes from the event.
+	function editShowsDuration(event: (typeof data.dailyEvents)[0]) {
+		if (event.durationMinutes != null) return true;
+		const saved =
+			event.customActivityId && event.customActivity
+				? { id: event.customActivityId, hasDuration: event.customActivity.hasDuration }
+				: null;
+		return choiceHasDuration(editActivityType, data.customActivities, saved);
 	}
 
 	let confirmOpen = $state(false);
@@ -602,9 +608,7 @@
 						</button>
 					</div>
 					<div class="hidden sm:flex items-center gap-3">
-						<span class="text-xs text-muted-foreground">
-							{t(locale, 'component.markdown.toggleHint', { shortcut: toggleShortcut })}
-						</span>
+						<MarkdownToggleHint class="text-xs" />
 						<details class="group relative">
 							<summary
 								class="inline-flex cursor-pointer select-none list-none items-center gap-1 text-xs text-muted-foreground hover:text-foreground transition-colors [&::-webkit-details-marker]:hidden"
@@ -740,12 +744,13 @@
 					>
 						<ActivityTypePills
 							types={SPECIES_ACTIVITY_TYPES[species]}
+							customActivities={data.customActivities}
 							bind:selected={selectedType}
 							{species}
 							legend={t(locale, 'page.journal.day.activityType')}
 							compact
 						/>
-						<SubtypePills type={selectedType} bind:selected={addActivitySubtypes} {species} />
+						<SubtypePills type={selectedEventType} bind:selected={addActivitySubtypes} {species} />
 						{#if siblingCompanions.length > 0}
 							<fieldset class="space-y-1.5">
 								<legend class="text-sm font-medium text-foreground">
@@ -874,8 +879,10 @@
 									<input type="hidden" name="id" value={event.id} />
 									<ActivityTypePills
 										types={SPECIES_ACTIVITY_TYPES[species]}
+										customActivities={data.customActivities}
 										bind:selected={editActivityType}
 										current={editActivityOriginalType}
+										currentCustom={event.customActivity}
 										{species}
 										legend={t(locale, 'page.journal.day.activityType')}
 										compact
@@ -883,11 +890,11 @@
 									<!-- While the saved type is unchanged, saved subtypes outside the
 									species list stay offered so they survive the edit. -->
 									<SubtypePills
-										type={editActivityType}
+										type={choiceType(editActivityType) ?? ''}
 										bind:selected={editActivitySubtypes}
 										{species}
 										values={editActivityType === editActivityOriginalType
-											? subtypesKeepingSaved(species, editActivityType, event.subtypes ?? [])
+											? subtypesKeepingSaved(species, event.type, event.subtypes ?? [])
 											: undefined}
 									/>
 									<div class="grid grid-cols-2 gap-4">
@@ -907,7 +914,7 @@
 												value={localDatetimeISO(new Date(event.loggedAt))}
 											/>
 										</div>
-										{#if editActivityHasDuration}
+										{#if editShowsDuration(event)}
 											<div class="space-y-1.5">
 												<label
 													for="edit-act-duration-{event.id}"
@@ -970,12 +977,12 @@
 									<span
 										class="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-gold/15 text-lg"
 									>
-										{activityDisplayIcon(event.type, event.subtypes, species)}
+										{eventIcon(event, species)}
 									</span>
 									<div class="flex-1 min-w-0">
 										<div class="flex items-center gap-2">
 											<Badge variant="gold">
-												{activityDisplayLabel(locale, event.type, event.subtypes)}
+												{eventLabel(locale, event)}
 											</Badge>
 											{#if event.durationMinutes}
 												<span class="text-xs text-muted-foreground">

@@ -7,7 +7,7 @@ import { completeReminder, skipReminder } from '#lib/server/reminders.js';
 import { t } from '#lib/i18n/index.js';
 import { reminderLogEventUrl } from '#lib/health.js';
 import {
-	parseDailyEventType,
+	parseActivityChoice,
 	parseDurationMinutes,
 	parseLoggedAt,
 	parseIdArray,
@@ -60,7 +60,10 @@ export const load: PageServerLoad = async ({ locals, parent, cookies }) => {
 			),
 			orderBy: (d, { desc }) => [desc(d.loggedAt), desc(d.createdAt)],
 			limit: RECENT_EVENT_LIMIT,
-			with: { logger: { columns: { displayName: true } } }
+			with: {
+				logger: { columns: { displayName: true } },
+				customActivity: { columns: { name: true, icon: true, hasDuration: true } }
+			}
 		}),
 		db.query.healthEvents.findMany({
 			where: and(
@@ -170,7 +173,7 @@ export const actions: Actions = {
 			return fail(403, { error: t(locals.locale, 'error.forbidden') });
 
 		const data = await request.formData();
-		const type = parseDailyEventType(String(data.get('type') ?? ''));
+		const choice = parseActivityChoice(String(data.get('type') ?? ''));
 		const rawNotes = String(data.get('notes') ?? '');
 		if (exceedsLen(rawNotes, MAX_NOTE_LEN))
 			return fail(400, { error: t(locals.locale, 'error.noteTooLong', { max: MAX_NOTE_LEN }) });
@@ -179,7 +182,7 @@ export const actions: Actions = {
 		const loggedAt = parseLoggedAt(data.get('loggedAt')) ?? new Date();
 		const subtypes = data.getAll('subtypes').map(String);
 
-		if (!type) return fail(400, { error: t(locals.locale, 'error.typeRequired') });
+		if (!choice) return fail(400, { error: t(locals.locale, 'error.typeRequired') });
 
 		const companionIds = parseIdArray(data.getAll('companionIds'));
 		if (companionIds.length === 0)
@@ -188,7 +191,14 @@ export const actions: Actions = {
 		const result = await logDailyEvent(
 			{ id: locals.user.id, role: locals.user.role },
 			companionIds,
-			{ type, notes, durationMinutes, loggedAt, subtypes }
+			{
+				type: choice.type,
+				customActivityId: choice.customActivityId,
+				notes,
+				durationMinutes,
+				loggedAt,
+				subtypes
+			}
 		);
 		if (!result.ok) return failCareError(result.code, locals.locale, 'error');
 

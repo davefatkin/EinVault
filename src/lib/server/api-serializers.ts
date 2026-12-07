@@ -47,6 +47,7 @@ export function toApiQuickLog(b: QuickLogButton) {
 						position: i.position,
 						kind: 'activity' as const,
 						type: i.type,
+						customActivityId: i.customActivityId,
 						subtypes: i.subtypes,
 						durationMinutes: i.durationMinutes,
 						note: i.note
@@ -74,7 +75,8 @@ export function toApiDailyEvent(row: DailyEventRow) {
 		durationMinutes: row.durationMinutes,
 		subtypes: row.subtypes,
 		loggedAt: row.loggedAt,
-		eventGroupId: row.eventGroupId
+		eventGroupId: row.eventGroupId,
+		customActivityId: row.customActivityId
 	};
 }
 

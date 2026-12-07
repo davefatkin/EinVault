@@ -1,6 +1,7 @@
 import { describe, it, expect, beforeAll } from 'vitest';
 import { db, schema } from '#lib/server/db/index.js';
 import { handleQuickLogCreate, handleQuickLogUndo } from './quick-log-actions';
+import { createCustomActivity } from '#lib/server/custom-activities.js';
 import { listQuickLogs } from './quick-logs';
 
 const USER = { id: 'qa-user', role: 'member' as const };
@@ -139,6 +140,39 @@ describe('quick log form parsing', () => {
 		)) as { status: number; data: { quickLogError: string } };
 		expect(res.status).toBe(400);
 		expect(res.data.quickLogError).toBe('Add at least one activity.');
+	});
+});
+
+describe('quick log custom activity items', () => {
+	it('parses a custom choice and refuses an unknown one', async () => {
+		const created = await createCustomActivity(USER.id, {
+			name: 'Agility',
+			icon: null,
+			instructions: null,
+			hasDuration: true
+		});
+		if (!created.ok) throw new Error('seed failed');
+		const fields = (choice: string, name: string): [string, string][] => [
+			['name', name],
+			['companionIds', 'qa-dog'],
+			['items[0].kind', 'activity'],
+			['items[0].type', choice],
+			['items[0].durationMinutes', '25']
+		];
+		expect(
+			await handleQuickLogCreate(USER, post(fields(`custom:${created.id}`, 'Ag')), 'en')
+		).toEqual({
+			quickLogSaved: true
+		});
+		const saved = (await listQuickLogs(USER.id)).find((q) => q.name === 'Ag')!;
+		expect(saved.items[0]).toMatchObject({ customActivityId: created.id, durationMinutes: 25 });
+
+		const res = (await handleQuickLogCreate(USER, post(fields('custom:missing', 'Bad')), 'en')) as {
+			status: number;
+			data: { quickLogError: string };
+		};
+		expect(res.status).toBe(400);
+		expect(res.data.quickLogError).toBe("That custom activity doesn't exist.");
 	});
 });
 
