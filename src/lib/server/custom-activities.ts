@@ -259,3 +259,19 @@ export async function resolveCustomActivityChoice(choice: {
 	if (!row) return { ok: false, code: 'invalidActivity' };
 	return { ok: true, custom: { id: row.id, hasDuration: row.hasDuration } };
 }
+
+export async function listCustomActivitiesForApi(): Promise<
+	{ id: string; name: string; icon: string | null; hasDuration: boolean; archived: boolean }[]
+> {
+	const rows = await db
+		.select({
+			id: customActivities.id,
+			name: customActivities.name,
+			icon: customActivities.icon,
+			hasDuration: customActivities.hasDuration,
+			archivedAt: customActivities.archivedAt
+		})
+		.from(customActivities)
+		.orderBy(asc(byNameCi), asc(customActivities.id));
+	return rows.map(({ archivedAt, ...r }) => ({ ...r, archived: archivedAt !== null }));
+}

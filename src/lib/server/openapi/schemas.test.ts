@@ -19,6 +19,7 @@ import { DAILY_EVENT_TYPES } from '#lib/activityTypes.js';
 import {
 	DailyEventType,
 	LoggedEvent,
+	LogRequest,
 	JournalEntry,
 	QuickLog,
 	ExecuteResponse,
@@ -40,6 +41,32 @@ import {
 // declared keys (or, for the write-scope-minimal companion shape, that every
 // key it returns is a subset of the full schema). PR2-4 extend this test as
 // they add health/weight/reminder/user serializers.
+
+describe('custom activity api shapes', () => {
+	it('LogRequest parses with and without customActivityId', () => {
+		const base = { companionId: 'c1', type: 'other' as const };
+		expect(LogRequest.safeParse(base).success).toBe(true);
+		expect(LogRequest.safeParse({ ...base, customActivityId: 'ca-1' }).success).toBe(true);
+		expect(LogRequest.safeParse({ ...base, customActivityId: '' }).success).toBe(false);
+	});
+
+	it('toApiDailyEvent emits customActivityId null for plain rows', () => {
+		const result = toApiDailyEvent({
+			id: 'e',
+			companionId: 'c',
+			type: 'walk',
+			notes: null,
+			durationMinutes: null,
+			subtypes: null,
+			loggedAt: new Date(),
+			createdAt: new Date(),
+			loggedBy: 'u',
+			eventGroupId: null,
+			customActivityId: null
+		});
+		expect(result.customActivityId).toBeNull();
+	});
+});
 
 describe('response schemas match their serializers', () => {
 	it('toApiDailyEvent output keys match LoggedEvent.shape', () => {

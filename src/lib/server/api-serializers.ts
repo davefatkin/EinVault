@@ -75,7 +75,8 @@ export function toApiDailyEvent(row: DailyEventRow) {
 		durationMinutes: row.durationMinutes,
 		subtypes: row.subtypes,
 		loggedAt: row.loggedAt,
-		eventGroupId: row.eventGroupId
+		eventGroupId: row.eventGroupId,
+		customActivityId: row.customActivityId
 	};
 }
 

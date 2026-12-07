@@ -75,7 +75,8 @@ export const POST = apiRouteZod(
 						notes: body.notes?.trim() || null,
 						durationMinutes: body.durationMinutes ?? null,
 						subtypes: body.subtypes ?? null,
-						loggedAt
+						loggedAt,
+						customActivityId: body.customActivityId ?? null
 					},
 					// A subtype no target can take is a client error; one that fits
 					// some targets is narrowed per row. Checked after authorization so
