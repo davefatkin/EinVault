@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { LOCALE_LABELS, parseAcceptLanguage, resolveLocale, t, tp } from './index';
+import { LOCALE_LABELS, parseAcceptLanguage, resolveLocale, t, tp, type Locale } from './index';
 
 describe('Simplified Chinese locale', () => {
 	it('recognizes browser and saved locale codes', () => {
@@ -59,6 +59,11 @@ describe('tp', () => {
 	it('falls back to other when the locale has no key for the category', () => {
 		// fr has no .many keys; large round numbers are "many" in recent CLDR.
 		expect(tp('fr', 'page.reminders.leadDays', 1_000_000)).toBe('1000000 jours');
+	});
+
+	it('falls back to English for an unknown locale instead of throwing', () => {
+		expect(tp('zh_CN' as Locale, 'page.reminders.leadDays', 2)).toBe('2 days');
+		expect(tp('' as Locale, 'page.reminders.leadDays', 1)).toBe('1 day');
 	});
 
 	it('keeps distinct one texts in a language without plurals', () => {
