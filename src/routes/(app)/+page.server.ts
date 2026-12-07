@@ -60,7 +60,10 @@ export const load: PageServerLoad = async ({ locals, parent, cookies }) => {
 			),
 			orderBy: (d, { desc }) => [desc(d.loggedAt), desc(d.createdAt)],
 			limit: RECENT_EVENT_LIMIT,
-			with: { logger: { columns: { displayName: true } } }
+			with: {
+				logger: { columns: { displayName: true } },
+				customActivity: { columns: { name: true, icon: true, hasDuration: true } }
+			}
 		}),
 		db.query.healthEvents.findMany({
 			where: and(

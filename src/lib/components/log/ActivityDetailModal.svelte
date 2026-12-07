@@ -7,16 +7,20 @@
 	import { Separator } from '#lib/components/ui/separator/index.js';
 	import { X, NotebookPen } from '@lucide/svelte';
 	import { renderMarkdown } from '#lib/markdown.js';
-	import { activityDisplayIcon, activityDisplayLabel } from '#lib/i18n/labels.js';
+	import { eventIcon, eventLabel } from '#lib/i18n/labels.js';
 	import { t, getLocale } from '#lib/i18n/index.js';
 	import type { UserRef } from '#lib/types.js';
 	import type { Species } from '#lib/activityTypes.js';
+	import type { CustomActivityOption } from '#lib/customActivities.js';
+	import { page } from '$app/state';
 
 	// The shared shape every activity-detail surface renders: icon/label with
 	// subtypes, logged time + byline, optional duration, markdown notes.
 	interface ActivityDetailEvent {
 		type: string;
 		subtypes: string[] | null;
+		customActivityId?: string | null;
+		customActivity?: { name: string; icon: string | null } | null;
 		notes: string | null;
 		durationMinutes: number | null;
 		loggedAt: Date | string;
@@ -40,6 +44,15 @@
 	} = $props();
 
 	const locale = getLocale();
+
+	// Archived activities are absent from the layout list, so they show no instructions.
+	const instructions = $derived(
+		event.customActivityId
+			? ((page.data.customActivities as CustomActivityOption[] | undefined)?.find(
+					(a) => a.id === event.customActivityId
+				)?.instructions ?? null)
+			: null
+	);
 
 	let dialogEl = $state<HTMLElement | null>(null);
 
@@ -99,8 +112,8 @@
 	>
 		<div class="flex items-center justify-between px-5 pt-5 pb-3">
 			<h2 class="font-semibold text-base text-foreground">
-				{activityDisplayIcon(event.type, event.subtypes, species)}
-				{activityDisplayLabel(locale, event.type, event.subtypes)}
+				{eventIcon(event, species)}
+				{eventLabel(locale, event)}
 			</h2>
 			<button
 				onclick={onclose}
@@ -118,7 +131,7 @@
 				<span class="w-20 shrink-0 text-xs font-medium text-muted-foreground">
 					{t(locale, 'page.dashboard.modalLabelType')}
 				</span>
-				<Badge variant="gold">{activityDisplayLabel(locale, event.type, event.subtypes)}</Badge>
+				<Badge variant="gold">{eventLabel(locale, event)}</Badge>
 			</div>
 			<div class="flex items-center gap-3">
 				<span class="w-20 shrink-0 text-xs font-medium text-muted-foreground">
@@ -146,6 +159,16 @@
 					</p>
 					<div class="prose prose-sm dark:prose-invert max-w-none">
 						{@html renderMarkdown(event.notes)}
+					</div>
+				</div>
+			{/if}
+			{#if instructions}
+				<div class="pt-1">
+					<p class="text-xs font-medium text-muted-foreground mb-1">
+						{t(locale, 'activity.howTo')}
+					</p>
+					<div class="prose prose-sm dark:prose-invert max-w-none">
+						{@html renderMarkdown(instructions)}
 					</div>
 				</div>
 			{/if}

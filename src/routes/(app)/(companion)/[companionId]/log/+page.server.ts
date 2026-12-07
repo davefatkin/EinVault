@@ -25,7 +25,10 @@ export const load: PageServerLoad = async ({ params }) => {
 			gte(schema.dailyEvents.loggedAt, todayStart)
 		),
 		orderBy: (d, { desc }) => [desc(d.loggedAt), desc(d.createdAt)],
-		with: { logger: { columns: { displayName: true } } }
+		with: {
+			logger: { columns: { displayName: true } },
+			customActivity: { columns: { name: true, icon: true, hasDuration: true } }
+		}
 	});
 
 	return { todayEvents };

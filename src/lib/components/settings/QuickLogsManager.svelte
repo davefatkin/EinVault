@@ -25,7 +25,7 @@
 	import { t, getLocale } from '#lib/i18n/index.js';
 	import type { DailyEventType, Species } from '#lib/activityTypes.js';
 	import { allowedTypesFor, isActivityAllowed } from '#lib/species.js';
-	import { activityDisplayIcon, activityItemLabel } from '#lib/i18n/labels.js';
+	import { eventIcon, activityItemLabel } from '#lib/i18n/labels.js';
 	import type { QuickLogItemView } from '#lib/quickLogItems.js';
 
 	interface QuickLogRow {
@@ -368,7 +368,7 @@
 							<span
 								class="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-gold/15 text-lg"
 							>
-								{activityDisplayIcon(row.type, row.subtypes)}
+								{eventIcon(row)}
 							</span>
 							<div class="flex-1 min-w-0">
 								<p class="font-medium truncate {row.isEnabled ? '' : 'text-muted-foreground'}">

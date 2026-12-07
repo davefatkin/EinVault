@@ -1092,6 +1092,7 @@ const messages = {
 	'quickLog.skipped.ended': '已跳过{name}：药物已结束',
 	'quickLog.skipped.beforeStart': '已跳过{name}：尚未开始',
 	'quickLog.skipped.other': '已跳过{name}',
+	'activity.howTo': '操作说明',
 	'quickLog.minutes': '{minutes} 分钟',
 	'quickLog.medicationLabel': '药物',
 	'quickLog.medicationPlaceholder': '选择药物',

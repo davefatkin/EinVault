@@ -17,12 +17,7 @@
 	import { enhance } from '$app/forms';
 	import { Separator } from '#lib/components/ui/separator/index.js';
 	import { renderMarkdown, stripMarkdown } from '#lib/markdown.js';
-	import {
-		activityTypeOptions,
-		activityDisplayIcon,
-		activityDisplayLabel,
-		speciesLabels
-	} from '#lib/i18n/labels.js';
+	import { activityTypeOptions, eventIcon, eventLabel, speciesLabels } from '#lib/i18n/labels.js';
 	import { SPECIES_QUICK_DEFAULTS, toSpecies } from '#lib/species.js';
 	import { tick } from 'svelte';
 	import { t, getLocale } from '#lib/i18n/index.js';
@@ -698,10 +693,10 @@
 								<span
 									class="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-gold/15 text-base"
 								>
-									{activityDisplayIcon(event.type, event.subtypes, species)}
+									{eventIcon(event, species)}
 								</span>
 								<Badge variant="gold" class="shrink-0">
-									{activityDisplayLabel(locale, event.type, event.subtypes)}
+									{eventLabel(locale, event)}
 								</Badge>
 								{#if event.durationMinutes}
 									<span class="text-xs text-muted-foreground shrink-0">

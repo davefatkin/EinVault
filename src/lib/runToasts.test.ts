@@ -82,6 +82,28 @@ describe('toastQuickLogRun', () => {
 		expect(t.dismissLabel).toBe('Dismiss');
 	});
 
+	it('names a custom activity item by its own name', () => {
+		const custom: QuickLogItemView = {
+			id: 'i4',
+			position: 3,
+			kind: 'activity',
+			type: 'other',
+			subtypes: [],
+			durationMinutes: null,
+			note: null,
+			customActivityId: 'ca1',
+			customActivity: { name: 'Scent work', icon: '👃', hasDuration: false }
+		};
+		toastQuickLogRun({
+			locale: 'en',
+			name: 'Morning',
+			items: [custom],
+			run: run({ doses: [] }),
+			undoAction: '?/undoQuickLog'
+		});
+		expect(addToast.mock.calls.at(-1)![0].description).toBe('Scent work');
+	});
+
 	it('adds a line for a skipped dose', () => {
 		const t = toast(run({ doses: [], skipped: [{ itemId: 'i3', reason: 'alreadyGiven' }] }));
 		expect(t.title).toBe('Morning logged');

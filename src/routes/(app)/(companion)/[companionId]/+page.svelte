@@ -33,8 +33,8 @@
 	import {
 		REMINDER_ICONS,
 		activityTypeOptions,
-		activityDisplayIcon,
-		activityDisplayLabel,
+		eventIcon,
+		eventLabel,
 		healthTypeLabel,
 		documentCategoryLabel,
 		reminderTypeLabel
@@ -999,12 +999,12 @@
 									<span
 										class="w-7 h-7 shrink-0 rounded-lg bg-gold/15 flex items-center justify-center text-base"
 									>
-										{activityDisplayIcon(event.type, event.subtypes, species)}
+										{eventIcon(event, species)}
 									</span>
 									<div class="flex-1 min-w-0">
 										<div class="flex items-center gap-2">
 											<Badge variant="gold" class="text-xs">
-												{activityDisplayLabel(locale, event.type, event.subtypes)}
+												{eventLabel(locale, event)}
 											</Badge>
 											{#if event.notes}
 												<span class="truncate text-xs text-muted-foreground">

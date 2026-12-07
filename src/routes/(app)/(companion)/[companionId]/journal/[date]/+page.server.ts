@@ -88,7 +88,10 @@ export const load: PageServerLoad = async ({ params, locals, parent }) => {
 			lt(schema.dailyEvents.loggedAt, dayEnd)
 		),
 		orderBy: (d, { desc }) => [desc(d.loggedAt), desc(d.createdAt)],
-		with: { logger: { columns: { displayName: true } } }
+		with: {
+			logger: { columns: { displayName: true } },
+			customActivity: { columns: { name: true, icon: true, hasDuration: true } }
+		}
 	});
 
 	const dayItems = (await getDayItems(companionId, { from: date, to: date })).get(date) ?? [];

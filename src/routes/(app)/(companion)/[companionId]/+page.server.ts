@@ -49,7 +49,10 @@ export const load: PageServerLoad = async ({ params, locals, parent, cookies }) 
 			where: eq(schema.dailyEvents.companionId, params.companionId),
 			orderBy: (d, { desc }) => [desc(d.loggedAt), desc(d.createdAt)],
 			limit: 10,
-			with: { logger: { columns: { displayName: true } } }
+			with: {
+				logger: { columns: { displayName: true } },
+				customActivity: { columns: { name: true, icon: true, hasDuration: true } }
+			}
 		}),
 		db.query.reminders.findMany({
 			where: and(

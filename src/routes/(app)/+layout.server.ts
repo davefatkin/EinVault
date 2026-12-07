@@ -2,6 +2,7 @@ import { redirect } from '@sveltejs/kit';
 import type { LayoutServerLoad } from './$types';
 import { db, schema } from '#lib/server/db/index.js';
 import { and, count, eq, inArray, isNull, lte } from 'drizzle-orm';
+import { listActiveCustomActivities } from '#lib/server/custom-activities.js';
 import { careStatus, type CareStatus } from '#lib/careStatus.js';
 
 export const load: LayoutServerLoad = async ({ locals }) => {
@@ -82,6 +83,7 @@ export const load: LayoutServerLoad = async ({ locals }) => {
 		companions,
 		archivedCompanions,
 		companionStatus,
-		openIncidentCounts
+		openIncidentCounts,
+		customActivities: await listActiveCustomActivities()
 	};
 };

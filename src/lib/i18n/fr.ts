@@ -1137,6 +1137,7 @@ const messages: Record<keyof Messages, string> = {
 	'quickLog.skipped.ended': '{name} ignoré : traitement terminé',
 	'quickLog.skipped.beforeStart': '{name} ignoré : pas encore commencé',
 	'quickLog.skipped.other': '{name} ignoré',
+	'activity.howTo': "Mode d'emploi",
 	'quickLog.minutes': '{minutes} min',
 	'quickLog.medicationLabel': 'Médicament',
 	'quickLog.medicationPlaceholder': 'Choisir un médicament',

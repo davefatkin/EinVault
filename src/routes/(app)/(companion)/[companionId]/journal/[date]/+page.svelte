@@ -61,12 +61,7 @@
 	import { SvelteDate } from 'svelte/reactivity';
 	import { localDatetimes } from '#lib/actions/localDatetimes.js';
 	import { t, getLocale } from '#lib/i18n/index.js';
-	import {
-		moodOptions,
-		activityDisplayIcon,
-		activityDisplayLabel,
-		ACTIVITY_HAS_DURATION
-	} from '#lib/i18n/labels.js';
+	import { moodOptions, eventIcon, eventLabel, ACTIVITY_HAS_DURATION } from '#lib/i18n/labels.js';
 	import type { DailyEventType } from '#lib/activityTypes.js';
 	import {
 		SPECIES_ACTIVITY_TYPES,
@@ -970,12 +965,12 @@
 									<span
 										class="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-gold/15 text-lg"
 									>
-										{activityDisplayIcon(event.type, event.subtypes, species)}
+										{eventIcon(event, species)}
 									</span>
 									<div class="flex-1 min-w-0">
 										<div class="flex items-center gap-2">
 											<Badge variant="gold">
-												{activityDisplayLabel(locale, event.type, event.subtypes)}
+												{eventLabel(locale, event)}
 											</Badge>
 											{#if event.durationMinutes}
 												<span class="text-xs text-muted-foreground">

@@ -1117,6 +1117,7 @@ const messages = {
 	'quickLog.skipped.ended': '{name} skipped: medication ended',
 	'quickLog.skipped.beforeStart': '{name} skipped: not started yet',
 	'quickLog.skipped.other': '{name} skipped',
+	'activity.howTo': 'How to',
 	'quickLog.minutes': '{minutes} min',
 	'quickLog.medicationLabel': 'Medication',
 	'quickLog.medicationPlaceholder': 'Choose a medication',
