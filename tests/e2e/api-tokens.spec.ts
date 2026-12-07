@@ -353,14 +353,6 @@ test.describe('api tokens', () => {
 		});
 		expect(ok.status()).toBe(201);
 
-		const readBack = await asMember.request.get(`${url}?companionId=${EIN}`, { headers: full });
-		const events = (await readBack.json()).events as {
-			customActivityId: string | null;
-			type: string;
-		}[];
-		expect(events.some((e) => e.customActivityId === 'ca-scent')).toBe(true);
-		expect(events.some((e) => e.customActivityId === null)).toBe(true);
-
 		const wrongType = await asMember.request.post(url, {
 			headers: full,
 			data: { companionId: EIN, type: 'walk', customActivityId: 'ca-scent' }
@@ -373,6 +365,15 @@ test.describe('api tokens', () => {
 			data: { companionId: EIN, type: 'other' }
 		});
 		expect(plain.status()).toBe(201);
+		const plainId = (await plain.json()).ids[0] as string;
+
+		const readBack = await asMember.request.get(`${url}?companionId=${EIN}`, { headers: full });
+		const events = (await readBack.json()).events as {
+			id: string;
+			customActivityId: string | null;
+		}[];
+		expect(events.some((e) => e.customActivityId === 'ca-scent')).toBe(true);
+		expect(events.find((e) => e.id === plainId)?.customActivityId).toBeNull();
 
 		const logOnly = {
 			Authorization: `Bearer ${await createToken(asMember, 'Custom log only', '/settings', 'write')}`
