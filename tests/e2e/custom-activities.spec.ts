@@ -373,4 +373,57 @@ test.describe('activity time card', () => {
 			await saveRange('4w');
 		}
 	});
+
+	test('all time lists totals and keeps hidden rows', async ({ asMember }) => {
+		const card = asMember.getByTestId('activity-time');
+		const totals = asMember.getByRole('list', { name: 'All-time totals' });
+		const row = (name: RegExp | string) => totals.getByRole('listitem').filter({ hasText: name });
+		const toggleButton = (name: RegExp | string) => row(name).getByRole('button');
+		const saved = (action: string) =>
+			asMember.waitForResponse((r) => r.url().includes(action) && r.request().method() === 'POST');
+		const saveRange = async (label: string) => {
+			const done = saved('setActivityTimeWeeks');
+			await card.getByRole('button', { name: label, exact: true }).click();
+			await done;
+		};
+		const toggle = async (name: RegExp | string) => {
+			const done = saved('setActivityTimeHidden');
+			await toggleButton(name).click();
+			await done;
+		};
+		const allButton = card.getByRole('button', { name: 'All', exact: true });
+
+		await asMember.goto(`/${EIN}`);
+		await waitForHydration(asMember);
+		try {
+			await saveRange('All');
+			await expect(allButton).toHaveAttribute('aria-pressed', 'true');
+
+			await expect(row(/Scent work/)).toContainText(/\d+ sessions?/);
+			await expect(row('Tooth brushing')).toContainText(/\d+m/);
+			await expect(row(/Meal/)).toHaveCount(0);
+
+			await toggle(/Scent work/);
+			await expect(toggleButton(/Scent work/)).toHaveAttribute('aria-pressed', 'false');
+			await expect(totals.getByRole('listitem').last()).toContainText('Scent work');
+
+			await asMember.reload();
+			await waitForHydration(asMember);
+			await expect(allButton).toHaveAttribute('aria-pressed', 'true');
+			await expect(toggleButton(/Scent work/)).toHaveAttribute('aria-pressed', 'false');
+			await expect(totals.getByRole('listitem').last()).toContainText('Scent work');
+		} finally {
+			// Shared asMember user: restore the defaults for later tests.
+			await asMember.goto(`/${EIN}`);
+			await waitForHydration(asMember);
+			if (await allButton.isVisible()) {
+				if ((await allButton.getAttribute('aria-pressed')) === 'true') {
+					if ((await toggleButton(/Scent work/).getAttribute('aria-pressed')) === 'false') {
+						await toggle(/Scent work/);
+					}
+				}
+			}
+			await saveRange('4w');
+		}
+	});
 });
