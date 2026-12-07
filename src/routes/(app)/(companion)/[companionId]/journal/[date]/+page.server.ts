@@ -235,7 +235,12 @@ export const actions: Actions = {
 		if (!id) return fail(400, { error: t(locals.locale, 'error.missingId') });
 		if (!choice) return fail(400, { error: t(locals.locale, 'error.eventTypeRequired') });
 
-		const resolved = await resolveActivityUpdate(companionId, id, choice, data.getAll('subtypes'));
+		const resolved = await resolveActivityUpdate(
+			companionId,
+			id,
+			choice.type,
+			data.getAll('subtypes')
+		);
 		if (!resolved.ok)
 			return resolved.code === 'notFound'
 				? fail(404, { error: t(locals.locale, 'error.eventNotFound') })

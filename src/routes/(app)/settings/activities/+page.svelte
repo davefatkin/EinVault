@@ -8,6 +8,7 @@
 	import { Button } from '#lib/components/ui/button/index.js';
 	import { Card, CardHeader, CardTitle, CardContent } from '#lib/components/ui/card/index.js';
 	import { t, getLocale } from '#lib/i18n/index.js';
+	import { eventIcon } from '#lib/i18n/labels.js';
 	import { formatMinutes } from '#lib/customActivities.js';
 
 	let { data, form }: { data: PageData; form: ActionData } = $props();
@@ -69,7 +70,7 @@
 							<span
 								class="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-gold/15 text-lg"
 							>
-								{activity.icon ?? ''}
+								{eventIcon({ type: 'other', customActivity: activity })}
 							</span>
 							<div class="min-w-0 flex-1">
 								<p class="font-medium truncate">{activity.name}</p>
@@ -136,7 +137,7 @@
 						<span
 							class="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-muted text-lg"
 						>
-							{activity.icon ?? ''}
+							{eventIcon({ type: 'other', customActivity: activity })}
 						</span>
 						<p class="min-w-0 flex-1 truncate font-medium text-muted-foreground">
 							{activity.name}

@@ -63,7 +63,7 @@
 	// svelte-ignore state_referenced_locally
 	const initialCustomId = initialType ? choiceCustomId(initialType) : null;
 	// svelte-ignore state_referenced_locally
-	let selectedType = $state<string>(
+	let selectedType = $state<string | null>(
 		initialType &&
 			((typeList as readonly string[]).includes(initialType) ||
 				(initialCustomId !== null &&

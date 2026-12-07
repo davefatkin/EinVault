@@ -24,7 +24,7 @@
 		types: readonly DailyEventType[];
 		/** Active custom activities, offered after the built-ins. */
 		customActivities?: CustomActivityOption[];
-		selected?: string;
+		selected?: string | null;
 		current?: string | null;
 		currentCustom?: CustomActivityRef | null;
 		species?: Species;
@@ -66,7 +66,7 @@
 
 	let selectedCustom = $derived.by(() => {
 		// A form reset clears the bound radio group to null.
-		const id = choiceCustomId(selected ?? '');
+		const id = choiceCustomId(selected);
 		return id ? (customActivities.find((c) => c.id === id) ?? null) : null;
 	});
 </script>

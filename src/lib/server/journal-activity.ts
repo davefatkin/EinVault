@@ -10,7 +10,7 @@ import type { DailyEventType } from '#lib/activityTypes.js';
 export async function resolveActivityUpdate(
 	companionId: string,
 	eventId: string,
-	choice: { type: DailyEventType; customActivityId: string | null },
+	type: DailyEventType,
 	rawSubtypes: unknown
 ): Promise<
 	| { ok: true; subtypes: string[] | null }
@@ -22,7 +22,6 @@ export async function resolveActivityUpdate(
 	});
 	if (!existing) return { ok: false, code: 'notFound' };
 
-	const { type } = choice;
 	if (existing.type === type) {
 		const list = parseSubtypes(type, rawSubtypes);
 		return { ok: true, subtypes: list.length ? list : null };

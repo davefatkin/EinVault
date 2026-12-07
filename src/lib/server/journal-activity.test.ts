@@ -36,39 +36,19 @@ describe('resolveActivityUpdate', () => {
 	});
 
 	it('keeps a now-disallowed type and its subtypes when the type is unchanged', async () => {
-		const res = await resolveActivityUpdate(
-			catId,
-			oldId,
-			{ type: 'bathroom', customActivityId: null },
-			['pee']
-		);
+		const res = await resolveActivityUpdate(catId, oldId, 'bathroom', ['pee']);
 		expect(res).toEqual({ ok: true, subtypes: ['pee'] });
 	});
 	it('rejects switching to a disallowed type', async () => {
-		const res = await resolveActivityUpdate(
-			catId,
-			litterEventId,
-			{ type: 'bathroom', customActivityId: null },
-			[]
-		);
+		const res = await resolveActivityUpdate(catId, litterEventId, 'bathroom', []);
 		expect(res).toEqual({ ok: false, code: 'typeNotAllowedForSpecies' });
 	});
 	it('narrows subtypes by species when the type changes', async () => {
-		const res = await resolveActivityUpdate(
-			catId,
-			oldId,
-			{ type: 'walk', customActivityId: null },
-			['leash', 'hike']
-		);
+		const res = await resolveActivityUpdate(catId, oldId, 'walk', ['leash', 'hike']);
 		expect(res).toEqual({ ok: true, subtypes: ['leash'] });
 	});
 	it("notFound for another companion's event", async () => {
-		const res = await resolveActivityUpdate(
-			catId,
-			'nope',
-			{ type: 'meal', customActivityId: null },
-			[]
-		);
+		const res = await resolveActivityUpdate(catId, 'nope', 'meal', []);
 		expect(res).toEqual({ ok: false, code: 'notFound' });
 	});
 });

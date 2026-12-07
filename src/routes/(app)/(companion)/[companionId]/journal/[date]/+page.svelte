@@ -310,16 +310,16 @@
 
 	let showActivityForm = $state(false);
 	// svelte-ignore state_referenced_locally
-	let selectedType = $state<string>(defaultActivityType(species));
+	let selectedType = $state<string | null>(defaultActivityType(species));
 	// The stored type of the pick ('other' for a custom activity). The form's
 	// reset after a save clears the bound radio group to null, hence the guard.
-	let selectedEventType = $derived(choiceType(selectedType ?? '') ?? '');
+	let selectedEventType = $derived(choiceType(selectedType) ?? '');
 	// This page isn't remounted when the companion switcher changes the route
 	// param, so fall back to the new species' default if the pick doesn't fit.
 	$effect(() => {
 		if (!isActivityAllowed(species, selectedEventType)) selectedType = defaultActivityType(species);
 	});
-	let hasDuration = $derived(choiceHasDuration(selectedType ?? '', data.customActivities));
+	let hasDuration = $derived(choiceHasDuration(selectedType, data.customActivities));
 	let duration = $state('');
 	let addActivitySubtypes = $state<string[]>([]);
 	let siblingCompanions = $derived(
@@ -346,7 +346,7 @@
 	let editingActivityId = $state<string | null>(null);
 	// Like selectedType, a form reset can leave this null while the editor is open.
 	// svelte-ignore state_referenced_locally
-	let editActivityType = $state<string>(defaultActivityType(species));
+	let editActivityType = $state<string | null>(defaultActivityType(species));
 	// The edited event's saved choice, kept pickable even when the species no
 	// longer allows it (logged before a species change) or its custom activity
 	// is archived.
@@ -365,13 +365,11 @@
 	// layout list, so its own setting comes from the event.
 	function editShowsDuration(event: (typeof data.dailyEvents)[0]) {
 		if (event.durationMinutes != null) return true;
-		const archived =
-			event.customActivityId &&
-			event.customActivity &&
-			!data.customActivities.some((c) => c.id === event.customActivityId)
-				? [{ id: event.customActivityId, hasDuration: event.customActivity.hasDuration }]
-				: [];
-		return choiceHasDuration(editActivityType ?? '', [...data.customActivities, ...archived]);
+		const saved =
+			event.customActivityId && event.customActivity
+				? { id: event.customActivityId, hasDuration: event.customActivity.hasDuration }
+				: null;
+		return choiceHasDuration(editActivityType, data.customActivities, saved);
 	}
 
 	let confirmOpen = $state(false);
@@ -897,7 +895,7 @@
 									<!-- While the saved type is unchanged, saved subtypes outside the
 									species list stay offered so they survive the edit. -->
 									<SubtypePills
-										type={choiceType(editActivityType ?? '') ?? ''}
+										type={choiceType(editActivityType) ?? ''}
 										bind:selected={editActivitySubtypes}
 										{species}
 										values={editActivityType === editActivityOriginalType

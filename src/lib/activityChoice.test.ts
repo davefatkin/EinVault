@@ -23,5 +23,23 @@ describe('activity choice', () => {
 		expect(choiceHasDuration('custom:x', [{ id: 'x', hasDuration: true }])).toBe(true);
 		expect(choiceHasDuration('custom:nope', [])).toBe(false);
 		expect(choiceHasDuration('walk', [])).toBe(true);
+		expect(choiceHasDuration('bogus', [])).toBe(false);
+	});
+	it('choiceHasDuration uses the saved fallback for an archived activity', () => {
+		expect(choiceHasDuration('custom:old', [], { id: 'old', hasDuration: true })).toBe(true);
+		expect(choiceHasDuration('custom:old', [], { id: 'old', hasDuration: false })).toBe(false);
+		expect(choiceHasDuration('custom:old', [], { id: 'other', hasDuration: true })).toBe(false);
+		// The live list wins over the saved copy.
+		expect(
+			choiceHasDuration('custom:x', [{ id: 'x', hasDuration: false }], {
+				id: 'x',
+				hasDuration: true
+			})
+		).toBe(false);
+	});
+	it('choiceHasDuration is false for a null or empty choice', () => {
+		expect(choiceHasDuration(null, [])).toBe(false);
+		expect(choiceHasDuration(undefined, [])).toBe(false);
+		expect(choiceHasDuration('', [])).toBe(false);
 	});
 });
