@@ -1115,7 +1115,9 @@ const messages: Record<keyof Messages, string> = {
 	'activities.nameLabel': 'Nom',
 	'activities.namePlaceholder': 'Travail olfactif',
 	'activities.iconLabel': 'Icône',
-	'activities.iconHint': 'Un emoji, facultatif.',
+	'activities.iconNone': 'Aucune',
+	'activities.iconOtherLabel': 'Autre emoji',
+	'activities.iconOtherHint': 'Windows : Win + . (point). Mac : Contrôle + Commande + Espace.',
 	'activities.instructionsLabel': 'Instructions',
 	'activities.instructionsPlaceholder':
 		"Étapes ou conseils facultatifs affichés comme « Comment faire » lors de l'enregistrement.",

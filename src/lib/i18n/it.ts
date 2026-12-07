@@ -1107,7 +1107,9 @@ const messages: Record<keyof Messages, string> = {
 	'activities.nameLabel': 'Nome',
 	'activities.namePlaceholder': 'Lavoro di fiuto',
 	'activities.iconLabel': 'Icona',
-	'activities.iconHint': 'Un emoji, facoltativo.',
+	'activities.iconNone': 'Nessuna',
+	'activities.iconOtherLabel': 'Altro emoji',
+	'activities.iconOtherHint': 'Windows: Win + . (punto). Mac: Control + Comando + Spazio.',
 	'activities.instructionsLabel': 'Istruzioni',
 	'activities.instructionsPlaceholder':
 		'Passaggi o consigli facoltativi mostrati come «Come fare» durante la registrazione.',

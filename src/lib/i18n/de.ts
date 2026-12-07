@@ -1116,7 +1116,9 @@ const messages: Record<keyof Messages, string> = {
 	'activities.nameLabel': 'Name',
 	'activities.namePlaceholder': 'Nasenarbeit',
 	'activities.iconLabel': 'Symbol',
-	'activities.iconHint': 'Ein Emoji, optional.',
+	'activities.iconNone': 'Keins',
+	'activities.iconOtherLabel': 'Anderes Emoji',
+	'activities.iconOtherHint': 'Windows: Win + . (Punkt). Mac: Control + Befehl + Leertaste.',
 	'activities.instructionsLabel': 'Anleitung',
 	'activities.instructionsPlaceholder':
 		"Optionale Schritte oder Tipps, die beim Eintragen als „So geht's“ angezeigt werden.",

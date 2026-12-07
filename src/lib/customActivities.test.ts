@@ -1,5 +1,10 @@
 import { describe, it, expect } from 'vitest';
-import { isValidIcon, durationAllowed, formatMinutes } from './customActivities';
+import {
+	isValidIcon,
+	durationAllowed,
+	formatMinutes,
+	SUGGESTED_ACTIVITY_ICONS
+} from './customActivities';
 
 describe('isValidIcon', () => {
 	it('accepts a single grapheme', () => {
@@ -32,5 +37,13 @@ describe('formatMinutes', () => {
 		expect(formatMinutes(45)).toBe('45m');
 		expect(formatMinutes(60)).toBe('1h');
 		expect(formatMinutes(0)).toBe('0m');
+	});
+});
+
+describe('SUGGESTED_ACTIVITY_ICONS', () => {
+	it('are each one valid icon, with no repeats', () => {
+		expect(SUGGESTED_ACTIVITY_ICONS.length).toBeGreaterThan(10);
+		for (const icon of SUGGESTED_ACTIVITY_ICONS) expect(isValidIcon(icon), icon).toBe(true);
+		expect(new Set(SUGGESTED_ACTIVITY_ICONS).size).toBe(SUGGESTED_ACTIVITY_ICONS.length);
 	});
 });

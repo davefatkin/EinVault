@@ -1,4 +1,4 @@
-import type { Page } from '@playwright/test';
+import type { Locator, Page } from '@playwright/test';
 import { test, expect } from '../lib/fixtures';
 import { waitForHydration } from '../lib/hydration';
 
@@ -146,11 +146,53 @@ test.describe('custom activities management page', () => {
 	async function create(page: Page, name: string, icon = '', instructions = '') {
 		const form = page.locator('form[action="?/create"]');
 		await form.locator('input[name="name"]').fill(name);
-		await form.locator('input[name="icon"]').fill(icon);
+		if (icon) await pickIcon(form, icon);
 		if (instructions) await form.locator('textarea[name="instructions"]').fill(instructions);
 		await form.getByRole('button', { name: 'Add activity' }).click();
 	}
 	const row = (page: Page, name: string) => page.locator(`[data-activity="${name}"]`);
+	const iconChoice = (form: Locator, icon: string) =>
+		form
+			.locator('label')
+			.filter({ has: form.page().locator(`input[type="radio"][value="${icon}"]`) });
+	// A suggested icon is one tap; anything else goes in the Other box.
+	async function pickIcon(form: Locator, icon: string) {
+		if ((await iconChoice(form, icon).count()) > 0) await iconChoice(form, icon).click();
+		else await form.getByLabel('Other emoji').fill(icon);
+	}
+
+	test('icon picker: a suggestion, any other emoji, then none', async ({ asMember }) => {
+		const name = `Fetch ${uniq()}`;
+		await asMember.goto('/settings/activities');
+		await waitForHydration(asMember);
+		const createForm = asMember.locator('form[action="?/create"]');
+		// Nothing is picked until the user picks.
+		await expect(createForm.locator('input[name="icon"]')).toHaveValue('');
+		await expect(createForm.locator('input[type="radio"][value=""]')).toBeChecked();
+		await iconChoice(createForm, '🎾').click();
+		await expect(createForm.locator('input[name="icon"]')).toHaveValue('🎾');
+		await create(asMember, name);
+		await expect(row(asMember, name).getByText('🎾')).toBeVisible();
+		// The create form starts over after a save.
+		await expect(createForm.locator('input[type="radio"][value=""]')).toBeChecked();
+
+		const edit = asMember.locator('form[action="?/update"]');
+		await row(asMember, name).getByRole('button', { name: 'Edit' }).click();
+		await expect(edit.locator('input[type="radio"][value="🎾"]')).toBeChecked();
+		await expect(edit.getByLabel('Other emoji')).toHaveValue('');
+		await edit.getByLabel('Other emoji').fill('🐽');
+		await expect(edit.locator('input[type="radio"][value="🎾"]')).not.toBeChecked();
+		await edit.getByRole('button', { name: 'Save', exact: true }).click();
+		await expect(row(asMember, name).getByText('🐽')).toBeVisible();
+
+		await row(asMember, name).getByRole('button', { name: 'Edit' }).click();
+		await expect(edit.getByLabel('Other emoji')).toHaveValue('🐽');
+		await iconChoice(edit, '').click();
+		await expect(edit.getByLabel('Other emoji')).toHaveValue('');
+		await edit.getByRole('button', { name: 'Save', exact: true }).click();
+		await expect(row(asMember, name).getByRole('button', { name: 'Edit' })).toBeVisible();
+		await expect(row(asMember, name).getByText('🐽')).toHaveCount(0);
+	});
 
 	test('create, edit, archive and unarchive', async ({ asMember }) => {
 		const name = `Nose games ${uniq()}`;

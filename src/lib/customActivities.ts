@@ -5,6 +5,33 @@ export const CUSTOM_ACTIVITY_NAME_MAX = 60;
 export const CUSTOM_ACTIVITY_INSTRUCTIONS_MAX = 5000;
 export const CUSTOM_ACTIVITY_ICON_MAX = 16;
 
+/**
+ * One-tap icon choices on the custom activity form. Emoji 12 or older, so they
+ * render on Windows 10 too. Any other emoji can still be typed in.
+ */
+export const SUGGESTED_ACTIVITY_ICONS = [
+	'👃',
+	'🦮',
+	'🐕',
+	'🐈',
+	'🎾',
+	'🦴',
+	'🥏',
+	'🏃',
+	'🏊',
+	'🚧',
+	'🎯',
+	'🧠',
+	'🧩',
+	'🐾',
+	'🦷',
+	'✂️',
+	'🛁',
+	'🧘',
+	'🚗',
+	'🌳'
+] as const;
+
 export type CustomActivityOption = {
 	id: string;
 	name: string;

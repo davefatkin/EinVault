@@ -8,6 +8,7 @@
 	import {
 		CUSTOM_ACTIVITY_NAME_MAX,
 		CUSTOM_ACTIVITY_ICON_MAX,
+		SUGGESTED_ACTIVITY_ICONS,
 		type CustomActivityOption
 	} from '#lib/customActivities.js';
 
@@ -25,6 +26,14 @@
 
 	// svelte-ignore state_referenced_locally
 	let instructions = $state(activity?.instructions ?? '');
+
+	// The posted icon. A suggestion sets it with one tap; the "Other" box takes
+	// any emoji and starts filled when the saved icon isn't a suggestion.
+	const suggested: readonly string[] = SUGGESTED_ACTIVITY_ICONS;
+	// svelte-ignore state_referenced_locally
+	let icon = $state(activity?.icon ?? '');
+	// svelte-ignore state_referenced_locally
+	let otherIcon = $state(activity?.icon && !suggested.includes(activity.icon) ? activity.icon : '');
 </script>
 
 <form
@@ -35,6 +44,8 @@
 			await update({ reset: !activity });
 			if (result.type === 'success') {
 				instructions = '';
+				icon = '';
+				otherIcon = '';
 				ondone?.();
 			}
 		}}
@@ -52,33 +63,59 @@
 		</div>
 	{/if}
 
-	<div class="grid gap-4 sm:grid-cols-[1fr_8rem]">
-		<div class="space-y-1.5">
-			<Label for="{uid}-name">{t(locale, 'activities.nameLabel')}</Label>
-			<Input
-				id="{uid}-name"
-				name="name"
-				required
-				maxlength={CUSTOM_ACTIVITY_NAME_MAX}
-				value={activity?.name ?? ''}
-				placeholder={t(locale, 'activities.namePlaceholder')}
-			/>
+	<div class="space-y-1.5">
+		<Label for="{uid}-name">{t(locale, 'activities.nameLabel')}</Label>
+		<Input
+			id="{uid}-name"
+			name="name"
+			required
+			maxlength={CUSTOM_ACTIVITY_NAME_MAX}
+			value={activity?.name ?? ''}
+			placeholder={t(locale, 'activities.namePlaceholder')}
+		/>
+	</div>
+
+	<fieldset class="space-y-2">
+		<legend class="text-sm font-medium">{t(locale, 'activities.iconLabel')}</legend>
+		<input type="hidden" name="icon" value={icon} />
+		<div class="flex flex-wrap gap-1.5">
+			{#each ['', ...suggested] as choice (choice)}
+				<label
+					class="flex h-9 min-w-9 cursor-pointer items-center justify-center rounded-lg border border-border px-2 text-lg transition-colors hover:bg-muted has-checked:border-primary has-checked:bg-primary/10 has-checked:ring-2 has-checked:ring-primary/40 has-focus-visible:ring-2 has-focus-visible:ring-ring"
+				>
+					<input
+						type="radio"
+						name="{uid}-icon-choice"
+						value={choice}
+						bind:group={icon}
+						onchange={() => (otherIcon = '')}
+						class="sr-only"
+					/>
+					{#if choice}
+						{choice}
+					{:else}
+						<span class="text-sm text-muted-foreground">{t(locale, 'activities.iconNone')}</span>
+					{/if}
+				</label>
+			{/each}
 		</div>
-		<div class="space-y-1.5">
-			<Label for="{uid}-icon">{t(locale, 'activities.iconLabel')}</Label>
+		<div class="flex flex-wrap items-center gap-x-3 gap-y-1">
+			<Label for="{uid}-icon-other" class="text-sm font-normal text-muted-foreground">
+				{t(locale, 'activities.iconOtherLabel')}
+			</Label>
 			<Input
-				id="{uid}-icon"
-				name="icon"
+				id="{uid}-icon-other"
+				class="w-20 text-center text-lg"
 				maxlength={CUSTOM_ACTIVITY_ICON_MAX}
-				value={activity?.icon ?? ''}
-				placeholder="👃"
+				bind:value={otherIcon}
+				oninput={() => (icon = otherIcon.trim())}
 				aria-describedby="{uid}-icon-hint"
 			/>
-			<p id="{uid}-icon-hint" class="text-xs text-muted-foreground">
-				{t(locale, 'activities.iconHint')}
+			<p id="{uid}-icon-hint" class="hidden text-xs text-muted-foreground sm:block">
+				{t(locale, 'activities.iconOtherHint')}
 			</p>
 		</div>
-	</div>
+	</fieldset>
 
 	<div class="space-y-1.5">
 		<Label for="{uid}-instructions">{t(locale, 'activities.instructionsLabel')}</Label>

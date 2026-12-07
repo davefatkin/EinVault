@@ -1112,7 +1112,9 @@ const messages: Record<keyof Messages, string> = {
 	'activities.nameLabel': 'Nombre',
 	'activities.namePlaceholder': 'Trabajo de olfato',
 	'activities.iconLabel': 'Icono',
-	'activities.iconHint': 'Un emoji, opcional.',
+	'activities.iconNone': 'Ninguno',
+	'activities.iconOtherLabel': 'Otro emoji',
+	'activities.iconOtherHint': 'Windows: Win + . (punto). Mac: Control + Comando + Espacio.',
 	'activities.instructionsLabel': 'Instrucciones',
 	'activities.instructionsPlaceholder':
 		'Pasos o consejos opcionales que se muestran como «Cómo hacerlo» al registrar.',
