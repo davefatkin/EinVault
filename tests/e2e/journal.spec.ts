@@ -304,7 +304,7 @@ test.describe('journal day editor', () => {
 				.getByRole('link', { name: new RegExp(name) });
 			await expect(row).toHaveCount(1);
 			await expect(row).toContainText('5 mg');
-			await expect(row).toContainText('Jet');
+			await expect(row).toContainText(/Jet,\s\S/);
 			await expect(row.locator('time')).toHaveCount(2);
 
 			await row.click();

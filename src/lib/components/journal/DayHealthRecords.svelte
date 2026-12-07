@@ -116,9 +116,12 @@
 									{item.name}{#if item.doseLabel}&nbsp;· {item.doseLabel}{/if}
 								</span>
 								<span class="block text-xs text-muted-foreground">
-									{#each item.doses as dose, i (dose.id)}{#if i > 0},
-										{/if}<LocalTime date={dose.at} format="time" />{#if dose.givenBy}&nbsp;· {dose
-												.givenBy.displayName}{/if}{/each}
+									{#each item.doses as dose, i (dose.id)}
+										<span>
+											<LocalTime date={dose.at} format="time" />{#if dose.givenBy}&nbsp;· {dose
+													.givenBy.displayName}{/if}{#if i < item.doses.length - 1},&nbsp;{/if}
+										</span>
+									{/each}
 								</span>
 							</span>
 						</a>
