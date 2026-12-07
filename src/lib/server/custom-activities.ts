@@ -7,6 +7,7 @@ import {
 	isValidIcon,
 	type CustomActivityOption
 } from '#lib/customActivities.js';
+import type { DailyEventType } from '#lib/activityTypes.js';
 
 const { customActivities, dailyEvents } = schema;
 
@@ -238,4 +239,23 @@ export async function listManagedCustomActivities(): Promise<ManagedCustomActivi
 			lastLoggedAt: t ? new Date(t.last * 1000) : null
 		};
 	});
+}
+
+/**
+ * Validates a parsed activity choice against the custom activity table. A custom
+ * id requires type `other` and an existing row; archived rows are accepted so
+ * old shortcuts and edits keep working.
+ */
+export async function resolveCustomActivityChoice(choice: {
+	type: DailyEventType;
+	customActivityId: string | null;
+}): Promise<
+	| { ok: true; custom: { id: string; hasDuration: boolean } | null }
+	| { ok: false; code: 'invalidActivity' }
+> {
+	if (!choice.customActivityId) return { ok: true, custom: null };
+	if (choice.type !== 'other') return { ok: false, code: 'invalidActivity' };
+	const row = await findCustomActivity(choice.customActivityId);
+	if (!row) return { ok: false, code: 'invalidActivity' };
+	return { ok: true, custom: { id: row.id, hasDuration: row.hasDuration } };
 }

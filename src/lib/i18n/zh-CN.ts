@@ -128,6 +128,7 @@ const messages = {
 	'error.incidentTypeChange': '异常情况不能与其他事件类型互相转换。',
 	'error.typeRequired': '请选择类型。',
 	'error.invalidSubtype': '此活动不支持所选的细分类别。',
+	'error.invalidActivity': '该自定义活动不存在。',
 	'error.typeNotAllowedForSpecies': '这类宠物不支持该活动。',
 	'error.speciesRequired': '请选择宠物类别。',
 	'error.displayNameRequired': '请输入显示名称。',

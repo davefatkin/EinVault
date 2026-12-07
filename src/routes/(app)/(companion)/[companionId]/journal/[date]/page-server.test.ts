@@ -402,3 +402,120 @@ describe('load attachableDocuments', () => {
 		expect((await loadFor(false)).attachableDocuments).toEqual([]);
 	});
 });
+
+describe('custom activities (route actions)', () => {
+	const companionId = 'ps-custom';
+	const userId = 'ps-custom-member';
+	const now = new Date();
+
+	beforeAll(async () => {
+		await db.insert(schema.users).values({
+			id: userId,
+			username: userId,
+			displayName: 'Member',
+			role: 'member'
+		} as typeof schema.users.$inferInsert);
+		await db.insert(schema.companions).values({
+			id: companionId,
+			name: 'Custom Dog',
+			species: 'dog'
+		} as typeof schema.companions.$inferInsert);
+		await db.insert(schema.customActivities).values([
+			{ id: 'ps-timed', name: 'Scent work', hasDuration: true, createdAt: now, updatedAt: now },
+			{ id: 'ps-untimed', name: 'Grooming', hasDuration: false, createdAt: now, updatedAt: now }
+		]);
+	});
+
+	function event(formEntries: [string, string][]) {
+		const form = new FormData();
+		for (const [k, v] of formEntries) form.append(k, v);
+		return {
+			params: { companionId, date: '2026-01-01' },
+			request: { formData: async () => form },
+			locals: { user: { id: userId, role: 'member' as const }, locale: 'en' as const }
+		} as Parameters<typeof actions.addActivity>[0];
+	}
+
+	async function seed(id: string, values: Partial<typeof schema.dailyEvents.$inferInsert>) {
+		await db.insert(schema.dailyEvents).values({
+			id,
+			companionId,
+			type: 'walk',
+			loggedAt: now,
+			...values
+		} as typeof schema.dailyEvents.$inferInsert);
+	}
+
+	function row(id: string) {
+		return db.query.dailyEvents.findFirst({ where: eq(schema.dailyEvents.id, id) });
+	}
+
+	it('addActivity stores a custom activity with its duration', async () => {
+		await actions.addActivity(
+			event([
+				['type', 'custom:ps-timed'],
+				['durationMinutes', '45'],
+				['notes', 'add-timed']
+			])
+		);
+		const rows = await db.query.dailyEvents.findMany({
+			where: eq(schema.dailyEvents.notes, 'add-timed')
+		});
+		expect(rows).toHaveLength(1);
+		expect(rows[0]).toMatchObject({
+			type: 'other',
+			customActivityId: 'ps-timed',
+			durationMinutes: 45
+		});
+	});
+
+	it('addActivity rejects a missing custom activity', async () => {
+		const result = await actions.addActivity(event([['type', 'custom:missing']]));
+		expect(result).toMatchObject({ status: 400 });
+	});
+
+	it('updateActivity switching a custom entry to walk clears the id', async () => {
+		await seed('ps-u1', { type: 'other', customActivityId: 'ps-timed' });
+		await actions.updateActivity(
+			event([
+				['id', 'ps-u1'],
+				['type', 'walk']
+			])
+		);
+		expect(await row('ps-u1')).toMatchObject({ type: 'walk', customActivityId: null });
+	});
+
+	it('updateActivity switching walk to a custom activity sets the id', async () => {
+		await seed('ps-u2', { type: 'walk' });
+		await actions.updateActivity(
+			event([
+				['id', 'ps-u2'],
+				['type', 'custom:ps-timed']
+			])
+		);
+		expect(await row('ps-u2')).toMatchObject({ type: 'other', customActivityId: 'ps-timed' });
+	});
+
+	it('updateActivity keeps the stored duration when the field is not sent', async () => {
+		await seed('ps-u3', { type: 'other', customActivityId: 'ps-untimed', durationMinutes: 40 });
+		await actions.updateActivity(
+			event([
+				['id', 'ps-u3'],
+				['type', 'custom:ps-untimed']
+			])
+		);
+		expect((await row('ps-u3'))?.durationMinutes).toBe(40);
+	});
+
+	it('updateActivity stores null for an empty duration field', async () => {
+		await seed('ps-u4', { type: 'walk', durationMinutes: 30 });
+		await actions.updateActivity(
+			event([
+				['id', 'ps-u4'],
+				['type', 'walk'],
+				['durationMinutes', '']
+			])
+		);
+		expect((await row('ps-u4'))?.durationMinutes).toBeNull();
+	});
+});

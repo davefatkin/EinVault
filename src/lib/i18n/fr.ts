@@ -131,6 +131,7 @@ const messages: Record<keyof Messages, string> = {
 		"Un incident ne peut pas être changé en un autre type, ni créé à partir d'un autre type.",
 	'error.typeRequired': 'Le type est requis.',
 	'error.invalidSubtype': 'Sous-type invalide pour cette activité',
+	'error.invalidActivity': "Cette activité personnalisée n'existe pas.",
 	'error.typeNotAllowedForSpecies': "Cette activité n'est pas disponible pour ce compagnon.",
 	'error.speciesRequired': 'Choisissez une espèce.',
 	'error.displayNameRequired': "Le nom d'affichage est requis.",

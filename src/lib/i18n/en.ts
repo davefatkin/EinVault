@@ -128,6 +128,7 @@ const messages = {
 		"Incidents can't be changed to another type, or created from another type.",
 	'error.typeRequired': 'Type is required.',
 	'error.invalidSubtype': 'Invalid subtype for this activity type',
+	'error.invalidActivity': "That custom activity doesn't exist.",
 	'error.typeNotAllowedForSpecies': "That activity isn't available for this companion.",
 	'error.speciesRequired': 'Choose a species.',
 	'error.displayNameRequired': 'Display name is required.',

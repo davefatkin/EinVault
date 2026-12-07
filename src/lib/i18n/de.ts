@@ -131,6 +131,7 @@ const messages: Record<keyof Messages, string> = {
 		'Vorfälle können nicht in einen anderen Typ geändert oder aus einem anderen Typ erstellt werden.',
 	'error.typeRequired': 'Typ ist erforderlich.',
 	'error.invalidSubtype': 'Ungültiger Untertyp für diese Aktivität',
+	'error.invalidActivity': 'Diese eigene Aktivität existiert nicht.',
 	'error.typeNotAllowedForSpecies': 'Diese Aktivität ist für dieses Tier nicht verfügbar.',
 	'error.speciesRequired': 'Bitte eine Tierart auswählen.',
 	'error.displayNameRequired': 'Anzeigename ist erforderlich.',

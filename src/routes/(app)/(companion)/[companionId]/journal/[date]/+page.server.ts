@@ -6,7 +6,7 @@ import { eq, and, gte, lt, inArray } from 'drizzle-orm';
 import { generateId } from '#lib/server/utils.js';
 import {
 	parseMood,
-	parseDailyEventType,
+	parseActivityChoice,
 	isValidDate,
 	parseIdArray,
 	parseDurationMinutes,
@@ -19,6 +19,8 @@ import { upsertJournalEntry } from '#lib/server/journal.js';
 import { MEDIA_ITEM_COLUMNS, WITH_LOGGER } from '#lib/server/media-columns.js';
 import { checkSpeciesAndNarrow } from '#lib/server/daily-events.js';
 import { failCareError } from '#lib/server/care-errors.js';
+import { resolveCustomActivityChoice } from '#lib/server/custom-activities.js';
+import { durationAllowed } from '#lib/customActivities.js';
 import { resolveActivityUpdate } from '#lib/server/journal-activity.js';
 import { getDayItems, listAttachableDocuments } from '#lib/server/journal-day-items.js';
 import { createHealthEvent, parseHealthEventForm } from '#lib/server/health.js';
@@ -154,15 +156,15 @@ export const actions: Actions = {
 		if (!isValidDate(date)) return fail(400, { error: t(locals.locale, 'error.invalidDate') });
 
 		const data = await request.formData();
-		const type = parseDailyEventType(String(data.get('type') ?? ''));
+		const choice = parseActivityChoice(String(data.get('type') ?? ''));
 		const rawNotes = String(data.get('notes') ?? '');
 		if (exceedsLen(rawNotes, MAX_NOTE_LEN))
 			return fail(400, { error: t(locals.locale, 'error.noteTooLong', { max: MAX_NOTE_LEN }) });
 		const notes = rawNotes.trim() || null;
-		const durationMinutes = parseDurationMinutes(data.get('durationMinutes'));
+		const rawDuration = parseDurationMinutes(data.get('durationMinutes'));
 		const loggedAt = parseLoggedAt(data.get('loggedAt')) ?? new Date();
 
-		if (!type) return fail(400, { error: t(locals.locale, 'error.eventTypeRequired') });
+		if (!choice) return fail(400, { error: t(locals.locale, 'error.eventTypeRequired') });
 
 		// The primary companion always gets a row, even if archived: this page
 		// backfills entries for a companion's own journal, which stays reachable
@@ -186,16 +188,20 @@ export const actions: Actions = {
 		const targetIds = [companionId, ...validAdditionalIds];
 		const checked = await checkSpeciesAndNarrow(
 			targetIds,
-			type,
+			choice.type,
 			data.getAll('subtypes').map(String)
 		);
 		if (!checked.ok) return failCareError(checked.code, locals.locale, 'error');
+		const custom = await resolveCustomActivityChoice(choice);
+		if (!custom.ok) return failCareError(custom.code, locals.locale, 'error');
+		const durationMinutes = durationAllowed(choice.type, custom.custom) ? rawDuration : null;
 
 		const eventGroupId = targetIds.length > 1 ? generateId(15) : null;
 		const values = targetIds.map((cid) => ({
 			id: generateId(15),
 			companionId: cid,
-			type,
+			type: choice.type,
+			customActivityId: custom.custom?.id ?? null,
 			notes,
 			durationMinutes,
 			loggedAt,
@@ -216,26 +222,44 @@ export const actions: Actions = {
 		const { companionId } = params;
 		const data = await request.formData();
 		const id = String(data.get('id') ?? '');
-		const type = parseDailyEventType(String(data.get('type') ?? ''));
+		const choice = parseActivityChoice(String(data.get('type') ?? ''));
 		const rawNotes = String(data.get('notes') ?? '');
 		if (exceedsLen(rawNotes, MAX_NOTE_LEN))
 			return fail(400, { error: t(locals.locale, 'error.noteTooLong', { max: MAX_NOTE_LEN }) });
 		const notes = rawNotes.trim() || null;
-		const durationMinutes = parseDurationMinutes(data.get('durationMinutes'));
 		const loggedAt = parseLoggedAt(data.get('loggedAt')) ?? new Date();
 
 		if (!id) return fail(400, { error: t(locals.locale, 'error.missingId') });
-		if (!type) return fail(400, { error: t(locals.locale, 'error.eventTypeRequired') });
+		if (!choice) return fail(400, { error: t(locals.locale, 'error.eventTypeRequired') });
 
-		const resolved = await resolveActivityUpdate(companionId, id, type, data.getAll('subtypes'));
+		const resolved = await resolveActivityUpdate(companionId, id, choice, data.getAll('subtypes'));
 		if (!resolved.ok)
 			return resolved.code === 'notFound'
 				? fail(404, { error: t(locals.locale, 'error.eventNotFound') })
 				: fail(400, { error: t(locals.locale, 'error.typeNotAllowedForSpecies') });
+		const custom = await resolveCustomActivityChoice(choice);
+		if (!custom.ok) return failCareError(custom.code, locals.locale, 'error');
+
+		// A form that does not render the duration field leaves the stored value alone.
+		const durationMinutes = data.has('durationMinutes')
+			? parseDurationMinutes(data.get('durationMinutes'))
+			: (
+					await db.query.dailyEvents.findFirst({
+						where: eq(schema.dailyEvents.id, id),
+						columns: { durationMinutes: true }
+					})
+				)?.durationMinutes;
 
 		await db
 			.update(schema.dailyEvents)
-			.set({ type, notes, durationMinutes, loggedAt, subtypes: resolved.subtypes })
+			.set({
+				type: choice.type,
+				customActivityId: custom.custom?.id ?? null,
+				notes,
+				durationMinutes: durationMinutes ?? null,
+				loggedAt,
+				subtypes: resolved.subtypes
+			})
 			.where(eq(schema.dailyEvents.id, id));
 
 		return { updateActivitySuccess: true };

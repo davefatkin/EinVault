@@ -10,7 +10,7 @@ import type { DailyEventType } from '#lib/activityTypes.js';
 export async function resolveActivityUpdate(
 	companionId: string,
 	eventId: string,
-	type: DailyEventType,
+	choice: { type: DailyEventType; customActivityId: string | null },
 	rawSubtypes: unknown
 ): Promise<
 	| { ok: true; subtypes: string[] | null }
@@ -18,11 +18,12 @@ export async function resolveActivityUpdate(
 > {
 	const existing = await db.query.dailyEvents.findFirst({
 		where: and(eq(schema.dailyEvents.id, eventId), eq(schema.dailyEvents.companionId, companionId)),
-		columns: { id: true, type: true }
+		columns: { id: true, type: true, customActivityId: true }
 	});
 	if (!existing) return { ok: false, code: 'notFound' };
 
-	if (existing.type === type) {
+	const { type } = choice;
+	if (existing.type === type && existing.customActivityId === choice.customActivityId) {
 		const list = parseSubtypes(type, rawSubtypes);
 		return { ok: true, subtypes: list.length ? list : null };
 	}
