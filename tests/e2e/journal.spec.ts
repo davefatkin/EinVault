@@ -2,6 +2,7 @@ import { test, expect } from '../lib/fixtures';
 import { pngUpload, pdfUpload } from '../lib/files';
 import { todayUTC } from '../lib/dates';
 import { waitForHydration } from '../lib/hydration';
+import { insertMedication, insertDose, deleteMedications } from '../lib/medications';
 import { deleteIncidentViaUi, incidentUrl, waitForCreatedIncidentId } from '../lib/incidents';
 
 const COMP = 'seed-comp-ein';
@@ -275,6 +276,44 @@ test.describe('journal day editor', () => {
 		});
 	});
 
+	test('two doses of one medication show as one chip and both times on the day page', async ({
+		asMember,
+		app
+	}) => {
+		const name = `e2e-journal-dose-${Date.now().toString(36)}`;
+		const medId = insertMedication(app.dataDir, { companionId: COMP, name, dose: '5 mg' });
+		try {
+			const today = todayUTC();
+			insertDose(app.dataDir, medId, new Date(`${today}T08:00:00Z`));
+			insertDose(app.dataDir, medId, new Date(`${today}T20:00:00Z`));
+
+			await asMember.goto(`/${COMP}/journal`);
+			await waitForHydration(asMember);
+			const chip = asMember.getByRole('link', { name: new RegExp(`^${name} ×2`) });
+			await expect(chip).toHaveCount(1);
+			await expect(chip).toBeVisible();
+			await expect(chip).toHaveAttribute('href', `/${COMP}/medications/${medId}`);
+
+			await asMember
+				.getByTestId('journal-day')
+				.filter({ has: chip })
+				.getByRole('link', { name: 'Edit' })
+				.click();
+			const row = asMember
+				.getByTestId('day-health-records')
+				.getByRole('link', { name: new RegExp(name) });
+			await expect(row).toHaveCount(1);
+			await expect(row).toContainText('5 mg');
+			await expect(row).toContainText('Jet');
+			await expect(row.locator('time')).toHaveCount(2);
+
+			await row.click();
+			await expect(asMember).toHaveURL(new RegExp(`/${COMP}/medications/${medId}$`));
+		} finally {
+			deleteMedications(app.dataDir, [medId]);
+		}
+	});
+
 	test('timeline and day page show the day’s health records (#291)', async ({ asMember }) => {
 		const stamp = Date.now().toString(36);
 		const eventTitle = `e2e-dayitem-event-${stamp}`;
@@ -409,7 +448,9 @@ test.describe('journal day editor', () => {
 		const emptyState = section.getByText('No health records for this day.');
 		await expect(emptyState).toBeVisible();
 		await expect(
-			section.getByText('Health events, weights and documents dated this day show here.')
+			section.getByText(
+				'Health events, weights, medication doses and documents dated this day show here.'
+			)
 		).toBeVisible();
 
 		await section.getByRole('button', { name: 'Add', exact: true }).click();

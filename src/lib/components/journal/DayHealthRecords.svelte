@@ -1,14 +1,20 @@
 <script lang="ts">
-	import { HeartPulse, Scale, FileText, Paperclip } from '@lucide/svelte';
+	import { HeartPulse, Scale, FileText, Paperclip, Pill } from '@lucide/svelte';
 	import type { Snippet } from 'svelte';
 	import LocalTime from '#lib/components/LocalTime.svelte';
 	import EmptyState from '#lib/components/EmptyState.svelte';
 	import { t, getLocale } from '#lib/i18n/index.js';
 	import { healthTypeLabel, documentCategoryLabel } from '#lib/i18n/labels.js';
-	import type { DayItem, DayItemDocument, DayRecordItem } from '#lib/dayItems.js';
+	import {
+		medicationHref,
+		type DayItem,
+		type DayItemDocument,
+		type DayRecordItem
+	} from '#lib/dayItems.js';
 
 	interface Props {
 		items: DayItem[];
+		companionId: string;
 		onOpenRecord: (item: DayRecordItem) => void;
 		onPreviewDocument: (doc: DayItemDocument) => void;
 		/** Rendered right of the title, e.g. the "Link health event" button. */
@@ -17,7 +23,8 @@
 		panel?: Snippet;
 	}
 
-	let { items, onOpenRecord, onPreviewDocument, headerAction, panel }: Props = $props();
+	let { items, companionId, onOpenRecord, onPreviewDocument, headerAction, panel }: Props =
+		$props();
 	const locale = getLocale();
 
 	// One action per row. A health event's attached documents open from its
@@ -101,6 +108,20 @@
 								</span>
 							</span>
 						</button>
+					{:else if item.kind === 'dose'}
+						<a href={medicationHref(companionId, item.medicationId)} class={rowClass}>
+							<Pill class="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden="true" />
+							<span class="min-w-0 flex-1">
+								<span class="block truncate text-sm font-medium text-foreground">
+									{item.name}{#if item.doseLabel}&nbsp;· {item.doseLabel}{/if}
+								</span>
+								<span class="block text-xs text-muted-foreground">
+									{#each item.doses as dose, i (dose.id)}{#if i > 0},
+										{/if}<LocalTime date={dose.at} format="time" />{#if dose.givenBy}&nbsp;· {dose
+												.givenBy.displayName}{/if}{/each}
+								</span>
+							</span>
+						</a>
 					{/if}
 				</li>
 			{/each}

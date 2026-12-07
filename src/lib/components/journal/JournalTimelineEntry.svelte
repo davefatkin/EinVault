@@ -154,7 +154,7 @@
 		{#if entry.items.length > 0}
 			<div class="mt-3 flex flex-wrap gap-1.5">
 				{#each entry.items as item (`${item.kind}:${item.id}`)}
-					<DayItemChip {item} {onOpenRecord} {onPreviewDocument} />
+					<DayItemChip {item} {companionId} {onOpenRecord} {onPreviewDocument} />
 				{/each}
 			</div>
 		{/if}

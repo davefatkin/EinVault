@@ -1033,6 +1033,7 @@
 
 		<DayHealthRecords
 			items={data.dayItems}
+			companionId={data.companion.id}
 			onOpenRecord={openRecord}
 			onPreviewDocument={(doc) => (previewDoc = doc)}
 			headerAction={canEditRecords ? addMenu : undefined}

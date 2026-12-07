@@ -809,7 +809,7 @@ const messages = {
 	'page.journal.day.recentEntries': '近期记录',
 	'page.journal.day.healthRecords': '健康记录',
 	'page.journal.day.noHealthRecords': '这一天还没有健康记录。',
-	'page.journal.day.healthRecordsHint': '当天的健康事件、体重和文档会显示在这里。',
+	'page.journal.day.healthRecordsHint': '当天的健康事件、体重、用药记录和文档会显示在这里。',
 	'page.journal.day.add': '添加',
 	'page.journal.day.addHealthEvent': '健康事件',
 	'page.journal.day.addIncident': '异常情况',
@@ -828,6 +828,8 @@ const messages = {
 	'page.journal.dayItem.document': '文档',
 	'page.journal.dayItem.attachments.one': '{count} 份附件',
 	'page.journal.dayItem.attachments.other': '{count} 份附件',
+	'page.journal.dayItem.dose.one': '用药记录',
+	'page.journal.dayItem.dose.other': '{count} 条用药记录',
 
 	// Page: Journal (caretaker)
 	'page.journal.caretaker.todaysNotes': '今日备注',

@@ -845,7 +845,7 @@ const messages: Record<keyof Messages, string> = {
 	'page.journal.day.healthRecords': 'Dossiers de santé',
 	'page.journal.day.noHealthRecords': 'Aucun dossier de santé pour ce jour.',
 	'page.journal.day.healthRecordsHint':
-		'Les événements de santé, pesées et documents datés de ce jour apparaissent ici.',
+		'Les événements de santé, pesées, prises de médicaments et documents datés de ce jour apparaissent ici.',
 	'page.journal.day.add': 'Ajouter',
 	'page.journal.day.addHealthEvent': 'Événement de santé',
 	'page.journal.day.addIncident': 'Incident',
@@ -865,6 +865,8 @@ const messages: Record<keyof Messages, string> = {
 	'page.journal.dayItem.document': 'document',
 	'page.journal.dayItem.attachments.one': '{count} document joint',
 	'page.journal.dayItem.attachments.other': '{count} documents joints',
+	'page.journal.dayItem.dose.one': 'prise de médicament',
+	'page.journal.dayItem.dose.other': '{count} prises de médicament',
 
 	// Page: Journal (caretaker)
 	'page.journal.caretaker.todaysNotes': "Notes d'aujourd'hui",
