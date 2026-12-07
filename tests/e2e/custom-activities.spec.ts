@@ -1,0 +1,141 @@
+import type { Page } from '@playwright/test';
+import { test, expect } from '../lib/fixtures';
+import { waitForHydration } from '../lib/hydration';
+
+const EIN = 'seed-comp-ein';
+const EDWARD = 'seed-comp-edward';
+
+/** The journal day of a seeded Ein activity, found by its note (never by date). */
+async function dayOfNote(page: Page, note: string): Promise<string> {
+	const res = await page.request.get(
+		`/api/search?q=${encodeURIComponent(note)}&type=daily&companion=${EIN}`
+	);
+	expect(res.ok()).toBe(true);
+	const { results } = (await res.json()) as { results: { href: string }[] };
+	expect(results.length).toBeGreaterThan(0);
+	return results[0].href;
+}
+
+/** A row in the journal day's activity list, by its note text. */
+const dayRow = (page: Page, note: string) =>
+	page.locator('div.divide-y > div').filter({ hasText: note }).first();
+
+test.describe('custom activities in activity forms', () => {
+	test('companion log form picks a custom activity, shows How to and its duration', async ({
+		asMember
+	}) => {
+		const note = `e2e-scent-${Date.now().toString(36)}`;
+		await asMember.goto(`/${EIN}/log`);
+		await waitForHydration(asMember);
+		const form = asMember.locator('form', { has: asMember.locator('textarea[name="notes"]') });
+
+		await form.locator('label').filter({ hasText: 'Scent work' }).click();
+		await expect(form.locator('input[name="type"][value="custom:ca-scent"]')).toBeChecked();
+
+		// "How to" starts closed and expands the rendered instructions.
+		const guide = form.getByRole('link', { name: 'this beginner guide' });
+		await expect(guide).toBeHidden();
+		await form.getByText('How to', { exact: true }).click();
+		await expect(guide).toBeVisible();
+		await expect(guide).toHaveAttribute('href', 'https://example.com/scent-work');
+
+		await form.locator('input[name="durationMinutes"]').fill('35');
+		await form.locator('textarea[name="notes"]').fill(note);
+		await form.getByRole('button', { name: /^Log 👃 Scent work/ }).click();
+		await expect(asMember.getByText(/Activity logged/)).toBeVisible();
+
+		const row = asMember.locator('div.border-b').filter({ hasText: note });
+		await expect(row.getByText('Scent work')).toBeVisible();
+		await expect(row.getByText('👃')).toBeVisible();
+		await expect(row.getByText('35 min')).toBeVisible();
+
+		// The detail modal shows the instructions of an active activity.
+		await row.getByRole('button').first().click();
+		const dialog = asMember.getByRole('dialog');
+		await expect(dialog.getByText('How to', { exact: true })).toBeVisible();
+		await expect(dialog.getByRole('link', { name: 'this beginner guide' })).toBeVisible();
+		await dialog.getByRole('button', { name: 'Close', exact: true }).click();
+
+		// An untimed custom activity has no duration field.
+		await form.locator('label').filter({ hasText: 'Tooth brushing' }).click();
+		await expect(form.locator('input[name="type"][value="custom:ca-brush"]')).toBeChecked();
+		await expect(form.locator('input[name="durationMinutes"]')).toHaveCount(0);
+	});
+
+	test('the log form prefills a listed custom activity only', async ({ asMember }) => {
+		await asMember.goto(`/${EIN}/log?type=custom:ca-scent`);
+		await expect(asMember.locator('input[name="type"][value="custom:ca-scent"]')).toBeChecked();
+		await asMember.goto(`/${EIN}/log?type=custom:ca-agility`);
+		await expect(asMember.locator('input[name="type"][value="walk"]')).toBeChecked();
+	});
+
+	test('dashboard quick log logs a custom activity for two companions', async ({ asMember }) => {
+		const note = `e2e-dash-scent-${Date.now().toString(36)}`;
+		await asMember.goto('/');
+		await waitForHydration(asMember);
+		await asMember.getByText('Quick log', { exact: true }).click();
+		const form = asMember.locator('form', { has: asMember.locator('textarea[name="notes"]') });
+
+		await form.locator('label').filter({ hasText: 'Scent work' }).click();
+		await expect(form.locator('input[name="type"][value="custom:ca-scent"]')).toBeChecked();
+		for (const id of [EIN, EDWARD]) {
+			await form.locator(`input[name="companionIds"][value="${id}"]`).click({ force: true });
+		}
+		await form.locator('textarea[name="notes"]').fill(note);
+		await form.getByRole('button', { name: /^Log / }).click();
+		await expect(asMember.getByText(/Activity logged/)).toBeVisible();
+
+		for (const id of [EIN, EDWARD]) {
+			await asMember.goto(`/${id}/log`);
+			const row = asMember.locator('div.border-b').filter({ hasText: note });
+			await expect(row.getByText('Scent work')).toBeVisible();
+		}
+	});
+
+	test('journal edit of an archived activity keeps it and its duration', async ({ asMember }) => {
+		await asMember.goto(await dayOfNote(asMember, 'agility-history'));
+		await waitForHydration(asMember);
+		const row = dayRow(asMember, 'agility-history');
+		await expect(row.getByText('Agility drills')).toBeVisible();
+
+		// The detail modal of an archived activity shows no instructions.
+		await row.getByRole('button').first().click();
+		const dialog = asMember.getByRole('dialog');
+		await expect(dialog.getByText('Agility drills').first()).toBeVisible();
+		await expect(dialog.getByText('How to', { exact: true })).toHaveCount(0);
+		await dialog.getByRole('button', { name: 'Close', exact: true }).click();
+
+		await row.getByRole('button', { name: 'Edit' }).click();
+		const edit = asMember.locator('form[action="?/updateActivity"]');
+		await expect(edit.locator('input[name="type"][value="custom:ca-agility"]')).toBeChecked();
+		await expect(edit.locator('label').filter({ hasText: 'Agility drills' })).toBeVisible();
+		const duration = await edit.locator('input[name="durationMinutes"]').inputValue();
+		expect(Number(duration)).toBeGreaterThan(0);
+		await edit.getByRole('button', { name: 'Save', exact: true }).click();
+		await expect(edit).toHaveCount(0);
+
+		await expect(row.getByText('Agility drills')).toBeVisible();
+		await expect(row.getByText(`${duration} min`)).toBeVisible();
+	});
+
+	test('journal edit of an untimed activity keeps the stored duration', async ({ asMember }) => {
+		const note = `before-switch ${Date.now().toString(36)}`;
+		await asMember.goto(await dayOfNote(asMember, 'before-switch'));
+		await waitForHydration(asMember);
+		const row = dayRow(asMember, 'before-switch');
+		await expect(row.getByText('Tooth brushing')).toBeVisible();
+		await expect(row.getByText('10 min')).toBeVisible();
+
+		await row.getByRole('button', { name: 'Edit' }).click();
+		const edit = asMember.locator('form[action="?/updateActivity"]');
+		await expect(edit.locator('input[name="type"][value="custom:ca-brush"]')).toBeChecked();
+		await expect(edit.locator('input[name="durationMinutes"]')).toHaveValue('10');
+		await edit.locator('textarea[name="notes"]').fill(note);
+		await edit.getByRole('button', { name: 'Save', exact: true }).click();
+		await expect(edit).toHaveCount(0);
+
+		const saved = dayRow(asMember, note);
+		await expect(saved.getByText('Tooth brushing')).toBeVisible();
+		await expect(saved.getByText('10 min')).toBeVisible();
+	});
+});

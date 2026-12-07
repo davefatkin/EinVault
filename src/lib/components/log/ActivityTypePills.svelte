@@ -1,23 +1,32 @@
 <script lang="ts">
 	import { Check } from '@lucide/svelte';
 	import { t, getLocale } from '#lib/i18n/index.js';
-	import { activityTypeOptions } from '#lib/i18n/labels.js';
-	import type { DailyEventType, Species } from '#lib/activityTypes.js';
+	import { activityTypeOptions, eventIcon } from '#lib/i18n/labels.js';
+	import { renderMarkdown } from '#lib/markdown.js';
+	import { choiceCustomId } from '#lib/activityChoice.js';
+	import { DAILY_EVENT_TYPES, type DailyEventType, type Species } from '#lib/activityTypes.js';
+	import type { CustomActivityOption, CustomActivityRef } from '#lib/customActivities.js';
 
-	// `current` is an existing value to keep visible even when it's not in
-	// `types` (an event or quick log saved before a species change).
+	// `current` is an existing choice to keep visible even when it's not on
+	// offer (an event or quick log saved before a species change, or one whose
+	// custom activity is archived; `currentCustom` then names it).
 	let {
 		types,
+		customActivities = [],
 		selected = $bindable(''),
 		current = null,
+		currentCustom = null,
 		species,
 		name = 'type',
 		legend,
 		compact = false
 	}: {
 		types: readonly DailyEventType[];
+		/** Active custom activities, offered after the built-ins. */
+		customActivities?: CustomActivityOption[];
 		selected?: string;
 		current?: string | null;
+		currentCustom?: CustomActivityRef | null;
 		species?: Species;
 		name?: string;
 		legend?: string;
@@ -26,12 +35,40 @@
 	} = $props();
 
 	const locale = getLocale();
-	let shown = $derived(
-		current && !(types as readonly string[]).includes(current)
-			? [...types, current as DailyEventType]
-			: types
-	);
-	let options = $derived(activityTypeOptions(locale, shown, species));
+
+	type Option = { value: string; icon: string; label: string };
+
+	let options = $derived.by((): Option[] => {
+		const builtIns: readonly DailyEventType[] =
+			current &&
+			(DAILY_EVENT_TYPES as readonly string[]).includes(current) &&
+			!(types as readonly string[]).includes(current)
+				? [...types, current as DailyEventType]
+				: types;
+		// Custom activities are stored as 'other', so they go where 'other' does.
+		const customs: Option[] = types.includes('other')
+			? customActivities.map((c) => ({
+					value: `custom:${c.id}`,
+					icon: eventIcon({ type: 'other', customActivity: c }, species),
+					label: c.name
+				}))
+			: [];
+		const currentId = current ? choiceCustomId(current) : null;
+		if (currentId && currentCustom && !customs.some((c) => c.value === current)) {
+			customs.push({
+				value: `custom:${currentId}`,
+				icon: eventIcon({ type: 'other', customActivity: currentCustom }, species),
+				label: currentCustom.name
+			});
+		}
+		return [...activityTypeOptions(locale, builtIns, species), ...customs];
+	});
+
+	let selectedCustom = $derived.by(() => {
+		// A form reset clears the bound radio group to null.
+		const id = choiceCustomId(selected ?? '');
+		return id ? (customActivities.find((c) => c.id === id) ?? null) : null;
+	});
 </script>
 
 <fieldset class={compact ? 'space-y-1.5' : 'space-y-2'}>
@@ -60,4 +97,17 @@
 			</label>
 		{/each}
 	</div>
+	{#if selectedCustom?.instructions}
+		<!-- Keyed so a newly picked activity starts with its instructions closed. -->
+		{#key selectedCustom.id}
+			<details class="rounded-lg border border-border px-3 py-2 text-sm">
+				<summary class="cursor-pointer font-medium text-foreground">
+					{t(locale, 'activity.howTo')}
+				</summary>
+				<div class="prose prose-sm dark:prose-invert max-w-none pt-2">
+					{@html renderMarkdown(selectedCustom.instructions)}
+				</div>
+			</details>
+		{/key}
+	{/if}
 </fieldset>

@@ -64,6 +64,7 @@
 					<DailyLogForm
 						companions={data.companions ?? []}
 						primaryCompanion={data.companion}
+						customActivities={data.customActivities}
 						{initialType}
 						{form}
 					/>

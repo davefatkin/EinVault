@@ -764,6 +764,7 @@
 					<DailyLogForm
 						companions={data.companions}
 						primaryCompanion={null}
+						customActivities={data.customActivities}
 						action="?/quickLog"
 						{form}
 					/>
