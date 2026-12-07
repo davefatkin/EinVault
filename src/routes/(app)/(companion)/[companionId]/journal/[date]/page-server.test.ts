@@ -518,4 +518,52 @@ describe('custom activities (route actions)', () => {
 		);
 		expect((await row('ps-u4'))?.durationMinutes).toBeNull();
 	});
+
+	it('updateActivity moves an entry from one custom activity to another', async () => {
+		await seed('ps-u5', { type: 'other', customActivityId: 'ps-timed' });
+		await actions.updateActivity(
+			event([
+				['id', 'ps-u5'],
+				['type', 'custom:ps-untimed']
+			])
+		);
+		expect(await row('ps-u5')).toMatchObject({ customActivityId: 'ps-untimed' });
+	});
+
+	it('updateActivity keeps the custom activity when the choice is unchanged', async () => {
+		await seed('ps-u6', { type: 'other', customActivityId: 'ps-timed' });
+		await actions.updateActivity(
+			event([
+				['id', 'ps-u6'],
+				['type', 'custom:ps-timed']
+			])
+		);
+		expect(await row('ps-u6')).toMatchObject({ type: 'other', customActivityId: 'ps-timed' });
+	});
+
+	it('updateActivity rejects a missing custom activity', async () => {
+		await seed('ps-u7', { type: 'walk' });
+		const result = await actions.updateActivity(
+			event([
+				['id', 'ps-u7'],
+				['type', 'custom:missing']
+			])
+		);
+		expect(result).toMatchObject({ status: 400 });
+		expect(await row('ps-u7')).toMatchObject({ type: 'walk', customActivityId: null });
+	});
+
+	it('addActivity stores null duration for an untimed custom activity', async () => {
+		await actions.addActivity(
+			event([
+				['type', 'custom:ps-untimed'],
+				['durationMinutes', '30'],
+				['notes', 'add-untimed']
+			])
+		);
+		const rows = await db.query.dailyEvents.findMany({
+			where: eq(schema.dailyEvents.notes, 'add-untimed')
+		});
+		expect(rows[0]).toMatchObject({ customActivityId: 'ps-untimed', durationMinutes: null });
+	});
 });

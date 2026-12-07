@@ -71,30 +71,4 @@ describe('resolveActivityUpdate', () => {
 		);
 		expect(res).toEqual({ ok: false, code: 'notFound' });
 	});
-	it('counts a changed custom id on the same type as a change', async () => {
-		const now = new Date();
-		await db
-			.insert(schema.customActivities)
-			.values({ id: 'ja-custom', name: 'Scent work', createdAt: now, updatedAt: now });
-		await db.insert(schema.dailyEvents).values({
-			id: 'ja-other',
-			companionId: catId,
-			type: 'other',
-			loggedAt: now
-		} as typeof schema.dailyEvents.$inferInsert);
-		const same = await resolveActivityUpdate(
-			catId,
-			'ja-other',
-			{ type: 'other', customActivityId: null },
-			[]
-		);
-		expect(same).toEqual({ ok: true, subtypes: null });
-		const changed = await resolveActivityUpdate(
-			catId,
-			'ja-other',
-			{ type: 'other', customActivityId: 'ja-custom' },
-			[]
-		);
-		expect(changed).toEqual({ ok: true, subtypes: null });
-	});
 });

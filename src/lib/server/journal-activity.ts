@@ -18,12 +18,12 @@ export async function resolveActivityUpdate(
 > {
 	const existing = await db.query.dailyEvents.findFirst({
 		where: and(eq(schema.dailyEvents.id, eventId), eq(schema.dailyEvents.companionId, companionId)),
-		columns: { id: true, type: true, customActivityId: true }
+		columns: { id: true, type: true }
 	});
 	if (!existing) return { ok: false, code: 'notFound' };
 
 	const { type } = choice;
-	if (existing.type === type && existing.customActivityId === choice.customActivityId) {
+	if (existing.type === type) {
 		const list = parseSubtypes(type, rawSubtypes);
 		return { ok: true, subtypes: list.length ? list : null };
 	}
