@@ -2,6 +2,9 @@ import { describe, it, expect } from 'vitest';
 import {
 	ACTIVITY_ICONS,
 	activityDisplayIcon,
+	activityItemLabel,
+	eventIcon,
+	eventLabel,
 	activityTypeIcon,
 	activityTypeOptions,
 	activitySubtypeOptions,
@@ -107,5 +110,33 @@ describe('homeSinceLabel', () => {
 		expect(homeSinceLabel('en', null)).toBeNull();
 		expect(homeSinceLabel('en', '')).toBeNull();
 		expect(homeSinceLabel('en', 'not-a-date')).toBeNull();
+	});
+});
+
+describe('custom activity display', () => {
+	const custom = { name: 'Scent work', icon: null };
+	it('eventLabel uses the custom name', () => {
+		expect(eventLabel('en', { type: 'other', customActivity: custom })).toBe('Scent work');
+		expect(eventLabel('en', { type: 'walk' })).toBe('Walk');
+	});
+	it('eventIcon uses custom icon, else the other icon', () => {
+		expect(eventIcon({ type: 'other', customActivity: { ...custom, icon: '👃' } })).toBe('👃');
+		expect(eventIcon({ type: 'other', customActivity: custom })).toBe(activityTypeIcon('other'));
+		expect(eventIcon({ type: 'other', customActivity: custom }, 'cat')).toBe(
+			activityTypeIcon('other', 'cat')
+		);
+		expect(eventIcon({ type: 'walk', subtypes: null }, 'cat')).toBe(
+			activityDisplayIcon('walk', null, 'cat')
+		);
+	});
+	it('activityItemLabel uses the custom name', () => {
+		expect(
+			activityItemLabel('en', {
+				type: 'other',
+				subtypes: null,
+				durationMinutes: 30,
+				customActivity: custom
+			})
+		).toMatch(/^Scent work \(/);
 	});
 });
