@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { isValidIcon, durationAllowed } from './customActivities';
+import { isValidIcon, durationAllowed, formatMinutes } from './customActivities';
 
 describe('isValidIcon', () => {
 	it('accepts a single grapheme', () => {
@@ -23,5 +23,14 @@ describe('durationAllowed', () => {
 	it('falls back to the built-in type', () => {
 		expect(durationAllowed('walk', null)).toBe(true);
 		expect(durationAllowed('meal', null)).toBe(false);
+	});
+});
+
+describe('formatMinutes', () => {
+	it('formats hours and minutes', () => {
+		expect(formatMinutes(570)).toBe('9h 30m');
+		expect(formatMinutes(45)).toBe('45m');
+		expect(formatMinutes(60)).toBe('1h');
+		expect(formatMinutes(0)).toBe('0m');
 	});
 });

@@ -139,3 +139,88 @@ test.describe('custom activities in activity forms', () => {
 		await expect(saved.getByText('10 min')).toBeVisible();
 	});
 });
+
+test.describe('custom activities management page', () => {
+	const uniq = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 5);
+
+	async function create(page: Page, name: string, icon = '', instructions = '') {
+		const form = page.locator('form[action="?/create"]');
+		await form.locator('input[name="name"]').fill(name);
+		await form.locator('input[name="icon"]').fill(icon);
+		if (instructions) await form.locator('textarea[name="instructions"]').fill(instructions);
+		await form.getByRole('button', { name: 'Add activity' }).click();
+	}
+	const row = (page: Page, name: string) => page.locator(`[data-activity="${name}"]`);
+
+	test('create, edit, archive and unarchive', async ({ asMember }) => {
+		const name = `Nose games ${uniq()}`;
+		await asMember.goto('/settings/activities');
+		await waitForHydration(asMember);
+		await create(asMember, name, '🐽', 'Hide treats and let them sniff.');
+		await expect(row(asMember, name)).toBeVisible();
+		await expect(row(asMember, name).getByText('Not logged yet')).toBeVisible();
+
+		// Appears as a pill on the companion log page.
+		await asMember.goto(`/${EIN}/log`);
+		await expect(asMember.locator('label').filter({ hasText: name })).toBeVisible();
+
+		await asMember.goto('/settings/activities');
+		await waitForHydration(asMember);
+		await row(asMember, name).getByRole('button', { name: 'Edit' }).click();
+		const renamed = `${name} renamed`;
+		const edit = asMember.locator('form[action="?/update"]');
+		await edit.locator('input[name="name"]').fill(renamed);
+		await edit.getByRole('button', { name: 'Save', exact: true }).click();
+		await expect(row(asMember, renamed)).toBeVisible();
+		await expect(row(asMember, name)).toHaveCount(0);
+
+		await row(asMember, renamed).getByRole('button', { name: 'Archive' }).click();
+		await expect(row(asMember, renamed).getByRole('button', { name: 'Edit' })).toHaveCount(0);
+		await asMember.getByText(/^Archived \(/).click();
+		await expect(row(asMember, renamed)).toBeVisible();
+		await asMember.goto(`/${EIN}/log`);
+		await expect(asMember.locator('label').filter({ hasText: renamed })).toHaveCount(0);
+
+		await asMember.goto('/settings/activities');
+		await waitForHydration(asMember);
+		await asMember.getByText(/^Archived \(/).click();
+		await row(asMember, renamed).getByRole('button', { name: 'Unarchive' }).click();
+		await expect(row(asMember, renamed).getByRole('button', { name: 'Edit' })).toBeVisible();
+	});
+
+	test('duplicate names are rejected on create and unarchive', async ({ asMember }) => {
+		const name = `Nose games ${uniq()}`;
+		await asMember.goto('/settings/activities');
+		await waitForHydration(asMember);
+		await create(asMember, name);
+		await expect(row(asMember, name)).toBeVisible();
+
+		await create(asMember, name.toUpperCase());
+		await expect(
+			asMember.getByText('An active activity with that name already exists.')
+		).toBeVisible();
+
+		// Archive, recreate under the same name, then unarchive into the collision.
+		await row(asMember, name).getByRole('button', { name: 'Archive' }).click();
+		await expect(row(asMember, name).getByRole('button', { name: 'Edit' })).toHaveCount(0);
+		await create(asMember, name);
+		await expect(row(asMember, name).getByRole('button', { name: 'Edit' })).toBeVisible();
+		await asMember.getByText(/^Archived \(/).click();
+		await asMember
+			.locator(`details [data-activity="${name}"]`)
+			.getByRole('button', { name: 'Unarchive' })
+			.click();
+		await expect(
+			asMember.getByText('An active activity with that name already exists.')
+		).toBeVisible();
+	});
+
+	test('a used activity shows its running total', async ({ asMember }) => {
+		await asMember.goto('/settings/activities');
+		const scent = row(asMember, 'Scent work');
+		await expect(scent).toBeVisible();
+		await expect(scent.getByText(/\d+ sessions?/)).toBeVisible();
+		await expect(scent.getByText(/\d+h|\d+m/)).toBeVisible();
+		await expect(scent.getByText('Not logged yet')).toHaveCount(0);
+	});
+});
