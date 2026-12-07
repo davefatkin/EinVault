@@ -1,8 +1,9 @@
 <script lang="ts">
 	import type { PageData, ActionData } from './$types';
 	import { renderMarkdown, stripMarkdown } from '#lib/markdown.js';
-	import { isPreviewToggle, modKeyLabel } from '#lib/shortcuts.js';
-	import { onMount, tick } from 'svelte';
+	import { isPreviewToggle } from '#lib/shortcuts.js';
+	import MarkdownToggleHint from '#lib/components/MarkdownToggleHint.svelte';
+	import { tick } from 'svelte';
 	import { goto, refreshAll } from '$app/navigation';
 	import { page } from '$app/state';
 	import { stripUrlParams } from '#lib/stripUrlParams.js';
@@ -191,10 +192,6 @@
 
 	// bind:this targets must be $state in Svelte 5
 	let textareaEl = $state<HTMLTextAreaElement | undefined>(undefined);
-	let toggleShortcut = $state('Ctrl+P');
-	onMount(() => {
-		toggleShortcut = modKeyLabel(navigator.platform, 'P');
-	});
 	let datePickerEl = $state<HTMLInputElement | undefined>(undefined);
 
 	// Copy the server copy into the editor only when the companion or date changes. Any other
@@ -611,9 +608,7 @@
 						</button>
 					</div>
 					<div class="hidden sm:flex items-center gap-3">
-						<span class="text-xs text-muted-foreground">
-							{t(locale, 'component.markdown.toggleHint', { shortcut: toggleShortcut })}
-						</span>
+						<MarkdownToggleHint class="text-xs" />
 						<details class="group relative">
 							<summary
 								class="inline-flex cursor-pointer select-none list-none items-center gap-1 text-xs text-muted-foreground hover:text-foreground transition-colors [&::-webkit-details-marker]:hidden"

@@ -4,8 +4,8 @@
 	import { Button } from '#lib/components/ui/button/index.js';
 	import { Input } from '#lib/components/ui/input/index.js';
 	import { Label } from '#lib/components/ui/label/index.js';
-	import { Kbd } from '#lib/components/ui/kbd/index.js';
-	import { emojiPickerKeys, SPACE_KEY, SPOKEN_KEY_MESSAGES } from '#lib/shortcuts.js';
+	import { KeyCombo } from '#lib/components/ui/kbd/index.js';
+	import { emojiPickerKeys } from '#lib/shortcuts.js';
 	import MarkdownTextarea from '#lib/components/MarkdownTextarea.svelte';
 	import { t, getLocale } from '#lib/i18n/index.js';
 	import {
@@ -126,21 +126,7 @@
 			{#if pickerKeys}
 				<p id="{uid}-icon-hint" class="flex items-center gap-1 text-xs text-muted-foreground">
 					{t(locale, 'activities.iconPickerKeys')}
-					{#each pickerKeys as key, i (key)}
-						{#if i > 0}<span aria-hidden="true">+</span>{/if}
-						{@const spoken = SPOKEN_KEY_MESSAGES[key as keyof typeof SPOKEN_KEY_MESSAGES]}
-						{#if key === SPACE_KEY}
-							<Kbd>{t(locale, 'common.keySpace')}</Kbd>
-						{:else if spoken}
-							<Kbd>
-								<span aria-hidden="true">{key}</span><span class="sr-only">
-									{t(locale, spoken)}
-								</span>
-							</Kbd>
-						{:else}
-							<Kbd>{key}</Kbd>
-						{/if}
-					{/each}
+					<KeyCombo keys={pickerKeys} />
 				</p>
 			{/if}
 		</div>

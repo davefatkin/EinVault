@@ -337,7 +337,10 @@ test.describe('notes (owner)', () => {
 		await asMember.goto(`/${EIN}/notes/new`);
 		const body = asMember.getByLabel('Note', { exact: true });
 		await body.fill('## Sit');
-		await expect(asMember.getByText(/^(Ctrl\+P|⌘P) to toggle$/)).toBeVisible();
+		// The hint shows the shortcut as keycaps for the platform.
+		const hint = asMember.getByText('to toggle');
+		await expect(hint).toBeVisible();
+		await expect(hint.locator('kbd')).toHaveText([/^(Ctrl|⌘Command)$/, 'P']);
 
 		await body.press('Control+p');
 		await expect(body).toBeHidden();

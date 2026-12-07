@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { emojiPickerKeys, isModShortcut, isPreviewToggle, modKeyLabel } from './shortcuts';
+import { emojiPickerKeys, isModShortcut, isPreviewToggle, modKeyLabel, modKeys } from './shortcuts';
 
 function key(init: Partial<KeyboardEvent>) {
 	return {
@@ -56,5 +56,14 @@ describe('emojiPickerKeys', () => {
 		for (const platform of ['Linux x86_64', 'Linux armv8l', 'iPhone', 'iPad', '']) {
 			expect(emojiPickerKeys(platform), platform).toBeNull();
 		}
+	});
+});
+
+describe('modKeys', () => {
+	it('splits the shortcut into keycaps for the platform', () => {
+		expect(modKeys('MacIntel', 'P')).toEqual(['⌘', 'P']);
+		expect(modKeys('iPad', 'P')).toEqual(['⌘', 'P']);
+		expect(modKeys('Win32', 'P')).toEqual(['Ctrl', 'P']);
+		expect(modKeys('Linux x86_64', 'P')).toEqual(['Ctrl', 'P']);
 	});
 });

@@ -10,9 +10,16 @@ export function isPreviewToggle(e: KeyboardEvent): boolean {
 	return isModShortcut(e, 'p');
 }
 
+const APPLE_PLATFORM = /mac|iphone|ipad|ipod/i;
+
 /** Shortcut label for the current platform. Call after mount; SSR has no navigator. */
 export function modKeyLabel(platform: string, key: string): string {
-	return /mac|iphone|ipad|ipod/i.test(platform) ? `⌘${key}` : `Ctrl+${key}`;
+	return APPLE_PLATFORM.test(platform) ? `⌘${key}` : `Ctrl+${key}`;
+}
+
+/** The same shortcut as separate keys, for keycaps. Call after mount. */
+export function modKeys(platform: string, key: string): string[] {
+	return [APPLE_PLATFORM.test(platform) ? '⌘' : 'Ctrl', key];
 }
 
 /** Stands for the space bar in emojiPickerKeys; callers show it translated. */
