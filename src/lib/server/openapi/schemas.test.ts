@@ -83,6 +83,7 @@ describe('response schemas match their serializers', () => {
 			type: 'walk' as const,
 			durationMinutes: 20,
 			subtypes: [],
+			customActivity: null,
 			items: [],
 			note: null,
 			rememberAlso: false,
@@ -100,6 +101,7 @@ describe('response schemas match their serializers', () => {
 			type: 'meal' as const,
 			durationMinutes: null,
 			subtypes: ['kibble'],
+			customActivity: null,
 			items: [
 				{
 					id: 'i1',
@@ -108,7 +110,9 @@ describe('response schemas match their serializers', () => {
 					type: 'meal' as const,
 					subtypes: ['kibble'],
 					durationMinutes: null,
-					note: 'breakfast'
+					note: 'breakfast',
+					customActivityId: null,
+					customActivity: null
 				},
 				{
 					id: 'i2',
@@ -125,7 +129,9 @@ describe('response schemas match their serializers', () => {
 					type: 'walk' as const,
 					subtypes: [],
 					durationMinutes: 30,
-					note: null
+					note: null,
+					customActivityId: null,
+					customActivity: null
 				}
 			],
 			note: 'breakfast',
@@ -144,7 +150,8 @@ describe('response schemas match their serializers', () => {
 				type: 'meal',
 				subtypes: ['kibble'],
 				durationMinutes: null,
-				note: 'breakfast'
+				note: 'breakfast',
+				customActivityId: null
 			},
 			{
 				id: 'i2',
@@ -161,7 +168,8 @@ describe('response schemas match their serializers', () => {
 				type: 'walk',
 				subtypes: [],
 				durationMinutes: 30,
-				note: null
+				note: null,
+				customActivityId: null
 			}
 		]);
 		expect(result.type).toBe('meal');

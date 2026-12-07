@@ -47,6 +47,7 @@ export function toApiQuickLog(b: QuickLogButton) {
 						position: i.position,
 						kind: 'activity' as const,
 						type: i.type,
+						customActivityId: i.customActivityId,
 						subtypes: i.subtypes,
 						durationMinutes: i.durationMinutes,
 						note: i.note

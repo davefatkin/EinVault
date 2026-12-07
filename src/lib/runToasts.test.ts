@@ -21,7 +21,9 @@ const items: QuickLogItemView[] = [
 		type: 'meal',
 		subtypes: [],
 		durationMinutes: null,
-		note: null
+		note: null,
+		customActivityId: null,
+		customActivity: null
 	},
 	{
 		id: 'i2',
@@ -30,7 +32,9 @@ const items: QuickLogItemView[] = [
 		type: 'walk',
 		subtypes: [],
 		durationMinutes: 30,
-		note: null
+		note: null,
+		customActivityId: null,
+		customActivity: null
 	},
 	{
 		id: 'i3',

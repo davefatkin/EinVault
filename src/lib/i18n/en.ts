@@ -1108,6 +1108,7 @@ const messages = {
 	'quickLog.error.doseCompanion': 'A medication needs its companion selected.',
 	'quickLog.error.duplicateDose': 'Each medication can only be added once.',
 	'quickLog.error.tooManyItems': 'A quick log can have at most 20 items.',
+	'quickLog.error.invalidActivity': "That custom activity doesn't exist.",
 	'quickLog.addActivity': 'Add activity',
 	'quickLog.addMedication': 'Add medication',
 	'quickLog.itemMedicationGiven': '{name} given',

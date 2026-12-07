@@ -154,6 +154,7 @@ export const QuickLogItem = z
 			...quickLogItemBase,
 			kind: z.literal('activity'),
 			type: DailyEventType,
+			customActivityId: z.string().nullable(),
 			subtypes: z.array(z.string()),
 			durationMinutes: z.number().int().nullable(),
 			note: z.string().nullable()

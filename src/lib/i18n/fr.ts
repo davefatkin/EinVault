@@ -1128,6 +1128,7 @@ const messages: Record<keyof Messages, string> = {
 	'quickLog.error.doseCompanion': 'Un médicament nécessite que son compagnon soit sélectionné.',
 	'quickLog.error.duplicateDose': "Chaque médicament ne peut être ajouté qu'une fois.",
 	'quickLog.error.tooManyItems': 'Une saisie rapide peut contenir au plus 20 éléments.',
+	'quickLog.error.invalidActivity': "Cette activité personnalisée n'existe pas.",
 	'quickLog.addActivity': 'Ajouter une activité',
 	'quickLog.addMedication': 'Ajouter un médicament',
 	'quickLog.itemMedicationGiven': '{name} donné',

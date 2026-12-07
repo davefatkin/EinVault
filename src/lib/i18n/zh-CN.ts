@@ -1083,6 +1083,7 @@ const messages = {
 	'quickLog.error.doseCompanion': '药物需要选中其所属宠物。',
 	'quickLog.error.duplicateDose': '每种药物只能添加一次。',
 	'quickLog.error.tooManyItems': '快速记录最多只能有 20 项。',
+	'quickLog.error.invalidActivity': '该自定义活动不存在。',
 	'quickLog.addActivity': '添加活动',
 	'quickLog.addMedication': '添加药物',
 	'quickLog.itemMedicationGiven': '已给予{name}',
