@@ -954,9 +954,9 @@ const messages: Record<keyof Messages, string> = {
 	'page.reminders.medicationNone': 'Keines',
 	'page.reminders.medicationEnded': '{name} (beendet)',
 	'page.reminders.medicationHint':
-		'Erledigt protokolliert eine Gabe. Wird dieses Medikament beendet oder gelöscht, verschwindet auch diese Erinnerung.',
+		'Erledigt trägt eine Dosis ein. Wird dieses Medikament beendet oder gelöscht, verschwindet auch diese Erinnerung.',
 	'page.reminders.noMedications':
-		'Lege ein Medikament an, um diese Erinnerung zu verknüpfen, damit Erledigt eine Gabe protokolliert.',
+		'Lege ein Medikament an, um diese Erinnerung zu verknüpfen, damit Erledigt eine Dosis einträgt.',
 	'page.reminders.noMedicationsLink': 'Zu den Medikamenten',
 	'page.reminders.skippedBadge': 'Übersprungen',
 	'page.reminders.labelRecurring': 'Wiederkehrende Erinnerung',

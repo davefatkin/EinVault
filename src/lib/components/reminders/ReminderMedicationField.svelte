@@ -20,6 +20,8 @@
 	// svelte-ignore state_referenced_locally
 	let selected = $state(value ?? '');
 
+	const visible = $derived(options.filter((o) => !o.ended || o.id === value));
+
 	function optionLabel(o: Props['options'][number]) {
 		const base = o.dose ? `${o.name} (${o.dose})` : o.name;
 		return o.ended ? t(locale, 'page.reminders.medicationEnded', { name: base }) : base;
@@ -27,7 +29,7 @@
 </script>
 
 {#if type === 'medication' || value}
-	{#if options.length === 0 && !value}
+	{#if visible.length === 0 && !value}
 		<p class="text-sm text-muted-foreground">
 			{t(locale, 'page.reminders.noMedications')}
 			<a
@@ -42,7 +44,7 @@
 			<Label for="{idPrefix}-medication">{t(locale, 'page.reminders.labelMedication')}</Label>
 			<Select id="{idPrefix}-medication" name="medicationId" bind:value={selected}>
 				<option value="">{t(locale, 'page.reminders.medicationNone')}</option>
-				{#each options as o (o.id)}
+				{#each visible as o (o.id)}
 					<option value={o.id}>{optionLabel(o)}</option>
 				{/each}
 			</Select>

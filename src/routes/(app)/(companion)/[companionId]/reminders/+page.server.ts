@@ -2,7 +2,7 @@ import { fail, redirect } from '@sveltejs/kit';
 import type { PageServerLoad, Actions } from './$types';
 import { t, type Locale } from '#lib/i18n/index.js';
 import { db, schema } from '#lib/server/db/index.js';
-import { eq, and, gt, isNotNull, isNull, desc } from 'drizzle-orm';
+import { eq, and, gt, isNull, desc } from 'drizzle-orm';
 import { generateId } from '#lib/server/utils.js';
 import { parseReminderType, parseRecurrence } from '#lib/server/validation.js';
 import {
@@ -296,8 +296,8 @@ export const actions: Actions = {
 
 		const outcome = db.transaction(
 			(tx) => {
-				// A link added to a later open occurrence (the one deleted below)
-				// moves back to the reopened row.
+				// The current link of the later open occurrence (the one deleted below),
+				// including none, moves back to the reopened row.
 				const later = existing.isRecurring
 					? tx
 							.select({ medicationId: schema.reminders.medicationId })
@@ -306,15 +306,14 @@ export const actions: Actions = {
 								and(
 									eq(schema.reminders.seriesId, existing.seriesId ?? existing.id),
 									isNull(schema.reminders.completedAt),
-									gt(schema.reminders.dueAt, existing.dueAt),
-									isNotNull(schema.reminders.medicationId)
+									gt(schema.reminders.dueAt, existing.dueAt)
 								)
 							)
 							.orderBy(desc(schema.reminders.dueAt))
 							.limit(1)
 							.get()
 					: undefined;
-				const carried = later?.medicationId ?? existing.medicationId;
+				const carried = later ? later.medicationId : existing.medicationId;
 
 				// An ended medication never gets an open reminder back (R1).
 				if (carried) {

@@ -80,9 +80,8 @@
 {:else if item.kind === 'dose'}
 	<a href={medicationHref(companionId, item.medicationId)} class={chipClass}>
 		<Pill class="h-3 w-3 shrink-0" aria-hidden="true" />
-		<span class="max-w-48 truncate">
-			{item.name}{#if item.doses.length > 1}&nbsp;×{item.doses.length}{/if}
-		</span>
+		<span class="max-w-48 truncate">{item.name}</span>
+		{#if item.doses.length > 1}<span class="shrink-0">×{item.doses.length}</span>{/if}
 		<span class="sr-only">
 			, {t(
 				locale,

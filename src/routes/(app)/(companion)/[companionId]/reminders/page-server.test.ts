@@ -502,9 +502,9 @@ describe('reminders linked to a medication', () => {
 		await plain('lk-type', { medicationId: m });
 		await link('lk-type', { type: 'vet', medicationId: '' });
 		expect((await row('lk-type')).medicationId).toBeNull();
-		await plain('lk-type2', { medicationId: m });
-		await link('lk-type2', { type: 'vet', medicationId: '' });
-		expect((await row('lk-type2')).medicationId).toBeNull();
+		await plain('lk-type2', { type: 'medication', medicationId: m });
+		await link('lk-type2', { type: 'vet', medicationId: m });
+		expect((await row('lk-type2')).medicationId).toBe(m);
 	});
 
 	it('update refuses a different link under a non-medication type', async () => {
@@ -578,6 +578,58 @@ describe('reminders linked to a medication', () => {
 		expect(
 			await db.query.reminders.findFirst({ where: eq(schema.reminders.id, nextId) })
 		).toBeUndefined();
+	});
+
+	async function unlinkedNext(id: string, m: string) {
+		await plain(id, {
+			dueAt: day(1),
+			isRecurring: true,
+			recurrenceUnit: 'day',
+			recurrenceInterval: 1,
+			seriesId: id,
+			medicationId: m
+		});
+		const first = completeReminder(await row(id), 'rl-user')!;
+		const nextId = first.nextReminderId!;
+		expect((await row(nextId)).medicationId).toBe(m);
+		await call(
+			'update',
+			base({
+				id: nextId,
+				title: id,
+				medicationId: '',
+				dueAt: day(2).toISOString(),
+				isRecurring: 'on',
+				recurrenceUnit: 'day',
+				recurrenceInterval: '1'
+			})
+		);
+		expect((await row(nextId)).medicationId).toBeNull();
+		return nextId;
+	}
+
+	it('restore carries an unlink', async () => {
+		const m = await med();
+		const nextId = await unlinkedNext('lk-rs3', m);
+		expect(await dosesFor(m)).toHaveLength(1);
+		expect(await call('restore', { id: 'lk-rs3' })).toEqual({ restoreSuccess: true });
+		expect((await row('lk-rs3')).medicationId).toBeNull();
+		expect((await row('lk-rs3')).completedAt).toBeNull();
+		expect(await dosesFor(m)).toHaveLength(0);
+		expect(
+			await db.query.reminders.findFirst({ where: eq(schema.reminders.id, nextId) })
+		).toBeUndefined();
+	});
+
+	it('restore of an unlinked series succeeds although the old medication ended', async () => {
+		const m = await med();
+		await unlinkedNext('lk-rs4', m);
+		await db
+			.update(schema.medications)
+			.set({ endedOn: '2020-01-01' })
+			.where(eq(schema.medications.id, m));
+		expect(await call('restore', { id: 'lk-rs4' })).toEqual({ restoreSuccess: true });
+		expect((await row('lk-rs4')).medicationId).toBeNull();
 	});
 
 	it('restore refuses when the carried link has ended', async () => {

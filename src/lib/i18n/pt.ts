@@ -952,9 +952,9 @@ const messages: Record<keyof Messages, string> = {
 	'page.reminders.medicationNone': 'Nenhum',
 	'page.reminders.medicationEnded': '{name} (encerrado)',
 	'page.reminders.medicationHint':
-		'Concluído registra uma dose. Encerrar ou excluir este medicamento também remove este lembrete.',
+		'Feito regista uma dose. Encerrar ou eliminar este medicamento também remove este lembrete.',
 	'page.reminders.noMedications':
-		'Adicione um medicamento para vincular este lembrete e fazer com que Concluído registre uma dose.',
+		'Adicione um medicamento para vincular este lembrete, para que Feito registe uma dose.',
 	'page.reminders.noMedicationsLink': 'Ir para Medicamentos',
 	'page.reminders.skippedBadge': 'Ignorado',
 	'page.reminders.labelRecurring': 'Lembrete recorrente',
