@@ -520,10 +520,11 @@ Quick logs are the customizable one-tap buttons you set up under Settings → Qu
 
 ## Adding a new locale
 
-1. Copy `src/lib/i18n/en.ts` to `src/lib/i18n/{code}.ts` (e.g. `ja.ts`) and translate every value. The file must `export default { ... } satisfies Record<keyof Messages, string>`; the compiler will catch any missing keys.
-2. In `src/lib/i18n/index.ts`: import the new file, add the code to the `Locale` type, `SUPPORTED_LOCALES`, `LOCALE_LABELS`, and `catalogs`.
-3. In `src/lib/server/db/schema.ts`: add the code to the `locale` enum on the `users` table.
-4. In `src/lib/moodTrend.ts`: add the locale to `WEEK_START` and update the corresponding unit test.
+1. Copy `src/lib/i18n/en.ts` to `src/lib/i18n/{code}.ts` (e.g. `ja.ts`) and translate every value. The file must `export default { ... } satisfies Catalog`; the compiler will catch any missing or unknown keys.
+2. Handle plural forms. Keys ending in `.one` and `.other` are picked by count through `tp()`, using the language's CLDR plural rules. English only needs `one` and `other`; if the language has more forms (Czech has `few`, for example), add `.few`, `.many` and so on next to each `.other`. The catalog test in `src/lib/i18n/catalogs.test.ts` lists any that are missing.
+3. In `src/lib/i18n/index.ts`: import the new file, add the code to the `Locale` type, `SUPPORTED_LOCALES`, `LOCALE_LABELS`, and `catalogs`. Add it to the `catalogs` map in `catalogs.test.ts` too.
+4. In `src/lib/server/db/schema.ts`: add the code to the `locale` enum on the `users` table.
+5. In `src/lib/moodTrend.ts`: add the locale to `WEEK_START` and update the corresponding unit test.
 
 No migration is needed; SQLite text columns don't enforce enums at the database level.
 
