@@ -945,6 +945,14 @@ const messages: Record<keyof Messages, string> = {
 	'page.reminders.labelType': 'Tipo',
 	'page.reminders.labelDueDate': 'Fecha de vencimiento *',
 	'page.reminders.labelNotes': 'Notas',
+	'page.reminders.labelMedication': 'Medicamento',
+	'page.reminders.medicationNone': 'Ninguno',
+	'page.reminders.medicationEnded': '{name} (finalizado)',
+	'page.reminders.medicationHint':
+		'Hecho registra una dosis. Finalizar o eliminar este medicamento también elimina este recordatorio.',
+	'page.reminders.noMedications':
+		'Añade un medicamento para vincular este recordatorio y que Hecho registre una dosis.',
+	'page.reminders.noMedicationsLink': 'Ir a Medicamentos',
 	'page.reminders.skippedBadge': 'Omitido',
 	'page.reminders.labelRecurring': 'Recordatorio recurrente',
 	'page.reminders.labelRepeatEvery': 'Repetir cada',

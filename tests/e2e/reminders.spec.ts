@@ -8,6 +8,7 @@ import {
 	deleteMedications,
 	deleteSupplies,
 	deleteReminders,
+	dosesFor,
 	supplyQuantity
 } from '../lib/medications';
 
@@ -815,6 +816,64 @@ test.describe('dose reminders say what Done does', () => {
 			).toBeVisible();
 		} finally {
 			d.cleanup();
+		}
+	});
+});
+
+test.describe('medication picker', () => {
+	test('link a Medication reminder from the edit form and Done logs a dose', async ({
+		asMember,
+		app
+	}) => {
+		const name = `e2e-link-${Date.now()}`;
+		const medId = insertMedication(app.dataDir, { companionId: COMP, name });
+		try {
+			await asMember.goto(BASE);
+			await waitForHydration(asMember);
+			await addReminder(asMember, {
+				title: `${name}-r`,
+				type: 'medication',
+				dueAt: justPast()
+			});
+			const card = () =>
+				activeSection(asMember)
+					.locator('div')
+					.filter({ hasText: `${name}-r` })
+					.first();
+			await expect(card()).toBeVisible({ timeout: 8_000 });
+			await card().getByRole('button', { name: 'Edit', exact: true }).click();
+			await asMember.getByLabel('Medication', { exact: true }).selectOption({ label: name });
+			await asMember.getByRole('button', { name: 'Save', exact: true }).click();
+
+			await expect(card().getByRole('link', { name: `Medication: ${name}` })).toBeVisible({
+				timeout: 8_000
+			});
+			await card()
+				.getByRole('button', { name: `Log a dose of ${name}` })
+				.click();
+			// Done commits once the undo window runs out.
+			await expect.poll(() => dosesFor(app.dataDir, medId).length, { timeout: 20_000 }).toBe(1);
+		} finally {
+			deleteMedications(app.dataDir, [medId]);
+		}
+	});
+
+	test('the picker shows only for the Medication type', async ({ asMember, app }) => {
+		const medId = insertMedication(app.dataDir, {
+			companionId: COMP,
+			name: `e2e-pick-${Date.now()}`
+		});
+		try {
+			await asMember.goto(BASE);
+			await waitForHydration(asMember);
+			await asMember.getByRole('button', { name: 'Add Reminder' }).click();
+			const picker = asMember.getByLabel('Medication', { exact: true });
+			await asMember.locator('select[name="type"]').selectOption('vet');
+			await expect(picker).toHaveCount(0);
+			await asMember.locator('select[name="type"]').selectOption('medication');
+			await expect(picker).toBeVisible();
+		} finally {
+			deleteMedications(app.dataDir, [medId]);
 		}
 	});
 });

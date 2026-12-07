@@ -71,7 +71,9 @@ test.describe('medications (owner)', () => {
 			await waitForHydration(asMember);
 			await expect(asMember.locator('#title')).toHaveValue(name);
 			await expect(asMember.locator('select[name="type"]')).toHaveValue('medication');
-			await expect(asMember.locator('input[name="medicationId"]')).toHaveCount(1);
+			await expect(asMember.locator('select[name="medicationId"] option:checked')).toContainText(
+				name
+			);
 
 			// Dismissible, and gone on the next visit.
 			await addMedication(asMember, `${name}-b`);
@@ -103,7 +105,7 @@ test.describe('medications (owner)', () => {
 			await waitForHydration(asMember);
 			await expect(asMember.locator('#title')).toHaveValue(name);
 			await expect(asMember.locator('select[name="type"]')).toHaveValue('medication');
-			await expect(asMember.locator('input[name="medicationId"]')).toHaveCount(1);
+			await expect(asMember.locator('select[name="medicationId"]')).toHaveCount(1);
 			// The prefill params are stripped so a reload doesn't reopen the form.
 			await expect(asMember).not.toHaveURL(/medicationId=/);
 			await asMember.locator('#dueAt').fill(inTwoDaysAt8());

@@ -949,6 +949,14 @@ const messages: Record<keyof Messages, string> = {
 	'page.reminders.labelType': 'Type',
 	'page.reminders.labelDueDate': "Date d'échéance *",
 	'page.reminders.labelNotes': 'Notes',
+	'page.reminders.labelMedication': 'Médicament',
+	'page.reminders.medicationNone': 'Aucun',
+	'page.reminders.medicationEnded': '{name} (terminé)',
+	'page.reminders.medicationHint':
+		'Terminé enregistre une prise. Terminer ou supprimer ce médicament supprime aussi ce rappel.',
+	'page.reminders.noMedications':
+		'Ajoutez un médicament pour lier ce rappel afin que Terminé enregistre une prise.',
+	'page.reminders.noMedicationsLink': 'Aller aux médicaments',
 	'page.reminders.skippedBadge': 'Ignoré',
 	'page.reminders.labelRecurring': 'Rappel récurrent',
 	'page.reminders.labelRepeatEvery': 'Répéter tous les',

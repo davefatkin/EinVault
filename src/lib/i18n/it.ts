@@ -942,6 +942,14 @@ const messages: Record<keyof Messages, string> = {
 	'page.reminders.labelType': 'Tipo',
 	'page.reminders.labelDueDate': 'Data di scadenza *',
 	'page.reminders.labelNotes': 'Note',
+	'page.reminders.labelMedication': 'Farmaco',
+	'page.reminders.medicationNone': 'Nessuno',
+	'page.reminders.medicationEnded': '{name} (terminato)',
+	'page.reminders.medicationHint':
+		'Fatto registra una dose. Terminare o eliminare questo farmaco rimuove anche questo promemoria.',
+	'page.reminders.noMedications':
+		'Aggiungi un farmaco per collegare questo promemoria, così Fatto registra una dose.',
+	'page.reminders.noMedicationsLink': 'Vai ai farmaci',
 	'page.reminders.skippedBadge': 'Saltato',
 	'page.reminders.labelRecurring': 'Promemoria ricorrente',
 	'page.reminders.labelRepeatEvery': 'Ripeti ogni',

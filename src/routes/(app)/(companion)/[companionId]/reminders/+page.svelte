@@ -30,6 +30,7 @@
 	import { formatLeadDays, parseLeadDays } from '#lib/reminderLeadTimes.js';
 	import RecurrenceEditor from '#lib/components/reminders/RecurrenceEditor.svelte';
 	import ReminderCompleteButtons from '#lib/components/reminders/ReminderCompleteButtons.svelte';
+	import ReminderMedicationField from '#lib/components/reminders/ReminderMedicationField.svelte';
 	import DoseDoneNote from '#lib/components/medications/DoseDoneNote.svelte';
 	import { doseSupplyOf } from '#lib/medications.js';
 	import MedicationLinkChip from '#lib/components/medications/MedicationLinkChip.svelte';
@@ -67,6 +68,9 @@
 	// One-shot guard: prevents the ?new=1 effect from re-firing when the form
 	// closes, even before stripUrlParams has removed the params.
 	let prefillApplied = $state(false);
+	// Live type of each form, so the medication picker can follow it.
+	let addType = $state(REMINDER_TYPES[0].value as string);
+	let editType = $state('');
 
 	function resetPrefill() {
 		addLeads = [];
@@ -75,6 +79,7 @@
 		prefillType = '';
 		prefillDescription = '';
 		prefillMedicationId = '';
+		addType = REMINDER_TYPES[0].value;
 	}
 
 	let active = $derived(data.reminders.filter((r) => !r.completedAt));
@@ -146,6 +151,7 @@
 		prefillTitle = (params.get('title') ?? '').slice(0, 200);
 		const rawType = params.get('type') ?? '';
 		prefillType = (REMINDER_TYPE_VALUES as string[]).includes(rawType) ? rawType : '';
+		if (prefillType) addType = prefillType;
 		prefillDescription = (params.get('description') ?? '').slice(0, 2000);
 		prefillMedicationId = (params.get('medicationId') ?? '').slice(0, 64);
 
@@ -173,6 +179,7 @@
 			reminder.isRecurring && reminder.recurrenceUnit && reminder.recurrenceInterval
 				? { unit: reminder.recurrenceUnit, interval: reminder.recurrenceInterval }
 				: null;
+		editType = reminder.type;
 		editingId = reminder.id;
 	}
 
@@ -471,7 +478,7 @@
 					class="space-y-4"
 				>
 					{#if prefillMedicationId}
-						<input type="hidden" name="medicationId" value={prefillMedicationId} />
+						<input type="hidden" name="returnTo" value="medication" />
 					{/if}
 					<div class="grid grid-cols-2 gap-4">
 						<div class="space-y-1.5 col-span-2 sm:col-span-1">
@@ -488,9 +495,9 @@
 						</div>
 						<div class="space-y-1.5">
 							<Label for="type">{t(locale, 'page.reminders.labelType')}</Label>
-							<Select id="type" name="type">
+							<Select id="type" name="type" bind:value={addType}>
 								{#each REMINDER_TYPES as rt (rt.value)}
-									<option value={rt.value} selected={rt.value === prefillType}>
+									<option value={rt.value}>
 										{rt.icon}
 										{rt.label}
 									</option>
@@ -498,6 +505,13 @@
 							</Select>
 						</div>
 					</div>
+					<ReminderMedicationField
+						idPrefix="add"
+						options={data.medicationOptions}
+						type={addType}
+						value={prefillMedicationId || null}
+						companionId={data.companion.id}
+					/>
 					<div class="space-y-1.5">
 						<Label for="dueAt">{t(locale, 'page.reminders.labelDueDate')}</Label>
 						<Input id="dueAt" name="dueAt" type="datetime-local" required autocomplete="off" />
@@ -596,9 +610,9 @@
 									<Label for="edit-type-{reminder.id}">
 										{t(locale, 'page.reminders.labelType')}
 									</Label>
-									<Select id="edit-type-{reminder.id}" name="type">
+									<Select id="edit-type-{reminder.id}" name="type" bind:value={editType}>
 										{#each REMINDER_TYPES as rt (rt.value)}
-											<option value={rt.value} selected={reminder.type === rt.value}>
+											<option value={rt.value}>
 												{rt.icon}
 												{rt.label}
 											</option>
@@ -606,6 +620,13 @@
 									</Select>
 								</div>
 							</div>
+							<ReminderMedicationField
+								idPrefix="edit-{reminder.id}"
+								options={data.medicationOptions}
+								type={editType}
+								value={reminder.medicationId}
+								companionId={data.companion.id}
+							/>
 							<div class="space-y-1.5">
 								<Label for="edit-dueAt-{reminder.id}">
 									{t(locale, 'page.reminders.labelDueDate')}

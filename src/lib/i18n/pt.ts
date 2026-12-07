@@ -946,6 +946,14 @@ const messages: Record<keyof Messages, string> = {
 	'page.reminders.labelType': 'Tipo',
 	'page.reminders.labelDueDate': 'Data de vencimento *',
 	'page.reminders.labelNotes': 'Notas',
+	'page.reminders.labelMedication': 'Medicamento',
+	'page.reminders.medicationNone': 'Nenhum',
+	'page.reminders.medicationEnded': '{name} (encerrado)',
+	'page.reminders.medicationHint':
+		'Concluído registra uma dose. Encerrar ou excluir este medicamento também remove este lembrete.',
+	'page.reminders.noMedications':
+		'Adicione um medicamento para vincular este lembrete e fazer com que Concluído registre uma dose.',
+	'page.reminders.noMedicationsLink': 'Ir para Medicamentos',
 	'page.reminders.skippedBadge': 'Ignorado',
 	'page.reminders.labelRecurring': 'Lembrete recorrente',
 	'page.reminders.labelRepeatEvery': 'Repetir a cada',
