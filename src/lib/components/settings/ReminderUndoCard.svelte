@@ -4,7 +4,7 @@
 	import { Label } from '#lib/components/ui/label/index.js';
 	import { Card, CardHeader, CardTitle, CardContent } from '#lib/components/ui/card/index.js';
 	import { Alert, AlertDescription } from '#lib/components/ui/alert/index.js';
-	import { t, getLocale } from '#lib/i18n/index.js';
+	import { t, tp, getLocale } from '#lib/i18n/index.js';
 	import { REMINDER_UNDO_DEFAULT_SENTINEL, REMINDER_UNDO_PRESETS } from '#lib/reminderUndo.js';
 
 	let {
@@ -69,7 +69,7 @@
 						<option value={String(preset)}>
 							{preset === 0
 								? t(locale, 'page.settings.reminderUndoOff')
-								: t(locale, 'page.settings.reminderUndoSeconds', { seconds: preset })}
+								: tp(locale, 'page.settings.reminderUndoSeconds', preset, { seconds: preset })}
 						</option>
 					{/each}
 				</Select>

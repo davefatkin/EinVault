@@ -44,7 +44,7 @@ describe('formatMedicationSchedule', () => {
 	it('joins different recurrences', () => {
 		expect(
 			formatMedicationSchedule([item('day', 8), item('month', 9)], 'en', { timeZone: 'UTC' })
-		).toBe('Every day at 8:00 AM; Every 1 month(s) on day 1 at 9:00 AM');
+		).toBe('Every day at 8:00 AM; Every month on day 1 at 9:00 AM');
 	});
 	it('drops duplicate times and is empty without series', () => {
 		expect(

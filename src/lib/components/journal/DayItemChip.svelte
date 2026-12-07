@@ -3,7 +3,7 @@
 	import { badgeVariants } from '#lib/components/ui/badge/index.js';
 	import LocalTime from '#lib/components/LocalTime.svelte';
 	import { cn } from '#lib/utils.js';
-	import { t, getLocale } from '#lib/i18n/index.js';
+	import { t, tp, getLocale } from '#lib/i18n/index.js';
 	import {
 		medicationHref,
 		type DayItem,
@@ -53,13 +53,7 @@
 				<Paperclip class="h-3 w-3" />{item.documents.length}
 			</span>
 			<span class="sr-only">
-				, {t(
-					locale,
-					item.documents.length === 1
-						? 'page.journal.dayItem.attachments.one'
-						: 'page.journal.dayItem.attachments.other',
-					{ count: item.documents.length }
-				)}
+				, {tp(locale, 'page.journal.dayItem.attachments', item.documents.length)}
 			</span>
 		{/if}
 	</button>

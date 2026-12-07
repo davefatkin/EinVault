@@ -43,7 +43,7 @@
 	import ReminderCompleteButtons from '#lib/components/reminders/ReminderCompleteButtons.svelte';
 	import DoseDoneNote from '#lib/components/medications/DoseDoneNote.svelte';
 	import { doseSupplyOf } from '#lib/medications.js';
-	import { t, getLocale } from '#lib/i18n/index.js';
+	import { t, tp, getLocale } from '#lib/i18n/index.js';
 	import CompanionMeta from '#lib/components/CompanionMeta.svelte';
 	import { createPendingDismissals } from '#lib/pendingDismiss.svelte.js';
 	import { registerDismissForm } from '#lib/actions/registerDismissForm.js';
@@ -675,9 +675,7 @@
 						{t(locale, 'page.dashboard.cardActivity')}
 					</span>
 					<span class="text-base font-bold text-foreground">
-						{t(locale, 'page.dashboard.heroRecentActivity', {
-							count: String(activityCount)
-						})}
+						{tp(locale, 'page.dashboard.heroRecentActivity', activityCount)}
 					</span>
 				</div>
 			</div>
