@@ -20,6 +20,8 @@ declare global {
 				gettingStartedSeenAt: Date | null;
 				gettingStartedCompletedOn: string | null;
 				moodTrendDays: number | null;
+				activityTimeWeeks: number | null;
+				activityTimeHidden: string[] | null;
 				defaultRecurrenceUnit: RecurrenceUnit | null;
 				notifyReminderEmail: boolean;
 				notifyShiftEmail: boolean;

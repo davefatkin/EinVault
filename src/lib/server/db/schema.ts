@@ -51,6 +51,8 @@ export const users = sqliteTable(
 		gettingStartedSeenAt: integer('getting_started_seen_at', { mode: 'timestamp' }),
 		gettingStartedCompletedOn: text('getting_started_completed_on'),
 		moodTrendDays: integer('mood_trend_days'),
+		activityTimeWeeks: integer('activity_time_weeks'),
+		activityTimeHidden: text('activity_time_hidden', { mode: 'json' }).$type<string[]>(),
 		defaultRecurrenceUnit: text('default_recurrence_unit', {
 			enum: ['day', 'week', 'month', 'year']
 		}),
@@ -536,6 +538,31 @@ export const weightEntries = sqliteTable(
 
 // daily log
 
+// user-defined activities (e.g. "Scent work"); entries reference them via
+// daily_events.custom_activity_id and quick_log_items.custom_activity_id
+export const customActivities = sqliteTable(
+	'custom_activities',
+	{
+		id: text('id').primaryKey(),
+		name: text('name').notNull(),
+		icon: text('icon'),
+		instructions: text('instructions'),
+		hasDuration: integer('has_duration', { mode: 'boolean' }).notNull().default(true),
+		createdBy: text('created_by').references(() => users.id, { onDelete: 'set null' }),
+		createdAt: integer('created_at', { mode: 'timestamp' }).notNull(),
+		updatedAt: integer('updated_at', { mode: 'timestamp' }).notNull(),
+		archivedAt: integer('archived_at', { mode: 'timestamp' })
+	},
+	(t) => [
+		uniqueIndex('custom_activities_name_active_idx')
+			.on(sql`lower(${t.name})`)
+			.where(sql`archived_at IS NULL`)
+	]
+);
+
+// A drizzle-kit rebuild of this table (any change it can't ALTER in place)
+// drops the search_daily_* triggers. Re-add them in the same migration; see
+// drizzle/0021_search_index.sql. For that reason: no CHECK constraints here.
 export const dailyEvents = sqliteTable(
 	'daily_events',
 	{
@@ -554,7 +581,10 @@ export const dailyEvents = sqliteTable(
 			.notNull()
 			.default(sql`(unixepoch())`),
 		loggedBy: text('logged_by').references(() => users.id, { onDelete: 'set null' }),
-		eventGroupId: text('event_group_id')
+		eventGroupId: text('event_group_id'),
+		customActivityId: text('custom_activity_id').references(() => customActivities.id, {
+			onDelete: 'restrict'
+		})
 	},
 	(t) => ({
 		companionIdx: index('daily_companion_idx').on(t.companionId),
@@ -832,6 +862,9 @@ export const quickLogItems = sqliteTable(
 		note: text('note'),
 		medicationId: text('medication_id').references(() => medications.id, {
 			onDelete: 'cascade'
+		}),
+		customActivityId: text('custom_activity_id').references(() => customActivities.id, {
+			onDelete: 'restrict'
 		})
 	},
 	(t) => ({
@@ -929,6 +962,7 @@ export type NoteTag = typeof noteTags.$inferSelect;
 export type Media = typeof media.$inferSelect;
 export type WeightEntry = typeof weightEntries.$inferSelect;
 export type DailyEvent = typeof dailyEvents.$inferSelect;
+export type CustomActivity = typeof customActivities.$inferSelect;
 export type Supply = typeof supplies.$inferSelect;
 export type SupplyEvent = typeof supplyEvents.$inferSelect;
 export type Reminder = typeof reminders.$inferSelect;
@@ -1000,6 +1034,10 @@ export const quickLogItemsRelations = relations(quickLogItems, ({ one }) => ({
 	medication: one(medications, {
 		fields: [quickLogItems.medicationId],
 		references: [medications.id]
+	}),
+	customActivity: one(customActivities, {
+		fields: [quickLogItems.customActivityId],
+		references: [customActivities.id]
 	})
 }));
 
@@ -1034,7 +1072,15 @@ export const journalEntriesRelations = relations(journalEntries, ({ one, many })
 }));
 
 export const dailyEventsRelations = relations(dailyEvents, ({ one }) => ({
-	logger: one(users, { fields: [dailyEvents.loggedBy], references: [users.id] })
+	logger: one(users, { fields: [dailyEvents.loggedBy], references: [users.id] }),
+	customActivity: one(customActivities, {
+		fields: [dailyEvents.customActivityId],
+		references: [customActivities.id]
+	})
+}));
+
+export const customActivitiesRelations = relations(customActivities, ({ many }) => ({
+	dailyEvents: many(dailyEvents)
 }));
 
 export const healthEventsRelations = relations(healthEvents, ({ one, many }) => ({

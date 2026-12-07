@@ -53,7 +53,8 @@ describe('response schemas match their serializers', () => {
 			loggedAt: new Date(),
 			createdAt: new Date(),
 			loggedBy: 'user-1',
-			eventGroupId: 'grp-1'
+			eventGroupId: 'grp-1',
+			customActivityId: null
 		};
 		const result = toApiDailyEvent(row);
 		expect(Object.keys(result).sort()).toEqual(Object.keys(LoggedEvent.shape).sort());
@@ -399,6 +400,8 @@ describe('response schemas match their serializers', () => {
 			gettingStartedSeenAt: null,
 			gettingStartedCompletedOn: null,
 			moodTrendDays: null,
+			activityTimeWeeks: null,
+			activityTimeHidden: null,
 			defaultRecurrenceUnit: 'month' as const,
 			notifyReminderEmail: true,
 			notifyShiftEmail: true,
@@ -442,6 +445,8 @@ describe('response schemas match their serializers', () => {
 			gettingStartedSeenAt: null,
 			gettingStartedCompletedOn: null,
 			moodTrendDays: null,
+			activityTimeWeeks: null,
+			activityTimeHidden: null,
 			defaultRecurrenceUnit: 'month' as const,
 			notifyReminderEmail: true,
 			notifyShiftEmail: true,
