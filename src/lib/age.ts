@@ -1,4 +1,4 @@
-import { t, type Locale } from '#lib/i18n/index.js';
+import { t, tp, type Locale } from '#lib/i18n/index.js';
 import { daysInMonth, parseYmd } from '#lib/date.js';
 
 // Companion age from a "YYYY-MM-DD" dob, counted in whole calendar months and
@@ -67,9 +67,7 @@ export function formatAge(
 	if (p.years >= 1) {
 		if (short) return t(locale, 'age.yearsShort', { count: p.years });
 		if (p.months > 0) return t(locale, 'age.yearsMonths', { years: p.years, months: p.months });
-		return t(locale, p.years === 1 ? 'age.yearsOld.one' : 'age.yearsOld.other', {
-			count: p.years
-		});
+		return tp(locale, 'age.yearsOld', p.years);
 	}
 	if (p.months >= 1) {
 		if (p.days > 0) {
@@ -79,9 +77,7 @@ export function formatAge(
 			});
 		}
 		if (short) return t(locale, 'age.monthsShort', { count: p.months });
-		return t(locale, p.months === 1 ? 'age.monthsOld.one' : 'age.monthsOld.other', {
-			count: p.months
-		});
+		return tp(locale, 'age.monthsOld', p.months);
 	}
 	return t(locale, short ? 'age.daysShort' : 'age.daysOld', { count: p.days });
 }
@@ -95,7 +91,7 @@ export function formatFullAge(
 	const p = ageParts(dob, opts.today);
 	if (!p) return null;
 	const unit = (u: 'years' | 'months' | 'days', count: number) =>
-		t(locale, `age.unit.${u}.${count === 1 ? 'one' : 'other'}`, { count });
+		tp(locale, `age.unit.${u}`, count);
 	const parts: string[] = [];
 	if (p.years > 0) parts.push(unit('years', p.years));
 	if (p.months > 0) parts.push(unit('months', p.months));

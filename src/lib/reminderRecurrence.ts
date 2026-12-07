@@ -3,7 +3,7 @@
 // import $env or #lib/server modules so the browser bundle stays clean.
 
 import type { Locale } from '#lib/i18n/index.js';
-import { t } from '#lib/i18n/index.js';
+import { t, tp } from '#lib/i18n/index.js';
 
 export type RecurrenceUnit = 'day' | 'week' | 'month' | 'year';
 export const RECURRENCE_UNITS = [
@@ -78,36 +78,27 @@ export function formatRecurrence(
 
 	// Full variant — branch on unit + anchor.
 	if (unit === 'day') {
-		return interval === 1
-			? t(locale, 'page.reminders.detailEveryDay')
-			: t(locale, 'page.reminders.detailEveryDays', { count: interval });
+		return tp(locale, 'page.reminders.detailEveryDays', interval);
 	}
 	if (unit === 'week') {
-		return interval === 1
-			? t(locale, 'page.reminders.detailEveryWeek')
-			: t(locale, 'page.reminders.detailEveryWeeks', { count: interval });
+		return tp(locale, 'page.reminders.detailEveryWeeks', interval);
 	}
 	if (unit === 'month') {
 		if (r.recurrenceAnchor === 'day_of_month' && r.recurrenceAnchorValue) {
-			return t(locale, 'page.reminders.detailEveryMonthsOnDay', {
-				count: interval,
+			return tp(locale, 'page.reminders.detailEveryMonthsOnDay', interval, {
 				day: r.recurrenceAnchorValue
 			});
 		}
-		return interval === 1
-			? t(locale, 'page.reminders.detailEveryMonth')
-			: t(locale, 'page.reminders.detailEveryMonths', { count: interval });
+		return tp(locale, 'page.reminders.detailEveryMonths', interval);
 	}
 	// year
 	if (r.recurrenceAnchor === 'day_of_year' && r.recurrenceAnchorValue) {
 		const { monthIdx, day } = unpackMonthDay(r.recurrenceAnchorValue);
 		const date = new Date(2001, monthIdx, day);
 		const formatted = date.toLocaleDateString(locale, { month: 'long', day: 'numeric' });
-		return t(locale, 'page.reminders.detailEveryYearsOn', { count: interval, date: formatted });
+		return tp(locale, 'page.reminders.detailEveryYearsOn', interval, { date: formatted });
 	}
-	return interval === 1
-		? t(locale, 'page.reminders.detailEveryYear')
-		: t(locale, 'page.reminders.detailEveryYears', { count: interval });
+	return tp(locale, 'page.reminders.detailEveryYears', interval);
 }
 
 /**

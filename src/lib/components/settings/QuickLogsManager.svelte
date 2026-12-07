@@ -22,7 +22,7 @@
 		type EditItem,
 		type MedicationOption
 	} from './QuickLogItemEditor.svelte';
-	import { t, getLocale } from '#lib/i18n/index.js';
+	import { t, tp, getLocale } from '#lib/i18n/index.js';
 	import type { DailyEventType, Species } from '#lib/activityTypes.js';
 	import { allowedTypesFor, isActivityAllowed } from '#lib/species.js';
 	import { activityDisplayIcon, activityItemLabel } from '#lib/i18n/labels.js';
@@ -338,7 +338,7 @@
 			role="status"
 			class="rounded-lg border border-teal/30 bg-teal/10 px-4 py-3 text-sm text-teal"
 		>
-			{t(locale, 'quickLogs.shareSuccess', { count: String(form.quickLogShared) })}
+			{tp(locale, 'quickLogs.shareSuccess', Number(form.quickLogShared))}
 		</div>
 	{/if}
 
@@ -385,9 +385,7 @@
 											i.kind === 'dose' ? i.medicationName : activityItemLabel(locale, i)
 										)
 										.join(', ')}
-									· {t(locale, 'quickLogs.companionCount', {
-										count: String(row.companions.length)
-									})}
+									· {tp(locale, 'quickLogs.companionCount', row.companions.length)}
 								</p>
 							</div>
 						</div>

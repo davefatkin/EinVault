@@ -1,4 +1,4 @@
-import { t, type Locale } from '#lib/i18n/index.js';
+import { t, tp, type Locale } from '#lib/i18n/index.js';
 
 export const LEAD_DAY_PRESETS = [1, 2, 3, 7, 14, 30] as const;
 export const MAX_LEAD_TIMES = 3;
@@ -79,9 +79,7 @@ export function daysUntil(dueAt: Date, now: Date): number {
 export function formatLeadDays(locale: Locale, days: readonly number[]): string {
 	const c = canonical(days);
 	if (!c.length) return '';
-	const parts = c.map((n) =>
-		t(locale, n === 1 ? 'page.reminders.leadDay' : 'page.reminders.leadDays', { count: n })
-	);
+	const parts = c.map((n) => tp(locale, 'page.reminders.leadDays', n));
 	const list = new Intl.ListFormat(locale, { type: 'conjunction' }).format(parts);
 	return t(locale, 'page.reminders.leadSummary', { list });
 }

@@ -1,4 +1,4 @@
-import { t, type Locale } from '#lib/i18n/index.js';
+import { t, tp, type Locale } from '#lib/i18n/index.js';
 import { addDaysYmd, daysBetweenYmd } from '#lib/date.js';
 import { repeatPeriodDays } from '#lib/reminderLeadTimes.js';
 
@@ -113,18 +113,13 @@ export function supplyAttention(
 /** "Out", "about N days left", or "about N weeks left" from 14 days. */
 export function formatRunOut(locale: Locale, daysLeft: number): string {
 	if (daysLeft <= 0) return t(locale, 'supply.runOut.out');
-	if (daysLeft < 14)
-		return t(locale, daysLeft === 1 ? 'supply.runOut.day' : 'supply.runOut.days', {
-			count: daysLeft
-		});
-	return t(locale, 'supply.runOut.weeks', { count: Math.floor(daysLeft / 7) });
+	if (daysLeft < 14) return tp(locale, 'supply.runOut.days', daysLeft);
+	return tp(locale, 'supply.runOut.weeks', Math.floor(daysLeft / 7));
 }
 
 /** "One lasts about 1 day" or "One lasts about 30 days". */
 export function formatLastsDays(locale: Locale, days: number): string {
-	return t(locale, days === 1 ? 'page.supplies.lastsDay' : 'page.supplies.lastsDays', {
-		count: days
-	});
+	return tp(locale, 'page.supplies.lastsDays', days);
 }
 
 /** A count for display: up to two decimals (half tablets), locale digits. */
@@ -138,11 +133,8 @@ export function formatAmount(locale: Locale, n: number, signed = false): string 
 /** formatRunOut after a count: "about N days", "about N weeks", "runs out today". */
 function formatRunOutAfterCount(locale: Locale, daysLeft: number): string {
 	if (daysLeft <= 0) return t(locale, 'supply.runOutShort.today');
-	if (daysLeft < 14)
-		return t(locale, daysLeft === 1 ? 'supply.runOutShort.day' : 'supply.runOutShort.days', {
-			count: daysLeft
-		});
-	return t(locale, 'supply.runOutShort.weeks', { count: Math.floor(daysLeft / 7) });
+	if (daysLeft < 14) return tp(locale, 'supply.runOutShort.days', daysLeft);
+	return tp(locale, 'supply.runOutShort.weeks', Math.floor(daysLeft / 7));
 }
 
 /** "42 tablets left · about 3 weeks", "about 12 days left" or "Not bought yet". */

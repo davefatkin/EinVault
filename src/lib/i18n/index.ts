@@ -9,6 +9,25 @@ import zhCN from './zh-CN';
 import type { MessageKey } from './en';
 
 export type { MessageKey };
+
+/**
+ * A plural family: `base` such that `${base}.one` and `${base}.other` are both message keys.
+ * Pick a string from it with `tp`.
+ */
+export type PluralBase = {
+	[K in MessageKey]: K extends `${infer B}.one`
+		? `${B}.other` extends MessageKey
+			? B
+			: never
+		: never;
+}[MessageKey];
+
+/** CLDR plural categories beyond one/other that a locale may add to a family (e.g. cs `.few`). */
+export type PluralExtraKey = `${PluralBase}.${'zero' | 'two' | 'few' | 'many'}`;
+
+/** A locale catalog: every English key, plus any extra plural categories the language needs. */
+export type Catalog = Record<MessageKey, string> & Partial<Record<PluralExtraKey, string>>;
+
 export type Locale = 'en' | 'it' | 'de' | 'es' | 'fr' | 'pt' | 'zh-CN';
 
 export const SUPPORTED_LOCALES: Locale[] = ['de', 'en', 'es', 'fr', 'it', 'pt', 'zh-CN'];
@@ -67,6 +86,15 @@ export function parseAcceptLanguage(header: string | null): Locale {
 	return DEFAULT_LOCALE;
 }
 
+function interpolate(msg: string, params?: Record<string, string | number>): string {
+	if (params) {
+		for (const [k, v] of Object.entries(params)) {
+			msg = msg.replaceAll(`{${k}}`, () => String(v));
+		}
+	}
+	return msg;
+}
+
 /** Translate a message key, with optional {param} interpolation. */
 export function t(
 	locale: Locale,
@@ -74,13 +102,43 @@ export function t(
 	params?: Record<string, string | number>
 ): string {
 	const catalog = catalogs[locale] ?? catalogs[DEFAULT_LOCALE];
-	let msg = catalog[key] ?? catalogs[DEFAULT_LOCALE][key] ?? key;
-	if (params) {
-		for (const [k, v] of Object.entries(params)) {
-			msg = msg.replaceAll(`{${k}}`, () => String(v));
-		}
+	return interpolate(catalog[key] ?? catalogs[DEFAULT_LOCALE][key] ?? key, params);
+}
+
+const pluralRules = new Map<Locale, Intl.PluralRules>();
+
+/**
+ * The plural category for `count`. Exactly 1 is always `one`; any other count that CLDR
+ * calls `one` (0 in fr/pt) is treated as `other`, so `.one` strings can say "1" or drop the
+ * number. Languages whose `one` also covers 21, 31, ... (ru, uk) would need this revisited.
+ */
+function pluralCategory(locale: Locale, count: number): Intl.LDMLPluralRule {
+	if (count === 1) return 'one';
+	let rules = pluralRules.get(locale);
+	if (!rules) {
+		rules = new Intl.PluralRules(locale);
+		pluralRules.set(locale, rules);
 	}
-	return msg;
+	const category = rules.select(count);
+	return category === 'one' ? 'other' : category;
+}
+
+/**
+ * Translate the form of a plural family that fits `count`, e.g.
+ * `tp(locale, 'page.reminders.leadDays', 3)`. Looks up `${base}.${category}`, then
+ * `${base}.other`, then the English `.other`. `{count}` is filled in automatically;
+ * pass any other placeholders in `params`.
+ */
+export function tp(
+	locale: Locale,
+	base: PluralBase,
+	count: number,
+	params?: Record<string, string | number>
+): string {
+	const all = { count, ...params };
+	const catalog = catalogs[locale] ?? catalogs[DEFAULT_LOCALE];
+	const msg = catalog[`${base}.${pluralCategory(locale, count)}`] ?? catalog[`${base}.other`];
+	return msg !== undefined ? interpolate(msg, all) : t(locale, `${base}.other`, all);
 }
 
 /** Get the current locale from Svelte context. Use in components only. */

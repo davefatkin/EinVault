@@ -76,7 +76,7 @@ test.describe('custom quick logs', () => {
 			.click();
 		await asMember.locator('label').filter({ hasText: 'Spike' }).first().click();
 		await asMember.getByRole('button', { name: 'Share copy' }).click();
-		await expect(asMember.getByText(/Copied to 1 user/)).toBeVisible();
+		await expect(asMember.getByText('Copied to 1 user.')).toBeVisible();
 
 		// Admin sees an independent copy in their own list.
 		await asAdmin.goto('/settings/quick-logs');

@@ -1,7 +1,7 @@
 import { browser } from '$app/env';
 import { ageParts } from '#lib/age.js';
 import { parseYmd, daysInMonth } from '#lib/date.js';
-import { t, type Locale } from '#lib/i18n/index.js';
+import { tp, type Locale } from '#lib/i18n/index.js';
 
 export interface CelebrationInput {
 	id: string;
@@ -75,34 +75,19 @@ export function celebrationParts(locale: Locale, name: string, c: Celebration): 
 	if (c.birthdayMonths !== undefined) {
 		out.push({
 			icon: '🎉',
-			text: t(
-				locale,
-				c.birthdayMonths === 1 ? 'celebration.months.one' : 'celebration.months.other',
-				{
-					name,
-					count: c.birthdayMonths
-				}
-			)
+			text: tp(locale, 'celebration.months', c.birthdayMonths, { name })
 		});
 	}
 	if (c.birthdayYears !== undefined) {
 		out.push({
 			icon: '🎂',
-			text: t(
-				locale,
-				c.birthdayYears === 1 ? 'celebration.birthday.one' : 'celebration.birthday.other',
-				{ name, count: c.birthdayYears }
-			)
+			text: tp(locale, 'celebration.birthday', c.birthdayYears, { name })
 		});
 	}
 	if (c.homecomingYears !== undefined) {
 		out.push({
 			icon: '🏡',
-			text: t(
-				locale,
-				c.homecomingYears === 1 ? 'celebration.homecoming.one' : 'celebration.homecoming.other',
-				{ name, count: c.homecomingYears }
-			)
+			text: tp(locale, 'celebration.homecoming', c.homecomingYears, { name })
 		});
 	}
 	return out;

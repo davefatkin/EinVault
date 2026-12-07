@@ -3,7 +3,7 @@
 	import type { Snippet } from 'svelte';
 	import LocalTime from '#lib/components/LocalTime.svelte';
 	import EmptyState from '#lib/components/EmptyState.svelte';
-	import { t, getLocale } from '#lib/i18n/index.js';
+	import { t, tp, getLocale } from '#lib/i18n/index.js';
 	import { healthTypeLabel, documentCategoryLabel } from '#lib/i18n/labels.js';
 	import type { DayItem, DayItemDocument, DayRecordItem } from '#lib/dayItems.js';
 
@@ -68,13 +68,7 @@
 									<Paperclip class="h-3.5 w-3.5" />{item.documents.length}
 								</span>
 								<span class="sr-only">
-									, {t(
-										locale,
-										item.documents.length === 1
-											? 'page.journal.dayItem.attachments.one'
-											: 'page.journal.dayItem.attachments.other',
-										{ count: item.documents.length }
-									)}
+									, {tp(locale, 'page.journal.dayItem.attachments', item.documents.length)}
 								</span>
 							{/if}
 						</button>
