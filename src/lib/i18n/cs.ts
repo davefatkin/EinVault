@@ -259,8 +259,8 @@ const messages = {
 
 	// Layout: caretaker
 	'layout.caretaker.onShift': 'Ve směně, končí',
-	'layout.caretaker.notOnShift': 'Teď nemáš směnu.  Další směna:',
-	'layout.caretaker.noUpcomingShifts': 'Teď nemáš směnu.  Nejsou naplánovány žádné další směny.',
+	'layout.caretaker.notOnShift': 'Nemáte aktivní směnu. Další směna:',
+	'layout.caretaker.noUpcomingShifts': 'Nemáte aktivní směnu. Nejsou naplánovány žádné další směny.',
 	'layout.caretaker.requiresActiveShift': 'vyžaduje aktivní směnu',
 	'layout.caretaker.shiftCalendarEvent': 'Směna EinVault',
 
@@ -902,7 +902,7 @@ const messages = {
 	'page.health.weightHistoryTitle': 'Historie hmotnosti',
 	'page.health.healthEventsTitle': 'Zdravotní záznam',
 	'page.health.emptyBody':
-		'Zapisujte návštěvy veterináře, očkování a zákroky, ať máš zdravotní historii pohromadě.',
+		'Zapisujte návštěvy veterináře, očkování a zákroky, ať máte zdravotní historii pohromadě.',
 	'page.health.noHealthEvents': 'Zatím nebyly zapsány žádné zdravotní záznamy.',
 	'page.health.detailWeightEntry': 'Záznam hmotnosti',
 	'page.health.detailWeight': 'Hmotnost',
@@ -1014,7 +1014,7 @@ const messages = {
 	'page.reminders.sortBy': 'Seřadit podle',
 	'page.reminders.sortCreated': 'Data vytvoření',
 	'page.reminders.sortDue': 'Termínu',
-	'page.reminders.sortCompleted': 'Datum dokončení',
+	'page.reminders.sortCompleted': 'Data dokončení',
 	'page.reminders.sortAscending': 'Řadit vzestupně',
 	'page.reminders.sortDescending': 'Řadit sestupně',
 	'page.reminders.emptyBody':
@@ -1160,7 +1160,7 @@ const messages = {
 	'quickLog.removeItem': 'Odebrat položku {position}',
 	'common.undone': 'Vráceno zpět',
 	'common.undoTooLate': 'Na vrácení je již pozdě. Odstraňte záznam z historie.',
-	'error.mustBeOnShiftToUndoDose': 'Tuto dávku můžeš vrátit zpět jen během své směny.',
+	'error.mustBeOnShiftToUndoDose': 'Tuto dávku můžete vrátit zpět jen během své směny.',
 	'quickLog.execute.targets': 'Zapsat pro',
 	'quickLog.execute.remember': 'Zapamatovat si tento výběr',
 	'quickLog.execute.alwaysIncluded': 'Vždy zahrnuto',
@@ -1298,7 +1298,7 @@ const messages = {
 	'error.invalidLoggedAt':
 		'loggedAt musí být platné datum a čas ve formátu ISO 8601 v povoleném rozsahu.',
 	'error.journalTooLong': 'Záznam v deníku je příliš dlouhý (max. {max} znaků).',
-	'error.invalidMood': 'Nálada musí být jedna z hodnot: skvělá, dobrá, ujde to / nic moc, nesvůj / bez nálady, nemocný.',
+	'error.invalidMood': 'Nálada musí být jedna z hodnot: great (skvěle), good (dobře), meh (ujde to), off (nesvůj), sick (nemocný).'
 	'error.cannotRevokeAdminApiAccess': 'Administrátoři mají přístup k API vždy.',
 	'error.invalidOccurredAt':
 		'occurredAt musí být platné datum a čas ve formátu ISO 8601 v povoleném rozsahu.',
@@ -1378,7 +1378,7 @@ const messages = {
 	// Unreachable today; kept so the family is complete.
 	'email.reminderUpcoming.subjectDays.one': 'Za {days} den vás čeká: {title}',
 	'email.reminderUpcoming.subjectDays.other': 'Za {days} dnů vás čeká: {title}',
-	'email.reminderUpcoming.subjectDays.few': 'Za {days} dny tě čeká: {title}',
+	'email.reminderUpcoming.subjectDays.few': 'Za {days} dny vás čeká: {title}',
 	'email.reminderUpcoming.body': '{companion} má blížící se připomínku: {title}',
 	'email.reminderUpcoming.dueLine': 'Termín: {due}',
 
@@ -1421,7 +1421,7 @@ const messages = {
 	'email.supply.lowBody': 'Zásoba {name} pro mazlíčka {companions} klesla na {count}.',
 	'email.supply.expiryBody': 'Zásobě {name} pro mazlíčka {companions} končí trvanlivost dne {date}.',
 	'email.supply.expiredBody': 'Zásobě {name} pro mazlíčka {companions} skončila trvanlivost dne {date}.',
-	'email.supply.cta': 'Otevřít v aplikaci EinVaultu',
+	'email.supply.cta': 'Otevřít v aplikaci EinVault',
 	'email.supply.footer':
 		'Tento e-mail jste obdrželi, protože máte v nastavení EinVaultu zapnuté e-maily k připomínkám.',
 
@@ -1799,7 +1799,7 @@ const messages = {
 	'gettingStarted.title': 'Začínáme',
 	'gettingStarted.subtitle':
 		'Podívejte se, jak vše funguje dohromady. Kroky se odškrtávají při používání EinVault.',
-	'gettingStarted.subtitleOneLeft': 'Zbývá ti vyzkoušet už jen jednu věc.',
+	'gettingStarted.subtitleOneLeft': 'Zbývá vám vyzkoušet už jen jednu věc.',
 	'gettingStarted.allSet': 'Vše připraveno. Všechny kroky jsou hotové.',
 	'gettingStarted.hide': 'Skrýt průvodce',
 	'gettingStarted.progress': '{done} ze 4',
