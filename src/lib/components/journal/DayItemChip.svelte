@@ -77,13 +77,7 @@
 		<span class="max-w-48 truncate">{item.name}</span>
 		{#if item.doses.length > 1}<span class="shrink-0">×{item.doses.length}</span>{/if}
 		<span class="sr-only">
-			, {t(
-				locale,
-				item.doses.length === 1
-					? 'page.journal.dayItem.dose.one'
-					: 'page.journal.dayItem.dose.other',
-				{ count: item.doses.length }
-			)}
+			, {tp(locale, 'page.journal.dayItem.dose', item.doses.length)}
 		</span>
 	</a>
 {/if}
