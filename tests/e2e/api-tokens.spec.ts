@@ -641,6 +641,51 @@ test.describe('api tokens', () => {
 		expect((await writeGet.json()).code).toBe('writeScopeReadOnly');
 	});
 
+	test('weight delete removes an entry; write-scope and caretaker tokens get 403', async ({
+		asMember,
+		asCaretaker,
+		app
+	}) => {
+		const raw = await createToken(asMember, 'Scale delete bot');
+		const auth = { Authorization: `Bearer ${raw}` };
+		const created = await asMember.request.post(app.server.baseURL + '/api/weight', {
+			headers: auth,
+			data: { companionId: EIN, weight: 7.5, unit: 'kg', recordedAt: '2020-01-02T00:00:00Z' }
+		});
+		expect(created.status()).toBe(201);
+		const { id } = await created.json();
+		const url = app.server.baseURL + `/api/weight/${id}`;
+
+		const writeRaw = await createToken(asMember, 'Scale delete write bot', '/settings', 'write');
+		const writeDel = await bearerCall('DELETE', url, {
+			headers: { Authorization: `Bearer ${writeRaw}` }
+		});
+		expect(writeDel.status()).toBe(403);
+		expect((await writeDel.json()).code).toBe('writeScopeReadOnly');
+
+		const careRaw = await createToken(asCaretaker, 'Scale delete care bot', '/care/settings');
+		const careDel = await bearerCall('DELETE', url, {
+			headers: { Authorization: `Bearer ${careRaw}` }
+		});
+		expect(careDel.status()).toBe(403);
+		expect((await careDel.json()).code).toBe('forbidden');
+
+		const del = await bearerCall('DELETE', url, { headers: auth });
+		expect(del.status()).toBe(204);
+
+		const readBack = await asMember.request.get(
+			app.server.baseURL + `/api/weight?companionId=${EIN}`,
+			{ headers: auth }
+		);
+		const { entries } = await readBack.json();
+		expect(entries.some((e: { id: string }) => e.id === id)).toBe(false);
+
+		// Not idempotent: a retry after a lost response gets 404.
+		const again = await bearerCall('DELETE', url, { headers: auth });
+		expect(again.status()).toBe(404);
+		expect((await again.json()).code).toBe('notFound');
+	});
+
 	test('reminders endpoint lists due reminders by default and all with status=all', async ({
 		asMember,
 		app

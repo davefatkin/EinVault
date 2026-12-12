@@ -366,6 +366,24 @@ export function buildOpenApiDocument() {
 	});
 
 	registry.registerPath({
+		method: 'delete',
+		path: '/api/weight/{id}',
+		tags: ['weight'],
+		summary: 'Delete a weight entry',
+		description:
+			'Full-scope member or admin tokens only; caretaker tokens get 403. Not idempotent: retrying after a lost response returns 404.',
+		security: secured,
+		request: { params: z.object({ id: z.string().openapi({ description: 'Weight entry id.' }) }) },
+		responses: {
+			204: { description: 'Deleted' },
+			401: errorResponse('Missing or invalid token'),
+			403: errorResponse('writeScopeReadOnly / forbidden'),
+			404: errorResponse('notFound (also for entries on companions the token cannot access)'),
+			429: errorResponse('Rate limited')
+		}
+	});
+
+	registry.registerPath({
 		method: 'get',
 		path: '/api/reminders',
 		tags: ['reminders'],
