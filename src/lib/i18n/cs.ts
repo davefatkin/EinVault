@@ -154,17 +154,17 @@ const messages = {
 	'error.leadDaysTooLong': 'Upozornění předem musí být kratší než perioda opakování.',
 	'error.invalidDefaultRecurrence': 'Neplatná výchozí jednotka opakování.',
 	'error.invalidRole': 'Neplatná role.',
-	'error.invalidStatus': 'stav musí být „due“ nebo „all“.',
-	'error.invalidPinned': 'připnutí musí být „true“ nebo „false“.',
-	'error.invalidMatch': 'shoda musí být „any“ nebo „all“.',
+	'error.invalidStatus': 'Parametr status musí být „due“ nebo „all“.',
+	'error.invalidPinned': 'Parametr pinned musí být „true“ nebo „false“.',
+	'error.invalidMatch': 'Parametr match musí být „any“ nebo „all“.',
 	'error.invalidNtfyTopic':
 		'Téma může obsahovat pouze písmena, čísla, pomlčky a podtržítka (max. 64 znaků).',
 	'error.invalidDate': 'Neplatné datum',
-	'error.invalidDob': 'Zadané datum je v budoucnosti.',
-	'error.invalidHomecoming': 'Zadané datum je v budoucnosti.',
+	'error.invalidDob': 'Zadejte platné datum narození, které není v budoucnosti.',
+	'error.invalidHomecoming': 'Zadejte platné datum příchodu domů, které není v budoucnosti.',
 	'error.invalidArchiveDate': 'Neplatné datum archivace.',
 	'error.invalidCompanionIds': 'Jedno nebo více ID mazlíčků je neplatných.',
-	'error.invalidBeforeDate': 'Neplatné datum „před“',
+	'error.invalidBeforeDate': 'Neplatné datum v parametru before',
 	'error.validWeightRequired': 'Je vyžadována platná hmotnost.',
 	'error.validDueDateRequired': 'Je vyžadováno platné datum termínu.',
 	'error.validStartTimeRequired': 'Je vyžadován platný čas začátku.',
@@ -174,7 +174,7 @@ const messages = {
 	'error.missingId': 'Chybí ID.',
 	'error.missingUserId': 'Chybí ID uživatele.',
 	'error.missingShiftId': 'Chybí ID směny.',
-	'error.missingPhotoId': 'Chybí ID fotky',
+	'error.missingPhotoId': 'Chybí photoId',
 
 	// Errors: Not found
 	'error.userNotFound': 'Uživatel nenalezen.',
@@ -1229,7 +1229,7 @@ const messages = {
 	'error.doseBeforeStart': 'Dávku nelze podat před datem zahájení užívání léku.',
 	'error.doseInFuture': 'Dávku nelze podat v budoucnosti.',
 	'error.doseNotFound': 'Dávka nenalezena.',
-	'error.invalidMedicationStatus': 'Stav musí být „active“ nebo „all“.',
+	'error.invalidMedicationStatus': 'Parametr status musí být „active“ nebo „all“.',
 	'error.mustBeOnShiftToLogDose': 'Pro zápis dávek léků musíte mít aktivní směnu.',
 	'error.reminderAfterMedicationEnd': 'Termín této připomínky je až po ukončení užívání léku.',
 	'error.fieldTooLong': 'Příliš dlouhé (max. {max} znaků).',
@@ -1244,7 +1244,7 @@ const messages = {
 	'error.updateNotFound': 'Aktualizace nenalezena.',
 	'error.invalidField': 'Toto pole není u incidentu povoleno.',
 	'error.invalidSeverity':
-		'Závažnost je povolena pouze u incidentů a musí být mírná, střední nebo závažná.',
+		'Pole severity je povoleno pouze u incidentů a musí mít hodnotu mild, moderate nebo severe.',
 	'error.incidentLinkInvalid':
 		'Propojit lze pouze zdravotní událost téhož mazlíčka, která není incidentem.',
 	'page.health.newIncident': 'Nový incident',
@@ -1309,7 +1309,7 @@ const messages = {
 	'error.invalidUnit': 'Jednotka musí být kg, lbs, g nebo oz.',
 	'error.invalidRecordedAt':
 		'recordedAt musí být platné datum a čas ve formátu ISO 8601 v povoleném rozsahu.',
-	'error.invalidPagination': 'Limit musí být 1–200 a offset musí být 0 nebo více.',
+	'error.invalidPagination': 'Parametr limit musí být 1–200 a offset 0 nebo více.',
 
 	// Page titles (used in  tags)
 	'page.care.title': 'Péče',
@@ -1415,7 +1415,7 @@ const messages = {
 		'Tento e-mail jste obdrželi, protože máte v nastavení EinVaultu zapnutá upozornění na incidenty.',
 
 	// Email and ntfy: supply warnings
-	'email.supply.runOutSubject': 'Dochází zásoba: {name}, zbývá {left}',
+	'email.supply.runOutSubject': 'Dochází zásoba: {name}, {left}',
 	'email.supply.outSubject': 'Došly zásoby: {name}',
 	'email.supply.lowSubject': 'Dochází zásoba: {name}',
 	'email.supply.expirySubject': 'Brzy vyprší trvanlivost: {name}, do {date}',
@@ -1446,12 +1446,12 @@ const messages = {
 	'search.group.note': 'Poznámky',
 	'search.group.medication': 'Léky',
 	'search.group.supply': 'Zásoby',
-	'search.filter.after': 'Po',
-	'search.filter.before': 'Před',
+	'search.filter.after': 'Od',
+	'search.filter.before': 'Do',
 	'search.filter.removeCompanion': 'Odebrat filtr: {name}',
 	'search.filter.removeType': 'Odebrat filtr: {type}',
-	'search.filter.removeAfter': 'Odebrat filtr data „po“',
-	'search.filter.removeBefore': 'Odebrat filtr data „před“',
+	'search.filter.removeAfter': 'Odebrat filtr data „od“',
+	'search.filter.removeBefore': 'Odebrat filtr data „do“',
 	'search.tipCompanion': 'filtrovat podle mazlíčka',
 	'search.tipType': 'filtrovat podle typu',
 	'aria.sigilAutocomplete': 'Návrhy filtrů',
