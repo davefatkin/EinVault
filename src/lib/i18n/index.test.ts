@@ -37,7 +37,7 @@ describe('Czech locale', () => {
 		expect(tp('cs', 'age.unit.days', 0)).toBe('0 dní');
 		expect(tp('cs', 'page.reminders.detailEveryDays', 1)).toBe('Každý den');
 		expect(tp('cs', 'page.reminders.detailEveryDays', 3)).toBe('Každé 3 dny');
-		expect(tp('cs', 'page.reminders.detailEveryDays', 10)).toBe('Každých 10 dní');
+		expect(tp('cs', 'page.reminders.detailEveryDays', 10)).toBe('Každých 10 dnů');
 	});
 });
 
