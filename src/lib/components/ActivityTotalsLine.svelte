@@ -1,6 +1,6 @@
 <script lang="ts">
 	import LocalTime from '#lib/components/LocalTime.svelte';
-	import { t, getLocale } from '#lib/i18n/index.js';
+	import { t, tp, getLocale } from '#lib/i18n/index.js';
 	import { formatMinutes } from '#lib/customActivities.js';
 
 	interface Props {
@@ -13,9 +13,7 @@
 	const locale = getLocale();
 </script>
 
-{t(locale, sessions === 1 ? 'activities.sessions.one' : 'activities.sessions.other', {
-	count: sessions
-})}
+{tp(locale, 'activities.sessions', sessions)}
 {#if minutes > 0}
 	· {formatMinutes(minutes)}
 {/if}

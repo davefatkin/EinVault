@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { tick } from 'svelte';
 	import { Check, Plus } from '@lucide/svelte';
-	import { t, getLocale } from '#lib/i18n/index.js';
+	import { t, tp, getLocale } from '#lib/i18n/index.js';
 	import {
 		MAX_LEAD_TIMES,
 		leadChipOptions,
@@ -32,14 +32,8 @@
 	const effective = $derived(pruneLeadDays(value, recurrence));
 
 	function chipLabel(n: number): string {
-		if (n === 7 || n === 14) {
-			return t(locale, n === 7 ? 'page.reminders.leadWeek' : 'page.reminders.leadWeeks', {
-				count: n / 7
-			});
-		}
-		return t(locale, n === 1 ? 'page.reminders.leadDay' : 'page.reminders.leadDays', {
-			count: n
-		});
+		if (n === 7 || n === 14) return tp(locale, 'page.reminders.leadWeeks', n / 7);
+		return tp(locale, 'page.reminders.leadDays', n);
 	}
 
 	function toggle(n: number) {

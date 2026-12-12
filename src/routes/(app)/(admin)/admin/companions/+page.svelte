@@ -9,7 +9,7 @@
 	import EmptyState from '#lib/components/EmptyState.svelte';
 	import { PawPrint, RotateCcw, Pencil } from '@lucide/svelte';
 	import PageHeader from '#lib/components/PageHeader.svelte';
-	import { t, getLocale } from '#lib/i18n/index.js';
+	import { t, tp, getLocale } from '#lib/i18n/index.js';
 	import { SPECIES_ICON, toSpecies } from '#lib/species.js';
 	import { ageParts } from '#lib/age.js';
 	import Age from '#lib/components/Age.svelte';
@@ -34,9 +34,7 @@
 		{/snippet}
 	</PageHeader>
 	<p class="text-sm text-muted-foreground -mt-2">
-		{data.companions.length !== 1
-			? t(locale, 'page.admin.companionsActiveCountPlural', { count: data.companions.length })
-			: t(locale, 'page.admin.companionsActiveCount', { count: data.companions.length })}
+		{tp(locale, 'page.admin.companionsActiveCount', data.companions.length)}
 	</p>
 
 	<Card class="divide-y divide-border">

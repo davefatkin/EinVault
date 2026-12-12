@@ -22,7 +22,7 @@
 	import { noteMediaUrl } from '#lib/media.js';
 	import { formatAge, formatFullAge } from '#lib/age.js';
 	import { homeSinceLabel, sexLabel, speciesLabel, speciesLabels } from '#lib/i18n/labels.js';
-	import { t, getLocale } from '#lib/i18n/index.js';
+	import { t, tp, getLocale } from '#lib/i18n/index.js';
 	import { formatMedicationSchedule } from '#lib/medications.js';
 	import {
 		photoSelection,
@@ -197,13 +197,10 @@
 							{t(locale, 'page.sheet.includePhotos')}
 						</label>
 						<span class="text-xs text-muted-foreground">
-							{t(
-								locale,
-								photos.total === 1
-									? 'page.sheet.photosIncluded.one'
-									: 'page.sheet.photosIncluded.other',
-								{ n: photos.included, m: photos.total }
-							)}
+							{tp(locale, 'page.sheet.photosIncluded', photos.total, {
+								n: photos.included,
+								m: photos.total
+							})}
 						</span>
 					</div>
 				{/if}

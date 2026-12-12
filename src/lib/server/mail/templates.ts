@@ -1,4 +1,4 @@
-import { t, type Locale } from '#lib/i18n/index.js';
+import { t, tp, type Locale } from '#lib/i18n/index.js';
 import type { MailMessage } from '#lib/server/mail/index.js';
 import type { Severity } from '#lib/incidents.js';
 import { celebrationLines, type Celebration } from '#lib/celebrations.js';
@@ -159,7 +159,7 @@ export function reminderUpcomingSubject(
 	const days = daysUntil(dueAt, now);
 	if (days <= 0) return t(locale, 'email.reminderUpcoming.subjectToday', { title });
 	if (days === 1) return t(locale, 'email.reminderUpcoming.subjectTomorrow', { title });
-	return t(locale, 'email.reminderUpcoming.subjectDays', { title, days });
+	return tp(locale, 'email.reminderUpcoming.subjectDays', days, { title, days });
 }
 
 export function buildReminderUpcomingEmail(

@@ -2,7 +2,7 @@
 	import type { PageData, ActionData } from './$types';
 	import { tick } from 'svelte';
 	import { enhance } from '$app/forms';
-	import { t, getLocale } from '#lib/i18n/index.js';
+	import { t, tp, getLocale } from '#lib/i18n/index.js';
 	import { ageParts } from '#lib/age.js';
 	import Age from '#lib/components/Age.svelte';
 	import { Button } from '#lib/components/ui/button/index.js';
@@ -157,9 +157,7 @@
 	}
 
 	function companionCountLabel(count: number): string {
-		return count === 1
-			? t(locale, 'overview.companionCount.one', { count })
-			: t(locale, 'overview.companionCount.other', { count });
+		return tp(locale, 'overview.companionCount', count);
 	}
 
 	let undoDelayMs = $derived((data.reminderUndoSeconds ?? 0) * 1000);
