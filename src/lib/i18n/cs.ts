@@ -260,7 +260,8 @@ const messages = {
 	// Layout: caretaker
 	'layout.caretaker.onShift': 'Ve směně, končí',
 	'layout.caretaker.notOnShift': 'Nemáte aktivní směnu. Další směna:',
-	'layout.caretaker.noUpcomingShifts': 'Nemáte aktivní směnu. Nejsou naplánovány žádné další směny.',
+	'layout.caretaker.noUpcomingShifts':
+		'Nemáte aktivní směnu. Nejsou naplánovány žádné další směny.',
 	'layout.caretaker.requiresActiveShift': 'vyžaduje aktivní směnu',
 	'layout.caretaker.shiftCalendarEvent': 'Směna EinVault',
 
@@ -274,10 +275,10 @@ const messages = {
 	'page.twofa.invalidCode': 'Neplatný nebo vypršelý kód.',
 	'page.twofa.submit': 'Ověřit',
 	'page.twofa.cannotDisableEnforced':
-	'Váš administrátor vyžaduje dvoufázové ověření, proto jej nelze vypnout.',
+		'Váš administrátor vyžaduje dvoufázové ověření, proto jej nelze vypnout.',
 	'page.twofa.setupRequiredTitle': 'Je vyžadováno dvoufázové ověření',
 	'page.twofa.setupRequiredBody':
-	'Váš administrátor vyžaduje u vašeho účtu dvoufázové ověření. Pro pokračování jej nastavte.',
+		'Váš administrátor vyžaduje u vašeho účtu dvoufázové ověření. Pro pokračování jej nastavte.',
 
 	// Page: settings (shared between app and caretaker)
 	'page.settings.title': 'Nastavení',
@@ -345,8 +346,7 @@ const messages = {
 		'Dostávejte e-maily a push oznámení z EinVaultu. Připomínky vás mohou upozornit i předem, pokud nastavíte předstih. Členové a administrátoři také dostanou zprávu, když opatrovník zapíše nebo upraví incident. Opatrovníci dostávají oznámení pouze o připomínkách pro jim přiřazené mazlíčky a nedostávají oznámení o výročích.',
 	'page.settings.notifyReminderEmailLabel':
 		'Posílat e-maily o připomínkách, upozorněních předem a docházejících zásobách',
-	'page.settings.notifyShiftEmailLabel':
-		'Poslat e-mail 24 hodin před začátkem nebo koncem směny',
+	'page.settings.notifyShiftEmailLabel': 'Poslat e-mail 24 hodin před začátkem nebo koncem směny',
 	'page.settings.notifyCelebrationEmailLabel':
 		'Oslavy a výročí (narozeniny, měsíční výročí v prvním roce a dny příchodu domů)',
 	'page.settings.notifyIncidentEmailLabel': 'Incidenty (zapsané nebo upravené opatrovníkem)',
@@ -373,7 +373,8 @@ const messages = {
 	'page.settings.twofaUnavailable':
 		'Dvoufázové ověření není dostupné. Pro jeho povolení nastavte TWOFA_ENC_KEY.',
 	'page.settings.twofaUpdated': '✓ Nastavení dvoufázového ověření aktualizováno.',
-	'page.settings.reenrollNote': 'Chcete-li nastavit nové zařízení, nejprve dvoufázové ověření vypněte.',
+	'page.settings.reenrollNote':
+		'Chcete-li nastavit nové zařízení, nejprve dvoufázové ověření vypněte.',
 	'page.settings.testEmail': 'Odeslat zkušební e-mail',
 	'page.settings.testNtfy': 'Odeslat zkušební push',
 	'page.settings.testSent': 'Zkušební oznámení odesláno.',
@@ -439,7 +440,8 @@ const messages = {
 	'page.forgot.emailLabel': 'E-mail',
 	'page.forgot.submit': 'Odeslat odkaz pro obnovení',
 	'page.forgot.sending': 'Odesílání…',
-	'page.forgot.success': 'Pokud účet s tímto e-mailem existuje, byl na něj odeslán odkaz pro obnovení.',
+	'page.forgot.success':
+		'Pokud účet s tímto e-mailem existuje, byl na něj odeslán odkaz pro obnovení.',
 	'page.forgot.backToLogin': 'Zpět na přihlášení',
 
 	// Page: Reset password
@@ -601,13 +603,13 @@ const messages = {
 	'page.companion.edit.labelEmergencyContact': 'Nouzový kontakt',
 	'page.companion.edit.labelEmergencyPhone': 'Telefon',
 	'page.companion.edit.placeholderFeedingSchedule':
-	'např. 7:00: snídaně\n18:00: večeře\nPamlsky s mírou povoleny',
+		'např. 7:00: snídaně\n18:00: večeře\nPamlsky s mírou povoleny',
 	'page.companion.edit.placeholderWalkSchedule':
-	'např. Ráno ~7:00, 30 min\nVečer ~17:30, 20–30 min\nVe všední dny se vyhnout psímu parku',
+		'např. Ráno ~7:00, 30 min\nVečer ~17:30, 20–30 min\nVe všední dny se vyhnout psímu parku',
 	'page.companion.edit.placeholderRoutine':
-	'např. Hra ~20:00, 15 min\nVybrat kočičí záchod ráno a večer',
+		'např. Hra ~20:00, 15 min\nVybrat kočičí záchod ráno a večer',
 	'page.companion.edit.placeholderCareRoutine':
-	'např. Čištění ubikace v sobotu\nProběhnutí mimo klec každý večer',
+		'např. Čištění ubikace v sobotu\nProběhnutí mimo klec každý večer',
 	'page.companion.edit.placeholderMicrochip': '985112000034577',
 	'page.companion.edit.placeholderVetName': 'MVDr. Novák',
 	'page.companion.edit.placeholderVetClinic': 'Veterinární klinika U Parku',
@@ -1087,7 +1089,8 @@ const messages = {
 	'page.log.nextShiftStarts': 'Vaše příští směna začíná',
 	'page.log.activityLogged': '✓ Aktivita zapsána!',
 	'page.log.alsoLogFor': 'Zapsat také pro…',
-	'page.log.alsoLogForHint': 'Vyberte další mazlíčky, pro které chcete zaznamenat stejnou aktivitu.',
+	'page.log.alsoLogForHint':
+		'Vyberte další mazlíčky, pro které chcete zaznamenat stejnou aktivitu.',
 	'page.log.quickLogTitle': 'Rychlý zápis',
 	'page.log.activityLabel': 'Aktivita',
 	'page.log.subtypeLabel': 'Jaký druh?',
@@ -1106,8 +1109,7 @@ const messages = {
 
 	// Custom quick logs & API tokens (issue #173)
 	'quickLogs.title': 'Rychlé zápisy',
-	'quickLogs.subtitle':
-		'Vytvořte tlačítka na jedno klepnutí pro opakující se události.',
+	'quickLogs.subtitle': 'Vytvořte tlačítka na jedno klepnutí pro opakující se události.',
 	'quickLogs.manage': 'Spravovat',
 	'quickLogs.settingsLinkDescription':
 		'Vytvářejte a sdílejte tlačítka na jedno klepnutí pro opakující se události.',
@@ -1298,7 +1300,8 @@ const messages = {
 	'error.invalidLoggedAt':
 		'loggedAt musí být platné datum a čas ve formátu ISO 8601 v povoleném rozsahu.',
 	'error.journalTooLong': 'Záznam v deníku je příliš dlouhý (max. {max} znaků).',
-	'error.invalidMood': 'Nálada musí být jedna z hodnot: great (skvěle), good (dobře), meh (ujde to), off (nesvůj), sick (nemocný).'
+	'error.invalidMood':
+		'Nálada musí být jedna z hodnot: great (skvěle), good (dobře), meh (ujde to), off (nesvůj), sick (nemocný).',
 	'error.cannotRevokeAdminApiAccess': 'Administrátoři mají přístup k API vždy.',
 	'error.invalidOccurredAt':
 		'occurredAt musí být platné datum a čas ve formátu ISO 8601 v povoleném rozsahu.',
@@ -1360,7 +1363,8 @@ const messages = {
 	'email.reset.body':
 		'Bylo požádáno o obnovení hesla pro váš účet EinVault ({username}). Pomocí odkazu níže si zvolte nové heslo. Platnost odkazu vyprší za 30 minut.',
 	'email.reset.cta': 'Obnovit heslo',
-	'email.reset.ignore': 'Pokud jste o obnovení hesla nežádali, můžete tento e-mail klidně ignorovat.',
+	'email.reset.ignore':
+		'Pokud jste o obnovení hesla nežádali, můžete tento e-mail klidně ignorovat.',
 
 	// Email: reminder due
 	'email.reminder.subject': 'Připomínka: {title}',
@@ -1402,7 +1406,8 @@ const messages = {
 	'email.incident.updatedSubject': 'Aktualizace incidentu ({name}): {title}',
 	'email.incident.greeting': 'Dobrý den, {name},',
 	'email.incident.loggedBody': 'Opatrovník zapsal nový incident pro mazlíčka {companion}.',
-	'email.incident.updatedBody': 'Opatrovník přidal aktualizaci k incidentu pro mazlíčka {companion}.',
+	'email.incident.updatedBody':
+		'Opatrovník přidal aktualizaci k incidentu pro mazlíčka {companion}.',
 	'email.incident.titleLine': 'Incident: {title}',
 	'email.incident.severityLine': 'Závažnost: {severity}',
 	'email.incident.cta': 'Otevřít v EinVaultu',
@@ -1419,8 +1424,10 @@ const messages = {
 	'email.supply.runOutBody': 'Zásoba {name} pro mazlíčka {companions} by měla dojít kolem {date}.',
 	'email.supply.outBody': 'Zásoba {name} pro mazlíčka {companions} byla zcela spotřebována.',
 	'email.supply.lowBody': 'Zásoba {name} pro mazlíčka {companions} klesla na {count}.',
-	'email.supply.expiryBody': 'Zásobě {name} pro mazlíčka {companions} končí trvanlivost dne {date}.',
-	'email.supply.expiredBody': 'Zásobě {name} pro mazlíčka {companions} skončila trvanlivost dne {date}.',
+	'email.supply.expiryBody':
+		'Zásobě {name} pro mazlíčka {companions} končí trvanlivost dne {date}.',
+	'email.supply.expiredBody':
+		'Zásobě {name} pro mazlíčka {companions} skončila trvanlivost dne {date}.',
 	'email.supply.cta': 'Otevřít v aplikaci EinVault',
 	'email.supply.footer':
 		'Tento e-mail jste obdrželi, protože máte v nastavení EinVaultu zapnuté e-maily k připomínkám.',
@@ -1513,7 +1520,7 @@ const messages = {
 	'page.documents.pageOf': 'Stránka {page} z {total}',
 	'page.documents.fromPaperless': 'Paperless',
 	'page.documents.fromPurchase': 'Z nákupu: {name}',
-	
+
 	'page.notes.title': 'Poznámky',
 	'page.notes.new': 'Nová poznámka',
 	'page.notes.empty': 'Zatím žádné poznámky',
@@ -1542,13 +1549,13 @@ const messages = {
 	'page.notes.tagSuggestions': 'Návrhy štítků',
 	'page.notes.removeTag': 'Odebrat štítek {tag}',
 	'page.notes.labelShared': 'Sdílet s opatrovníky',
-	'page.notes.sharedHint': 'Opatrovníci přiřazení k mazlíčkovi {name} si mohou tuto poznámku přečíst.',
+	'page.notes.sharedHint':
+		'Opatrovníci přiřazení k mazlíčkovi {name} si mohou tuto poznámku přečíst.',
 	'page.notes.labelPinned': 'Připnout nahoru',
 	'page.notes.mediaAfterSave': 'Pro přidání fotek a videí poznámku nejprve uložte.',
 	'page.notes.unsavedPrompt': 'Máte neuložené změny. Odejít bez uložení?',
 	'page.notes.leave': 'Odejít',
-	'page.notes.archivedNotice':
-		'{name} je v archivu. Poznámky zůstávají dostupné pro nahlédnutí.',
+	'page.notes.archivedNotice': '{name} je v archivu. Poznámky zůstávají dostupné pro nahlédnutí.',
 	'page.companion.edit.notesMovedHint':
 		'Poznámky pro opatrovníky nyní najdete v sekci Poznámky. U libovolné poznámky zapněte volbu „Sdílet s opatrovníky“.',
 	'page.companion.edit.notesMovedLink': 'Otevřít Poznámky',
@@ -1582,8 +1589,7 @@ const messages = {
 	'page.medications.emptyBody':
 		'Přidejte lék, abyste měli dávkování, rozvrh a poslední podání na jednom místě.',
 	'page.medications.noActive': 'Žádné aktivní léky.',
-	'page.medications.archivedNotice':
-		'{name} je v archivu. Léky zůstávají dostupné pro nahlédnutí.',
+	'page.medications.archivedNotice': '{name} je v archivu. Léky zůstávají dostupné pro nahlédnutí.',
 	'page.medications.backToList': 'Všechny léky',
 	'page.medications.labelName': 'Název',
 	'page.medications.labelDose': 'Dávka',
@@ -1708,8 +1714,7 @@ const messages = {
 	'page.supplies.empty': 'Zatím žádné zásoby',
 	'page.supplies.emptyBody':
 		'Přidejte léky, krmivo a další věci, které kupujete, abyste viděli, jak dlouho vydrží, a dostali upozornění, než dojdou.',
-	'page.supplies.archivedNotice':
-		'{name} je v archivu. Zásoby zůstávají dostupné pro nahlédnutí.',
+	'page.supplies.archivedNotice': '{name} je v archivu. Zásoby zůstávají dostupné pro nahlédnutí.',
 	'page.supplies.backToList': 'Všechny zásoby',
 	'page.supplies.sharedWith': 'Sdíleno s: {names}',
 	'page.supplies.expiresOn': 'Expirace {date}',
@@ -1811,8 +1816,7 @@ const messages = {
 	'gettingStarted.step.quickLog': 'Zaznamenejte něco pomocí dlaždice rychlého záznamu',
 	'gettingStarted.step.quickLogLine': 'Zapíše se do dnešního dne v deníku.',
 	'gettingStarted.step.journal': 'Napište dnešní zápis do deníku',
-	'gettingStarted.step.journalLine':
-		'Zadaná nálada se promítne do přehledu na nástěnce mazlíčka.',
+	'gettingStarted.step.journalLine': 'Zadaná nálada se promítne do přehledu na nástěnce mazlíčka.',
 	'gettingStarted.step.health': 'Zaznamenejte návštěvu veterináře nebo váhu',
 	'gettingStarted.step.healthLine':
 		'Zobrazí se v daném dni deníku. Tlačítko Uložit a přidat připomínku naplánuje kontrolu.',
@@ -1820,7 +1824,8 @@ const messages = {
 	'gettingStarted.step.medicationLine':
 		'Každá podaná dávka se odečte ze zásoby a přehled ukáže, kdy dojde.',
 	'gettingStarted.step.caretaker': 'Pozvěte pečovatele',
-	'gettingStarted.step.caretakerLine': 'Poznámky, které s ním sdílíte, se zobrazí na jeho stránce péče.',
+	'gettingStarted.step.caretakerLine':
+		'Poznámky, které s ním sdílíte, se zobrazí na jeho stránce péče.',
 	'gettingStarted.sub.supply': 'Přidat zásobu',
 	'gettingStarted.sub.medication': 'Přidat lék, který ji využívá',
 	'gettingStarted.sub.reminder': 'Přidat připomínku dávky',
