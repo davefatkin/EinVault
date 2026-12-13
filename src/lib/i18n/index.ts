@@ -7,6 +7,7 @@ import fr from './fr';
 import pt from './pt';
 import zhCN from './zh-CN';
 import type { MessageKey } from './en';
+import type { TimeFormat } from '#lib/timeFormat.js';
 
 export type { MessageKey };
 export type Locale = 'en' | 'it' | 'de' | 'es' | 'fr' | 'pt' | 'zh-CN';
@@ -86,4 +87,9 @@ export function t(
 /** Get the current locale from Svelte context. Use in components only. */
 export function getLocale(): Locale {
 	return getContext<Locale>('locale') ?? DEFAULT_LOCALE;
+}
+
+/** Get the user's time format from Svelte context (null = match language). Use in components only. */
+export function getTimeFormat(): TimeFormat | null {
+	return getContext<TimeFormat | null>('timeFormat') ?? null;
 }
