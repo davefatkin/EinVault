@@ -680,7 +680,7 @@ const messages = {
 	'overview.companionCount.one': '{count} mazlíček',
 	'overview.companionCount.other': '{count} mazlíčků',
 	'overview.companionCount.few': '{count} mazlíčci',
-	'overview.quickLog.title': 'Rychlý zápis',
+	'overview.quickLog.title': 'Rychlý záznam',
 
 	// Page: dashboard (app companion dashboard)
 	'page.dashboard.archivedBanner': '{name} je v archivu. Zobrazeno v režimu pouze pro čtení.',
@@ -743,7 +743,7 @@ const messages = {
 	'page.dashboard.caretaker.cardSitterNotes': 'Poznámky pro hlídání',
 	'page.dashboard.caretaker.cardAbout': 'O mazlíčkovi {name}',
 	'page.dashboard.caretaker.cardTodayActivity': 'Dnešní aktivita',
-	'page.dashboard.caretaker.sectionQuickLog': 'Rychlý zápis',
+	'page.dashboard.caretaker.sectionQuickLog': 'Rychlý záznam',
 	'page.dashboard.caretaker.sectionSchedules': 'Harmonogramy',
 	'page.dashboard.caretaker.sectionContacts': 'Kontakty',
 	'page.dashboard.caretaker.logActivity': 'Zapsat aktivitu',
@@ -1128,7 +1128,7 @@ const messages = {
 	'page.log.alsoLogFor': 'Zapsat také pro…',
 	'page.log.alsoLogForHint':
 		'Vyberte další mazlíčky, pro které chcete zaznamenat stejnou aktivitu.',
-	'page.log.quickLogTitle': 'Rychlý zápis',
+	'page.log.quickLogTitle': 'Rychlý záznam',
 	'page.log.activityLabel': 'Aktivita',
 	'page.log.subtypeLabel': 'Jaký druh?',
 	'page.log.durationLabel': 'Trvání (minuty)',
@@ -1141,7 +1141,7 @@ const messages = {
 	'page.log.nothingLoggedYet': 'Dnes zatím nebylo nic zapsáno.',
 	'page.log.selectCompanions': 'Zapsat pro',
 	'page.log.selectAtLeastOne': 'Vyberte alespoň jednoho mazlíčka.',
-	'page.companion.sectionQuickLog': 'Rychlý zápis',
+	'page.companion.sectionQuickLog': 'Rychlý záznam',
 	'page.companion.logActivity': 'Zapsat aktivitu',
 	'activities.title': 'Vlastní aktivity',
 	'activities.subtitle': 'Přidejte si vlastní typy aktivit pro to, co vestavěný seznam nepokrývá.',
@@ -1175,7 +1175,7 @@ const messages = {
 	'activities.error.notFound': 'Tato aktivita už neexistuje.',
 
 	// Custom quick logs & API tokens (issue #173)
-	'quickLogs.title': 'Rychlé zápisy',
+	'quickLogs.title': 'Rychlé záznamy',
 	'quickLogs.subtitle': 'Vytvořte tlačítka na jedno klepnutí pro opakující se události.',
 	'quickLogs.manage': 'Spravovat',
 	'quickLogs.settingsLinkDescription':
@@ -1187,10 +1187,10 @@ const messages = {
 	'quickLogs.notePlaceholder': 'Přidá se ke každému záznamu, který toto tlačítko vytvoří',
 	'quickLogs.companionsLabel': 'Mazlíčci',
 	'quickLogs.enabledLabel': 'Zapnuto',
-	'quickLogs.empty': 'Zatím žádné rychlé zápisy',
+	'quickLogs.empty': 'Zatím žádné rychlé záznamy',
 	'quickLogs.emptyBody':
 		'Vytvořte si tlačítko pro opakující se událost, například večerní procházku, a zapisujte ji jedním klepnutím.',
-	'quickLogs.addButton': 'Přidat rychlý zápis',
+	'quickLogs.addButton': 'Přidat rychlý záznam',
 	'quickLogs.disabledBadge': 'Vypnuto',
 	'quickLogs.companionCount.one': '{count} mazlíček',
 	'quickLogs.companionCount.other': '{count} mazlíčků',
@@ -1214,7 +1214,7 @@ const messages = {
 	'quickLog.error.needsActivity': 'Přidejte alespoň jednu aktivitu.',
 	'quickLog.error.doseCompanion': 'U léku musí být vybrán příslušný mazlíček.',
 	'quickLog.error.duplicateDose': 'Každý lék lze přidat pouze jednou.',
-	'quickLog.error.tooManyItems': 'Rychlý zápis může obsahovat maximálně 20 položek.',
+	'quickLog.error.tooManyItems': 'Rychlý záznam může obsahovat maximálně 20 položek.',
 	'quickLog.error.invalidActivity': 'Tato vlastní aktivita neexistuje.',
 	'quickLog.addActivity': 'Přidat aktivitu',
 	'quickLog.addMedication': 'Přidat lék',
@@ -1281,10 +1281,10 @@ const messages = {
 	'error.invalidRequestBody': 'Neplatné tělo požadavku.',
 	'error.noCompanionsSelected': 'Vyberte alespoň jednoho mazlíčka.',
 	'error.noRecipientsSelected': 'Vyberte alespoň jednoho uživatele.',
-	'error.quickLogNotFound': 'Rychlý zápis nenalezen.',
-	'error.quickLogDisabled': 'Tento rychlý zápis je vypnutý.',
+	'error.quickLogNotFound': 'Rychlý záznam nenalezen.',
+	'error.quickLogDisabled': 'Tento rychlý záznam je vypnutý.',
 	'error.noValidTargets':
-		'Tento rychlý zápis nemá žádné mazlíčky, pro které byste nyní mohli zapisovat.',
+		'Tento rychlý záznam nemá žádné mazlíčky, pro které byste nyní mohli zapisovat.',
 	'error.invalidToken': 'Neplatný nebo zneplatněný API token.',
 	'error.rateLimited': 'Příliš mnoho požadavků. Zkuste to za chvíli.',
 	'error.apiAccessRevoked': 'Administrátor vám odebral přístup k API.',
