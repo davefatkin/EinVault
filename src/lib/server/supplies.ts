@@ -163,28 +163,38 @@ function reverseDelta(tx: Tx, supplyId: string, delta: number | null) {
 
 /**
  * Replay a duration supply's purchases (oldest first) into its current stock
- * window: the start date and the units bought in it. A same-day purchase
- * joins the window; a purchase flagged `addsToStock` joins it while the stock
- * still lasts (before start + units * lastsDays); anything else starts a new one.
+ * window: the start date and the units bought in it. Purchases are summed per
+ * day first (a day counts as an add if any of its purchases is flagged
+ * `addsToStock`). An add day joins the window while the stock still lasts
+ * (before start + units * lastsDays); anything else starts a new one.
  */
 export function replayDurationStock(
 	purchases: { date: string; units: number; addsToStock: boolean }[],
 	lastsDays: number | null
 ): { stockedOn: string | null; stockedUnits: number } {
+	// Fold by date first so same-day purchases add up whatever their order or
+	// flags; the day stacks if any of its purchases asked to.
+	const days: { date: string; units: number; adds: boolean }[] = [];
+	for (const p of purchases) {
+		const last = days[days.length - 1];
+		if (last && last.date === p.date) {
+			last.units += p.units;
+			last.adds ||= p.addsToStock;
+		} else days.push({ date: p.date, units: p.units, adds: p.addsToStock });
+	}
 	let start: string | null = null;
 	let units = 0;
-	for (const p of purchases) {
-		if (start !== null && p.date === start) units += p.units;
-		else if (
-			p.addsToStock &&
+	for (const d of days) {
+		if (
+			d.adds &&
 			start !== null &&
 			lastsDays !== null &&
-			p.date < addDaysYmd(start, units * lastsDays)
+			d.date < addDaysYmd(start, units * lastsDays)
 		)
-			units += p.units;
+			units += d.units;
 		else {
-			start = p.date;
-			units = p.units;
+			start = d.date;
+			units = d.units;
 		}
 	}
 	return { stockedOn: start, stockedUnits: start === null ? 1 : units };
@@ -402,7 +412,9 @@ export async function createSupply(
 /**
  * Edit a supply's details and replace its companions. The kind never
  * changes (false when the input's kind differs, or the supply is gone), and
- * the quantity, `stocked_on` and starting-stock fields are left alone.
+ * the quantity and starting-stock fields are left alone. A duration
+ * supply replays its stock window from its purchases, and gets a fresh stock
+ * version when that window or `lasts_days` changed (the run-out moved).
  * Medications of a pet taken off the supply are unlinked from it.
  */
 export async function updateSupply(
@@ -413,7 +425,12 @@ export async function updateSupply(
 	return db.transaction(
 		(tx) => {
 			const existing = tx
-				.select({ kind: schema.supplies.kind })
+				.select({
+					kind: schema.supplies.kind,
+					lastsDays: schema.supplies.lastsDays,
+					stockedOn: schema.supplies.stockedOn,
+					stockedUnits: schema.supplies.stockedUnits
+				})
 				.from(schema.supplies)
 				.where(eq(schema.supplies.id, id))
 				.get();
@@ -422,7 +439,28 @@ export async function updateSupply(
 				.set(editableFields(input, existing.kind))
 				.where(eq(schema.supplies.id, id))
 				.run();
-			if (existing.kind === 'duration') restockDuration(tx, id);
+			if (existing.kind === 'duration') {
+				restockDuration(tx, id);
+				const now = tx
+					.select({
+						lastsDays: schema.supplies.lastsDays,
+						stockedOn: schema.supplies.stockedOn,
+						stockedUnits: schema.supplies.stockedUnits
+					})
+					.from(schema.supplies)
+					.where(eq(schema.supplies.id, id))
+					.get();
+				if (
+					now &&
+					(now.lastsDays !== existing.lastsDays ||
+						now.stockedOn !== existing.stockedOn ||
+						now.stockedUnits !== existing.stockedUnits)
+				)
+					tx.update(schema.supplies)
+						.set({ stockVersion: generateId(15) })
+						.where(eq(schema.supplies.id, id))
+						.run();
+			}
 			tx.delete(schema.supplyCompanions).where(eq(schema.supplyCompanions.supplyId, id)).run();
 			linkCompanions(tx, id, companionIds);
 			// A pet no longer linked stops drawing from the supply.

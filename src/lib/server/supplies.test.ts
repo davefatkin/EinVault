@@ -428,6 +428,16 @@ describe('logPurchase', () => {
 		expect(row.stockedUnits).toBe(1);
 	});
 
+	it('editing lasts_days changes the stock version, a rename keeps it', async () => {
+		const s = await createSupply(durationInput({ lastsDays: 11 }), [C1], U1);
+		purchase(s, { date: '2026-11-01', quantity: 1 });
+		const v0 = (await supplyRow(s)).stockVersion;
+		await updateSupply(s, durationInput({ lastsDays: 11, name: 'Renamed' }), [C1]);
+		expect((await supplyRow(s)).stockVersion).toBe(v0);
+		await updateSupply(s, durationInput({ lastsDays: 7, name: 'Renamed' }), [C1]);
+		expect((await supplyRow(s)).stockVersion).not.toBe(v0);
+	});
+
 	it('createSupply duration with firstPurchaseUnits 3', async () => {
 		const s = await createSupply(
 			durationInput({ firstPurchaseDate: '2026-11-05', firstPurchaseUnits: 3 }),
@@ -465,6 +475,32 @@ describe('replayDurationStock', () => {
 			stockedOn: '2026-12-12',
 			stockedUnits: 1
 		});
+	});
+	it('same-day purchases with mixed flags are order-independent', () => {
+		const want = { stockedOn: '2026-12-01', stockedUnits: 3 };
+		expect(
+			replayDurationStock(
+				[e('2026-12-01', 1, false), e('2026-12-05', 1, true), e('2026-12-05', 1, false)],
+				10
+			)
+		).toEqual(want);
+		expect(
+			replayDurationStock(
+				[e('2026-12-01', 1, false), e('2026-12-05', 1, false), e('2026-12-05', 1, true)],
+				10
+			)
+		).toEqual(want);
+		expect(replayDurationStock([e('2026-12-01', 1, false), e('2026-12-05', 2, true)], 10)).toEqual(
+			want
+		);
+	});
+	it('two plain logs on a later day reset to their sum', () => {
+		expect(
+			replayDurationStock(
+				[e('2026-12-01', 1, false), e('2026-12-05', 1, false), e('2026-12-05', 1, false)],
+				10
+			)
+		).toEqual({ stockedOn: '2026-12-05', stockedUnits: 2 });
 	});
 	it('an add with no prior stock starts fresh', () => {
 		expect(replayDurationStock([e('2026-12-01', 3, true)], 11)).toEqual({
