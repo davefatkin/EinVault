@@ -6,8 +6,9 @@
 	import ConfirmDialog from '#lib/components/ConfirmDialog.svelte';
 	import { Button } from '#lib/components/ui/button/index.js';
 	import { addToast } from '#lib/components/ui/toast/index.js';
+	import { formatLocalTime } from '#lib/components/localTime.js';
 	import { toastDoseGiven } from '#lib/runToasts.js';
-	import { t, getLocale } from '#lib/i18n/index.js';
+	import { t, getLocale, getTimeFormat } from '#lib/i18n/index.js';
 	import { doseCovered, todayInZone, type MedicationSummary } from '#lib/medications.js';
 
 	// Logs a dose given now. The action completes a dose reminder due today
@@ -25,6 +26,7 @@
 		undoAction?: string;
 	} = $props();
 	const locale = getLocale();
+	const timeFormat = getTimeFormat();
 	const timeZone = getContext<string | undefined>('serverTimezone');
 	let submitting = $state(false);
 	let confirming = $state(false);
@@ -38,7 +40,7 @@
 		const at = new Date(medication.lastGiven.at);
 		const tz = timeZone ? { timeZone } : {};
 		return todayInZone(timeZone, at) === todayInZone(timeZone)
-			? at.toLocaleTimeString(locale, { hour: 'numeric', minute: '2-digit', ...tz })
+			? (formatLocalTime(at, { format: 'time', locale, timeZone, timeFormat })?.display ?? '')
 			: at.toLocaleDateString(locale, { month: 'short', day: 'numeric', ...tz });
 	});
 	const confirmMessage = $derived(

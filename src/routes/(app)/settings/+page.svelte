@@ -43,6 +43,7 @@
 
 	<LanguageCard
 		currentLocale={data.demoMode ? (data.locale ?? 'en') : (data.user?.locale ?? 'en')}
+		currentTimeFormat={data.user?.timeFormat ?? null}
 		demoMode={data.demoMode}
 	/>
 

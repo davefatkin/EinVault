@@ -18,6 +18,11 @@
 		'locale',
 		untrack(() => data.locale)
 	);
+	// Saving the setting reloads the page, so the captured value is current.
+	setContext(
+		'timeFormat',
+		untrack(() => data.user?.timeFormat ?? null)
+	);
 
 	// Marks the page as interactive once the whole tree has hydrated. E2e tests
 	// wait on it before typing into autosave fields: before hydration no input

@@ -386,7 +386,7 @@ async function deliverReminder(
 	const link = publicLink(`/${companion.id}/reminders`);
 	const message = buildReminderEmail(
 		user.locale,
-		{ displayName: user.displayName, email: user.email },
+		{ displayName: user.displayName, email: user.email, timeFormat: user.timeFormat },
 		{ title: reminder.title, description: reminder.description, dueAt: reminder.dueAt },
 		companion.name,
 		link
@@ -452,7 +452,7 @@ export async function deliverReminderUpcoming(
 	const { reminder, companion, user, address } = ctx;
 	const message = buildReminderUpcomingEmail(
 		user.locale,
-		{ displayName: user.displayName, email: address },
+		{ displayName: user.displayName, email: address, timeFormat: user.timeFormat },
 		{ title: reminder.title, description: reminder.description, dueAt: reminder.dueAt },
 		companion.name,
 		publicLink(`/${companion.id}/reminders`),
@@ -475,7 +475,7 @@ export async function deliverReminderUpcomingNtfy(
 	const { reminder, companion, user, address } = ctx;
 	await sendNtfy(address, {
 		title: reminderUpcomingSubject(user.locale, reminder.title, reminder.dueAt, now),
-		message: `${t(user.locale, 'email.reminderUpcoming.body', { companion: companion.name, title: reminder.title })}\n${t(user.locale, 'email.reminderUpcoming.dueLine', { due: formatWhen(user.locale, reminder.dueAt) })}`,
+		message: `${t(user.locale, 'email.reminderUpcoming.body', { companion: companion.name, title: reminder.title })}\n${t(user.locale, 'email.reminderUpcoming.dueLine', { due: formatWhen(user.locale, reminder.dueAt, user.timeFormat) })}`,
 		click: publicLink(`/${companion.id}/reminders`)
 	});
 	await markSent(row.id);
@@ -530,7 +530,7 @@ async function deliverShift(
 	const link = publicLink(user.role === 'caretaker' ? '/care' : '/');
 	const message = buildShiftEmail(
 		user.locale,
-		{ displayName: user.displayName, email: user.email },
+		{ displayName: user.displayName, email: user.email, timeFormat: user.timeFormat },
 		payload.kind,
 		caretaker.displayName,
 		{ startAt: shift.startAt, endAt: shift.endAt },
@@ -582,7 +582,7 @@ async function deliverReminderNtfy(
 
 	await sendNtfy(user.ntfyTopic, {
 		title: t(user.locale, 'email.reminder.subject', { title: reminder.title }),
-		message: `${t(user.locale, 'email.reminder.body', { companion: companion.name, title: reminder.title })}\n${t(user.locale, 'email.reminder.dueLine', { due: formatWhen(user.locale, reminder.dueAt) })}`,
+		message: `${t(user.locale, 'email.reminder.body', { companion: companion.name, title: reminder.title })}\n${t(user.locale, 'email.reminder.dueLine', { due: formatWhen(user.locale, reminder.dueAt, user.timeFormat) })}`,
 		click: publicLink(`/${companion.id}/reminders`)
 	});
 	await markSent(row.id);
@@ -631,8 +631,14 @@ async function deliverShiftNtfy(
 	const bodyKey = payload.kind === 'shiftStart' ? 'email.shift.startBody' : 'email.shift.endBody';
 	const bodyParams: Record<string, string> =
 		payload.kind === 'shiftStart'
-			? { caretaker: caretaker.displayName, start: formatWhen(user.locale, shift.startAt) }
-			: { caretaker: caretaker.displayName, end: formatWhen(user.locale, shift.endAt) };
+			? {
+					caretaker: caretaker.displayName,
+					start: formatWhen(user.locale, shift.startAt, user.timeFormat)
+				}
+			: {
+					caretaker: caretaker.displayName,
+					end: formatWhen(user.locale, shift.endAt, user.timeFormat)
+				};
 	await sendNtfy(user.ntfyTopic, {
 		title: t(user.locale, subjectKey, { caretaker: caretaker.displayName }),
 		message: t(user.locale, bodyKey, bodyParams),

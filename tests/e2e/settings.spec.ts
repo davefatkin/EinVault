@@ -92,6 +92,63 @@ test.describe('settings', () => {
 		await expect(asMember.getByText(/account updated/i)).toBeVisible({ timeout: 8_000 });
 	});
 
+	test('time format persists and applies', async ({ asMember }) => {
+		const pick = async (value: string) => {
+			await Promise.all([
+				asMember.waitForResponse(
+					(r) => r.request().method() === 'POST' && r.url().includes('timeFormat')
+				),
+				// The card reloads the page itself once the POST succeeds.
+				asMember.waitForEvent('load'),
+				asMember.locator('select[name="timeFormat"]').selectOption(value)
+			]);
+		};
+
+		// Shared cached session: always restore the default, even on failure.
+		try {
+			await asMember.goto('/settings');
+			await waitForHydration(asMember);
+			const select = asMember.locator('select[name="timeFormat"]');
+			await expect(select).toHaveValue('');
+			await expect(asMember.getByLabel('Time format')).toBeVisible();
+
+			// The journal day page renders format="time" <LocalTime> for seeded
+			// events (logged 1-22h ago, so check today and yesterday).
+			const timeTexts = async () => {
+				const out: string[] = [];
+				for (const back of [0, 1]) {
+					const day = new Date(Date.now() - back * 86_400_000).toISOString().slice(0, 10);
+					await asMember.goto(`/seed-comp-ein/journal/${day}`);
+					await waitForHydration(asMember);
+					out.push(...(await asMember.locator('main time').allTextContents()));
+				}
+				return out;
+			};
+
+			await pick('12h');
+			await waitForHydration(asMember);
+			await expect(asMember.locator('select[name="timeFormat"]')).toHaveValue('12h');
+			const twelve = await timeTexts();
+			expect(twelve.length).toBeGreaterThan(0);
+			expect(twelve.some((x) => /AM|PM/.test(x))).toBe(true);
+
+			await asMember.goto('/settings');
+			await waitForHydration(asMember);
+			await pick('24h');
+			await waitForHydration(asMember);
+			await expect(asMember.locator('select[name="timeFormat"]')).toHaveValue('24h');
+			const twentyFour = await timeTexts();
+			expect(twentyFour.length).toBeGreaterThan(0);
+			for (const text of twentyFour) expect(text).not.toMatch(/AM|PM/);
+		} finally {
+			await asMember.goto('/settings');
+			await waitForHydration(asMember);
+			await pick('');
+			await waitForHydration(asMember);
+			await expect(asMember.locator('select[name="timeFormat"]')).toHaveValue('');
+		}
+	});
+
 	// -------------------------------------------------------------------------
 	// 2. Theme switch persists.
 	// Theme mechanism: applyTheme() adds/removes the 'dark' class on <html>.

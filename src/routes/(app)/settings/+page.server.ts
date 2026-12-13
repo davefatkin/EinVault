@@ -5,6 +5,7 @@ import { eq } from 'drizzle-orm';
 import {
 	handleAccountUpdate,
 	handleReminderUndoUpdate,
+	handleTimeFormatUpdate,
 	handleGettingStartedPref,
 	handleDefaultRecurrenceUpdate,
 	handleNotificationsUpdate,
@@ -164,6 +165,11 @@ export const actions: Actions = {
 	account: async ({ request, locals, cookies }) => {
 		if (!locals.user) redirect(302, '/auth/login');
 		return handleAccountUpdate(locals.user.id, request, cookies, locals.locale);
+	},
+
+	timeFormat: async ({ request, locals }) => {
+		if (!locals.user) redirect(302, '/auth/login');
+		return handleTimeFormatUpdate(locals.user.id, request, locals.locale);
 	},
 
 	reminderUndo: async ({ request, locals }) => {

@@ -37,25 +37,33 @@ describe('formatMedicationSchedule', () => {
 		}) satisfies MedicationScheduleItem;
 
 	it('groups series by recurrence and sorts times by time of day', () => {
-		expect(formatMedicationSchedule([item('day', 20), item('day', 8)], 'en', 'UTC')).toBe(
-			'Every day at 8:00 AM and 8:00 PM'
-		);
+		expect(
+			formatMedicationSchedule([item('day', 20), item('day', 8)], 'en', { timeZone: 'UTC' })
+		).toBe('Every day at 8:00 AM and 8:00 PM');
 	});
 	it('joins different recurrences', () => {
-		expect(formatMedicationSchedule([item('day', 8), item('month', 9)], 'en', 'UTC')).toBe(
-			'Every day at 8:00 AM; Every 1 month(s) on day 1 at 9:00 AM'
-		);
+		expect(
+			formatMedicationSchedule([item('day', 8), item('month', 9)], 'en', { timeZone: 'UTC' })
+		).toBe('Every day at 8:00 AM; Every 1 month(s) on day 1 at 9:00 AM');
 	});
 	it('drops duplicate times and is empty without series', () => {
-		expect(formatMedicationSchedule([item('day', 8), item('day', 8)], 'en', 'UTC')).toBe(
-			'Every day at 8:00 AM'
-		);
-		expect(formatMedicationSchedule([], 'en', 'UTC')).toBe('');
+		expect(
+			formatMedicationSchedule([item('day', 8), item('day', 8)], 'en', { timeZone: 'UTC' })
+		).toBe('Every day at 8:00 AM');
+		expect(formatMedicationSchedule([], 'en', { timeZone: 'UTC' })).toBe('');
+	});
+	it('honors a 24h time format', () => {
+		const out = formatMedicationSchedule([item('day', 20)], 'en', {
+			timeZone: 'UTC',
+			timeFormat: '24h'
+		});
+		expect(out).toContain('20:00');
+		expect(out).not.toContain('PM');
 	});
 	it('uses the household time zone', () => {
-		expect(formatMedicationSchedule([item('day', 13)], 'en', 'America/New_York')).toBe(
-			'Every day at 8:00 AM'
-		);
+		expect(
+			formatMedicationSchedule([item('day', 13)], 'en', { timeZone: 'America/New_York' })
+		).toBe('Every day at 8:00 AM');
 	});
 });
 

@@ -5,6 +5,7 @@ import { celebrationLines, type Celebration } from '#lib/celebrations.js';
 import { daysUntil } from '#lib/reminderLeadTimes.js';
 import { formatDateOnly, formatYmd } from '#lib/date.js';
 import { formatRunOut } from '#lib/supplies.js';
+import { intlLocale, type TimeFormat } from '#lib/timeFormat.js';
 
 // displayName/username are user-controlled; escape anything interpolated into
 // the HTML body so a crafted name cannot inject markup into the email.
@@ -72,8 +73,11 @@ export function buildResetEmail(
 
 // Server TZ (the container's TZ env var) — consistent with how the app
 // renders times elsewhere.
-export function formatWhen(locale: Locale, when: Date): string {
-	return new Intl.DateTimeFormat(locale, { dateStyle: 'medium', timeStyle: 'short' }).format(when);
+export function formatWhen(locale: Locale, when: Date, timeFormat?: TimeFormat | null): string {
+	return new Intl.DateTimeFormat(intlLocale(locale, timeFormat), {
+		dateStyle: 'medium',
+		timeStyle: 'short'
+	}).format(when);
 }
 
 type ReminderMailInput = { title: string; description: string | null; dueAt: Date };
@@ -81,7 +85,7 @@ type ReminderMailInput = { title: string; description: string | null; dueAt: Dat
 /** Shared body of the due and heads-up reminder emails; only the copy differs. */
 function reminderMessage(
 	locale: Locale,
-	user: { displayName: string; email: string },
+	user: { displayName: string; email: string; timeFormat?: TimeFormat | null },
 	reminder: ReminderMailInput,
 	companionName: string,
 	link: string | null,
@@ -96,7 +100,9 @@ function reminderMessage(
 		companion: companionName,
 		title: reminder.title
 	});
-	const dueLine = t(locale, copy.dueLineKey, { due: formatWhen(locale, reminder.dueAt) });
+	const dueLine = t(locale, copy.dueLineKey, {
+		due: formatWhen(locale, reminder.dueAt, user.timeFormat)
+	});
 	const cta = t(locale, 'email.reminder.cta');
 	const footer = t(locale, 'email.reminder.footer');
 
@@ -133,7 +139,7 @@ function reminderMessage(
 
 export function buildReminderEmail(
 	locale: Locale,
-	user: { displayName: string; email: string },
+	user: { displayName: string; email: string; timeFormat?: TimeFormat | null },
 	reminder: ReminderMailInput,
 	companionName: string,
 	link: string | null
@@ -164,7 +170,7 @@ export function reminderUpcomingSubject(
 
 export function buildReminderUpcomingEmail(
 	locale: Locale,
-	user: { displayName: string; email: string },
+	user: { displayName: string; email: string; timeFormat?: TimeFormat | null },
 	reminder: ReminderMailInput,
 	companionName: string,
 	link: string | null,
@@ -202,7 +208,7 @@ export function buildTestEmail(
 
 export function buildShiftEmail(
 	locale: Locale,
-	user: { displayName: string; email: string },
+	user: { displayName: string; email: string; timeFormat?: TimeFormat | null },
 	kind: 'shiftStart' | 'shiftEnd',
 	caretakerName: string,
 	shift: { startAt: Date; endAt: Date },
@@ -212,8 +218,8 @@ export function buildShiftEmail(
 	const bodyKey = kind === 'shiftStart' ? 'email.shift.startBody' : 'email.shift.endBody';
 	const bodyParams: Record<string, string> =
 		kind === 'shiftStart'
-			? { caretaker: caretakerName, start: formatWhen(locale, shift.startAt) }
-			: { caretaker: caretakerName, end: formatWhen(locale, shift.endAt) };
+			? { caretaker: caretakerName, start: formatWhen(locale, shift.startAt, user.timeFormat) }
+			: { caretaker: caretakerName, end: formatWhen(locale, shift.endAt, user.timeFormat) };
 
 	const greeting = t(locale, 'email.reminder.greeting', { name: user.displayName });
 	const body = t(locale, bodyKey, bodyParams);
