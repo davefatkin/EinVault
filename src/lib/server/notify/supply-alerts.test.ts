@@ -271,6 +271,7 @@ describe('produceSupplyAlerts', () => {
 				{
 					date: TODAY,
 					quantity: 30,
+					addsToStock: false,
 					costMinor: null,
 					currency: 'USD',
 					expiresOn: null,
@@ -412,6 +413,7 @@ describe('deliverSupplyAlert / deliverSupplyAlertNtfy', () => {
 				{
 					date: TODAY,
 					quantity: 1,
+					addsToStock: false,
 					costMinor: null,
 					currency: 'USD',
 					expiresOn: null,

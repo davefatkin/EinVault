@@ -85,6 +85,7 @@ describe('undoQuickLogRun', () => {
 				unit: 'tablets',
 				startingQuantity: 10,
 				firstPurchaseDate: null,
+				firstPurchaseUnits: null,
 				lastsDays: null,
 				expiresOn: null,
 				alertsEnabled: true,

@@ -709,9 +709,11 @@ export const supplies = sqliteTable('supplies', {
 	unit: text('unit'),
 	quantity: real('quantity'),
 	lowStockAt: real('low_stock_at'),
-	// Duration only; stockedOn is the latest purchase date.
+	// Duration only; stockedOn is the start of the current stock window.
 	lastsDays: integer('lasts_days'),
 	stockedOn: text('stocked_on'),
+	// Units bought in the current stock window; replayed from purchases.
+	stockedUnits: integer('stocked_units').notNull().default(1),
 	// Local dates, YYYY-MM-DD.
 	expiresOn: text('expires_on'),
 	alertsEnabled: integer('alerts_enabled', { mode: 'boolean' }).notNull().default(true),
@@ -761,6 +763,8 @@ export const supplyEvents = sqliteTable(
 		at: integer('at', { mode: 'timestamp' }).notNull(),
 		// Delta actually applied to quantity after clamping at 0 (counted only).
 		quantityDelta: real('quantity_delta'),
+		// Duration purchases only: stacks on stock still left instead of resetting it.
+		addsToStock: integer('adds_to_stock', { mode: 'boolean' }).notNull().default(false),
 		doseId: text('dose_id').references(() => medicationDoses.id, { onDelete: 'set null' }),
 		companionId: text('companion_id').references(() => companions.id, { onDelete: 'set null' }),
 		// Minor units (cents) plus the ISO code copied from app settings at write time.

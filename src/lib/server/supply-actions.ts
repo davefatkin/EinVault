@@ -385,6 +385,7 @@ export const purchaseAction: Action<{ companionId: string; id: string }> = async
 			{
 				date,
 				quantity,
+				addsToStock: false,
 				costMinor: cost,
 				currency,
 				expiresOn: expiresOn || null,

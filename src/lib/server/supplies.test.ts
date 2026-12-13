@@ -14,6 +14,7 @@ import {
 	logPurchase,
 	correctCount,
 	deleteSupplyEvent,
+	replayDurationStock,
 	getSupplyForCompanion,
 	companionHasSupplies,
 	listSupplyMedications,
@@ -34,6 +35,7 @@ function input(p: Partial<SupplyInput> = {}): SupplyInput {
 		unit: 'tablets',
 		startingQuantity: null,
 		firstPurchaseDate: null,
+		firstPurchaseUnits: null,
 		lastsDays: null,
 		expiresOn: null,
 		alertsEnabled: true,
@@ -93,6 +95,7 @@ function purchase(
 			{
 				date: localDateISO(now),
 				quantity: null,
+				addsToStock: false,
 				costMinor: null,
 				currency: 'USD',
 				expiresOn: null,
@@ -151,7 +154,7 @@ describe('createSupply', () => {
 		expect(s.stockedOn).toBe('2026-11-01');
 		const ev = await eventsOf(id);
 		expect(ev).toHaveLength(1);
-		expect(ev[0]).toMatchObject({ type: 'purchase', quantityDelta: null });
+		expect(ev[0]).toMatchObject({ type: 'purchase', quantityDelta: 1 });
 		expect(localDateISO(ev[0].at)).toBe('2026-11-01');
 	});
 });
@@ -337,6 +340,116 @@ describe('logPurchase', () => {
 		purchase(s, { date: '2026-11-07' });
 		expect((await supplyRow(s)).stockedOn).toBe('2026-11-07');
 	});
+
+	it('same-day purchases sum', async () => {
+		const s = await createSupply(durationInput({ lastsDays: 11 }), [C1], U1);
+		purchase(s, { quantity: 1, addsToStock: false });
+		purchase(s, { quantity: 1, addsToStock: false });
+		const row = await supplyRow(s);
+		expect(row.stockedUnits).toBe(2);
+		expect(row.stockedOn).toBe(localDateISO(NOW));
+		expect((await eventsOf(s)).map((e) => e.quantityDelta)).toEqual([1, 1]);
+	});
+
+	it('legacy null units count as 1', async () => {
+		const s = await createSupply(durationInput({ lastsDays: 11 }), [C1], U1);
+		await db.insert(schema.supplyEvents).values({
+			id: `legacy-${++n}`,
+			supplyId: s,
+			type: 'purchase',
+			at: new Date(2026, 10, 7, 12, 0, 0),
+			quantityDelta: null
+		});
+		purchase(s, { date: '2026-11-09', quantity: 1, addsToStock: true });
+		expect((await supplyRow(s)).stockedUnits).toBe(2);
+	});
+
+	it('deleting an add purchase removes its units', async () => {
+		const s = await createSupply(durationInput({ lastsDays: 11 }), [C1], U1);
+		purchase(s, { date: '2026-11-01', quantity: 1 });
+		const add = purchase(s, { date: '2026-11-04', quantity: 1, addsToStock: true });
+		expect((await supplyRow(s)).stockedUnits).toBe(2);
+		const version = (await supplyRow(s)).stockVersion;
+		expect(await deleteSupplyEvent(s, add)).toBe(true);
+		const row = await supplyRow(s);
+		expect(row.stockedOn).toBe('2026-11-01');
+		expect(row.stockedUnits).toBe(1);
+		expect(row.stockVersion).not.toBe(version);
+	});
+
+	it('add after run-out resets', async () => {
+		const s = await createSupply(durationInput({ lastsDays: 11 }), [C1], U1);
+		purchase(s, { date: '2026-11-01', quantity: 1 });
+		purchase(s, { date: '2026-11-12', quantity: 1, addsToStock: true });
+		const row = await supplyRow(s);
+		expect(row.stockedOn).toBe('2026-11-12');
+		expect(row.stockedUnits).toBe(1);
+	});
+
+	it('an add on the run-out day starts fresh', async () => {
+		const s = await createSupply(durationInput({ lastsDays: 8 }), [C1], U1);
+		purchase(s, { date: '2026-11-01', quantity: 1 });
+		purchase(s, { date: '2026-11-09', quantity: 1, addsToStock: true });
+		const row = await supplyRow(s);
+		expect(row.stockedOn).toBe('2026-11-09');
+		expect(row.stockedUnits).toBe(1);
+	});
+
+	it('editing lasts_days re-replays', async () => {
+		const s = await createSupply(durationInput({ lastsDays: 11 }), [C1], U1);
+		purchase(s, { date: '2026-11-01', quantity: 1 });
+		purchase(s, { date: '2026-11-09', quantity: 1, addsToStock: true });
+		expect((await supplyRow(s)).stockedUnits).toBe(2);
+		await updateSupply(s, durationInput({ lastsDays: 7 }), [C1]);
+		const row = await supplyRow(s);
+		expect(row.stockedOn).toBe('2026-11-09');
+		expect(row.stockedUnits).toBe(1);
+	});
+
+	it('createSupply duration with firstPurchaseUnits 3', async () => {
+		const s = await createSupply(
+			durationInput({ firstPurchaseDate: '2026-11-05', firstPurchaseUnits: 3 }),
+			[C1],
+			U1
+		);
+		expect((await eventsOf(s))[0].quantityDelta).toBe(3);
+		expect((await supplyRow(s)).stockedUnits).toBe(3);
+	});
+});
+
+describe('replayDurationStock', () => {
+	const e = (date: string, units: number, addsToStock: boolean) => ({ date, units, addsToStock });
+	it('no purchases', () => {
+		expect(replayDurationStock([], 11)).toEqual({ stockedOn: null, stockedUnits: 1 });
+	});
+	it('same-day purchases sum', () => {
+		expect(replayDurationStock([e('2026-12-01', 1, false), e('2026-12-01', 1, false)], 11)).toEqual(
+			{ stockedOn: '2026-12-01', stockedUnits: 2 }
+		);
+	});
+	it('a later purchase resets by default', () => {
+		expect(replayDurationStock([e('2026-12-01', 2, false), e('2026-12-08', 1, false)], 11)).toEqual(
+			{ stockedOn: '2026-12-08', stockedUnits: 1 }
+		);
+	});
+	it('an add with stock left stacks', () => {
+		expect(replayDurationStock([e('2026-12-01', 1, false), e('2026-12-08', 1, true)], 11)).toEqual({
+			stockedOn: '2026-12-01',
+			stockedUnits: 2
+		});
+	});
+	it('an add after run-out resets', () => {
+		expect(replayDurationStock([e('2026-12-01', 1, false), e('2026-12-12', 1, true)], 11)).toEqual({
+			stockedOn: '2026-12-12',
+			stockedUnits: 1
+		});
+	});
+	it('an add with no prior stock starts fresh', () => {
+		expect(replayDurationStock([e('2026-12-01', 3, true)], 11)).toEqual({
+			stockedOn: '2026-12-01',
+			stockedUnits: 3
+		});
+	});
 });
 
 describe('correctCount', () => {
@@ -520,6 +633,7 @@ describe('parseSupplyForm', () => {
 				unit: 'tablets',
 				startingQuantity: 30,
 				firstPurchaseDate: null,
+				firstPurchaseUnits: null,
 				lastsDays: null,
 				expiresOn: '2027-01-01',
 				alertsEnabled: true,

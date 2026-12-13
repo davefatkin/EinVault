@@ -13,6 +13,8 @@ export const MAX_SUPPLY_NAME_LEN = 200;
 export const MAX_SUPPLY_UNIT_LEN = 50;
 export const MAX_LASTS_DAYS = 365;
 /** Largest starting, purchased, corrected or low-stock count. */
+/** Most units one duration purchase can carry. */
+export const MAX_PURCHASE_UNITS = 999;
 export const MAX_SUPPLY_QUANTITY = 100_000;
 /** Units one dose takes from its supply: a plain decimal in this range. */
 export const MIN_DOSE_UNITS = 0.01;

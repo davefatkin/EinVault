@@ -476,6 +476,7 @@ describe('supply search', () => {
 		unit: 'cups',
 		startingQuantity: null,
 		firstPurchaseDate: null,
+		firstPurchaseUnits: null,
 		lastsDays: null,
 		expiresOn: null,
 		alertsEnabled: true,

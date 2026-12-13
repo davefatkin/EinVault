@@ -74,6 +74,7 @@ function input(p: Partial<SupplyInput> = {}): SupplyInput {
 		unit: 'tablets',
 		startingQuantity: 10,
 		firstPurchaseDate: null,
+		firstPurchaseUnits: null,
 		lastsDays: null,
 		expiresOn: null,
 		alertsEnabled: true,
