@@ -48,6 +48,13 @@ describe('money', () => {
 		expect(formatMoney(12850, 'CZK', 'en')).toMatch(/^CZK\s128\.50$/);
 		expect(formatMoney(12850, 'CZK', 'cs')).toMatch(/^128,50\sKč$/);
 	});
+	it('supports Indian rupee in the picker, minor units and display', () => {
+		expect(COMMON_CURRENCIES).toContain('INR');
+		expect(currencyDigits('INR')).toBe(2);
+		expect(parseMoney('128.50', 'INR')).toBe(12850);
+		expect(formatMoney(12850, 'INR', 'en')).toBe('₹128.50');
+		expect(formatMoney(123456750, 'INR', 'en-IN')).toBe('₹12,34,567.50');
+	});
 	it('validates codes', () => {
 		expect(isValidCurrency('USD')).toBe(true);
 		expect(isValidCurrency('XYZ')).toBe(false);
