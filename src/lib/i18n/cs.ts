@@ -44,7 +44,7 @@ const messages = {
 	'enum.healthType.medication': 'Léky',
 	'enum.healthType.procedure': 'Zákrok',
 	'enum.healthType.other': 'Jiné',
-	'enum.healthType.incident': 'Příhoda',
+	'enum.healthType.incident': 'Incident',
 
 	// Enum: Incident severity
 	'enum.severity.mild': 'Mírný',
@@ -151,7 +151,7 @@ const messages = {
 	'error.invalidTheme': 'Neplatný motiv vzhledu.',
 	'error.invalidLocale': 'Neplatný jazyk.',
 	'error.invalidTimeFormat': 'Neplatný formát času.',
-	'error.invalidReminderUndo': 'Neplatná hodnota doby pro vrácení akce.',
+	'error.invalidReminderUndo': 'Neplatný čas na vrácení připomínky.',
 	'error.invalidMoodTrendRange': 'Neplatné období pro náladu.',
 	'error.invalidActivityTimeRange': 'Neplatné časové období aktivit.',
 	'error.invalidActivityTimeHidden': 'Neplatný výběr aktivit.',
@@ -335,7 +335,7 @@ const messages = {
 	'page.settings.gettingStartedShow': 'Znovu zobrazit',
 	'page.settings.reminderUndoDescription':
 		'Jak dlouho čekat, než se vyřízená připomínka definitivně uloží. Volba Vypnuto ji uloží okamžitě.',
-	'page.settings.reminderUndoLabel': 'Časové okno pro vrácení',
+	'page.settings.reminderUndoLabel': 'Čas na vrácení připomínky',
 	'page.settings.reminderUndoDefault': 'Použít výchozí nastavení webu ({seconds} s)',
 	'page.settings.reminderUndoOff': 'Vypnuto (uložit okamžitě)',
 	'page.settings.reminderUndoSeconds.one': '{seconds} sekunda',
@@ -521,7 +521,7 @@ const messages = {
 
 	// Component: LocalTime (relative format)
 	'time.justNow': 'právě teď',
-	'time.minutesAgo': 'před {count} m',
+	'time.minutesAgo': 'před {count} min',
 	'time.hoursAgo': 'před {count} h',
 	'time.daysAgo': 'před {count} d',
 
@@ -644,7 +644,7 @@ const messages = {
 
 	// Page: overview (multi-companion landing)
 	'overview.title': 'Celkový přehled',
-	'overview.greeting': 'Ahoj, {name}',
+	'overview.greeting': 'Dobrý den, {name}',
 	'overview.needsAttention': 'Vyžaduje pozornost',
 	'celebration.label': 'Oslavy a výročí',
 	'celebration.birthday.one': '{name} má dnes {count}. narozeniny!',
@@ -1490,13 +1490,14 @@ const messages = {
 	'email.supply.expirySubject': 'Brzy vyprší trvanlivost: {name}, do {date}',
 	'email.supply.expiredSubject': 'Prošlá trvanlivost: {name}',
 	'email.supply.greeting': 'Dobrý den, {name},',
-	'email.supply.runOutBody': 'Zásoba {name} pro mazlíčka {companions} by měla dojít kolem {date}.',
-	'email.supply.outBody': 'Zásoba {name} pro mazlíčka {companions} byla zcela spotřebována.',
-	'email.supply.lowBody': 'Zásoba {name} pro mazlíčka {companions} klesla na {count}.',
+	'email.supply.runOutBody':
+		'Zásoba {name} pro mazlíčka(y) {companions} by měla dojít kolem {date}.',
+	'email.supply.outBody': 'Zásoba {name} pro mazlíčka(y) {companions} byla zcela spotřebována.',
+	'email.supply.lowBody': 'Zásoba {name} pro mazlíčka(y) {companions} klesla na {count}.',
 	'email.supply.expiryBody':
-		'Zásobě {name} pro mazlíčka {companions} končí trvanlivost dne {date}.',
+		'Zásobě {name} pro mazlíčka(y) {companions} končí trvanlivost dne {date}.',
 	'email.supply.expiredBody':
-		'Zásobě {name} pro mazlíčka {companions} skončila trvanlivost dne {date}.',
+		'Zásobě {name} pro mazlíčka(y) {companions} skončila trvanlivost dne {date}.',
 	'email.supply.cta': 'Otevřít v aplikaci EinVault',
 	'email.supply.footer':
 		'Tento e-mail jste obdrželi, protože máte v nastavení EinVaultu zapnuté e-maily k připomínkám.',
@@ -1899,7 +1900,7 @@ const messages = {
 	'gettingStarted.step.medication': 'Sledujte lék a jeho zásobu',
 	'gettingStarted.step.medicationLine':
 		'Každá podaná dávka se odečte ze zásoby a přehled ukáže, kdy dojde.',
-	'gettingStarted.step.caretaker': 'Pozvěte pečovatele',
+	'gettingStarted.step.caretaker': 'Pozvěte opatrovníka',
 	'gettingStarted.step.caretakerLine':
 		'Poznámky, které s ním sdílíte, se zobrazí na jeho stránce péče.',
 	'gettingStarted.sub.supply': 'Přidat zásobu',
