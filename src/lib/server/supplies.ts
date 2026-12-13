@@ -819,22 +819,6 @@ export function parseAmount(raw: unknown): number | null | 'invalid' | 'tooLarge
 	return n > MAX_SUPPLY_QUANTITY ? 'tooLarge' : n;
 }
 
-/**
- * Parse the add/edit supply form. Fields:
- * - `name` (required, max 200), `kind` (`counted` | `duration`; edit forms
- *   post the existing kind as a hidden field, since `updateSupply` refuses a
- *   different one), `notes`, `expiresOn` (YYYY-MM-DD, optional).
- * - Counted: `unit` (max 50), `startingQuantity` (create only), `lowStockAt`;
- *   both decimals from 0 to MAX_SUPPLY_QUANTITY with `.` or `,`, blank for none.
- * - Duration: `lastsDays` (1-365, required).
- * - `firstPurchaseDate` (create only, optional, not in the future): duration,
- *   the first purchase; counted, when the starting stock was bought.
- * - `alertsEnabled`: checkbox, any value means on.
- * - `runOutLeadDays`, `expiryLeadDays`: the comma-joined text LeadDaysPicker
- *   posts; blank (every chip cleared) turns that warning off.
- * - `companionIds`: repeated, at least one.
- * Fields of the other kind are ignored.
- */
 /** Units on a duration purchase: blank is 1, otherwise a whole number up to the cap. */
 export function parseUnits(raw: unknown): number | 'invalid' {
 	const text = String(raw ?? '').trim();
@@ -844,6 +828,23 @@ export function parseUnits(raw: unknown): number | 'invalid' {
 	return n >= 1 && n <= MAX_PURCHASE_UNITS ? n : 'invalid';
 }
 
+/**
+ * Parse the add/edit supply form. Fields:
+ * - `name` (required, max 200), `kind` (`counted` | `duration`; edit forms
+ *   post the existing kind as a hidden field, since `updateSupply` refuses a
+ *   different one), `notes`, `expiresOn` (YYYY-MM-DD, optional).
+ * - Counted: `unit` (max 50), `startingQuantity` (create only), `lowStockAt`;
+ *   both decimals from 0 to MAX_SUPPLY_QUANTITY with `.` or `,`, blank for none.
+ * - Duration: `lastsDays` (1-365, required); `firstPurchaseUnits` (create
+ *   only, whole number 1 to MAX_PURCHASE_UNITS, blank means 1).
+ * - `firstPurchaseDate` (create only, optional, not in the future): duration,
+ *   the first purchase; counted, when the starting stock was bought.
+ * - `alertsEnabled`: checkbox, any value means on.
+ * - `runOutLeadDays`, `expiryLeadDays`: the comma-joined text LeadDaysPicker
+ *   posts; blank (every chip cleared) turns that warning off.
+ * - `companionIds`: repeated, at least one.
+ * Fields of the other kind are ignored.
+ */
 export function parseSupplyForm(
 	data: FormData,
 	today: string = localDateISO()

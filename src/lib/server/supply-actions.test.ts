@@ -184,6 +184,20 @@ describe('supply actions', () => {
 			expect((await supplyRow(id))?.stockedUnits).toBe(3);
 		});
 
+		it('resets the stock window on a later purchase without addsToStock', async () => {
+			const id = await createSupply(durationInput(), [EIN], USER);
+			await call(detailActions.purchase, { date: localDateISO(), units: '4' }, { id });
+			const row = await supplyRow(id);
+			expect(row).toMatchObject({ stockedOn: localDateISO(), stockedUnits: 4 });
+		});
+
+		it('records 1 unit when units is blank', async () => {
+			const id = await createSupply(durationInput(), [EIN], USER);
+			await call(detailActions.purchase, { date: localDateISO(), units: '' }, { id });
+			const deltas = (await purchases(id)).map((e) => e.quantityDelta);
+			expect(deltas).toEqual([1, 1]);
+		});
+
 		it('ignores units and addsToStock for a counted supply', async () => {
 			const id = await createSupply(input(), [EIN], USER);
 			const res = await call(

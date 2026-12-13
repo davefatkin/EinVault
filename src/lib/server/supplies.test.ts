@@ -629,6 +629,8 @@ describe('parseUnits', () => {
 		expect(parseUnits(null)).toBe(1);
 		expect(parseUnits('2')).toBe(2);
 		expect(parseUnits('999')).toBe(999);
+		expect(parseUnits(' 3 ')).toBe(3);
+		expect(parseUnits('007')).toBe(7);
 	});
 
 	it.each(['0', '1000', '1.5', '-1', 'abc'])('rejects %s', (raw) => {
