@@ -25,7 +25,7 @@ describe('mail time format', () => {
 		expect(s).not.toContain('07:05');
 	});
 	it('12h zh-CN', () => {
-		expect(norm(formatWhen('zh-CN' as never, when, '12h'))).toBe('2026年3月4日 上午7:05');
+		expect(norm(formatWhen('zh-CN', when, '12h'))).toBe('2026年3月4日 上午7:05');
 	});
 	it('24h en', () => {
 		expect(norm(formatWhen('en', when, '24h'))).toBe('Mar 4, 2026, 07:05');

@@ -336,7 +336,7 @@ const messages: Record<keyof Messages, string> = {
 	'page.settings.languageCard': 'Sprache',
 	'page.settings.languageDescription': 'Wähle deine bevorzugte Sprache.',
 	'page.settings.timeFormatLabel': 'Zeitformat',
-	'page.settings.timeFormatMatchLanguage': 'Wie Sprache ({example})',
+	'page.settings.timeFormatMatchLanguage': 'Wie die Sprache ({example})',
 	'page.settings.timeFormat12h': '12-Stunden ({example})',
 	'page.settings.timeFormat24h': '24-Stunden ({example})',
 	'page.settings.reminderUndoCard': 'Erinnerung-Rückgängig-Fenster',

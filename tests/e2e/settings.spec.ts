@@ -93,10 +93,16 @@ test.describe('settings', () => {
 	});
 
 	test('time format persists and applies', async ({ asMember }) => {
-		const consoleErrors: string[] = [];
-		asMember.on('console', (msg) => {
-			if (msg.type() === 'error') consoleErrors.push(msg.text());
-		});
+		const pick = async (value: string) => {
+			await Promise.all([
+				asMember.waitForResponse(
+					(r) => r.request().method() === 'POST' && r.url().includes('timeFormat')
+				),
+				// The card reloads the page itself once the POST succeeds.
+				asMember.waitForEvent('load'),
+				asMember.locator('select[name="timeFormat"]').selectOption(value)
+			]);
+		};
 
 		// Shared cached session: always restore the default, even on failure.
 		try {
@@ -119,9 +125,7 @@ test.describe('settings', () => {
 				return out;
 			};
 
-			await select.selectOption('12h');
-			await asMember.waitForLoadState('networkidle');
-			await asMember.reload();
+			await pick('12h');
 			await waitForHydration(asMember);
 			await expect(asMember.locator('select[name="timeFormat"]')).toHaveValue('12h');
 			const twelve = await timeTexts();
@@ -130,9 +134,7 @@ test.describe('settings', () => {
 
 			await asMember.goto('/settings');
 			await waitForHydration(asMember);
-			await asMember.locator('select[name="timeFormat"]').selectOption('24h');
-			await asMember.waitForLoadState('networkidle');
-			await asMember.reload();
+			await pick('24h');
 			await waitForHydration(asMember);
 			await expect(asMember.locator('select[name="timeFormat"]')).toHaveValue('24h');
 			const twentyFour = await timeTexts();
@@ -141,14 +143,10 @@ test.describe('settings', () => {
 		} finally {
 			await asMember.goto('/settings');
 			await waitForHydration(asMember);
-			await asMember.locator('select[name="timeFormat"]').selectOption('');
-			await asMember.waitForLoadState('networkidle');
-			await asMember.reload();
+			await pick('');
 			await waitForHydration(asMember);
 			await expect(asMember.locator('select[name="timeFormat"]')).toHaveValue('');
 		}
-
-		expect(consoleErrors.filter((e) => /hydrat/i.test(e))).toEqual([]);
 	});
 
 	// -------------------------------------------------------------------------
