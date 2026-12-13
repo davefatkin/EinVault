@@ -1711,6 +1711,7 @@ const messages: Record<keyof Messages, string> = {
 	'error.invalidQuantity': 'Gib eine Zahl von 0 oder mehr ein.',
 	'error.quantityTooLarge': 'Gib eine Zahl bis höchstens {max} ein.',
 	'error.invalidLastsDays': 'Gib an, wie viele Tage eine Packung reicht (1 bis 365).',
+	'error.invalidPurchaseUnits': 'Gib eine ganze Zahl von 1 bis {max} ein.',
 	'error.purchaseInFuture': 'Ein Kaufdatum darf nicht in der Zukunft liegen.',
 	'page.dashboard.suppliesViewAll': 'Alle anzeigen',
 	'page.dashboard.medicationsEmpty':

@@ -24,6 +24,7 @@ import { isMedicationActive, type MedicationSupplyOption } from '#lib/medication
 import {
 	dailyUse,
 	MAX_LASTS_DAYS,
+	MAX_PURCHASE_UNITS,
 	MAX_SUPPLY_NAME_LEN,
 	MAX_SUPPLY_QUANTITY,
 	MAX_SUPPLY_UNIT_LEN,
@@ -834,6 +835,15 @@ export function parseAmount(raw: unknown): number | null | 'invalid' | 'tooLarge
  * - `companionIds`: repeated, at least one.
  * Fields of the other kind are ignored.
  */
+/** Units on a duration purchase: blank is 1, otherwise a whole number up to the cap. */
+export function parseUnits(raw: unknown): number | 'invalid' {
+	const text = String(raw ?? '').trim();
+	if (text === '') return 1;
+	if (!/^\d+$/.test(text)) return 'invalid';
+	const n = Number(text);
+	return n >= 1 && n <= MAX_PURCHASE_UNITS ? n : 'invalid';
+}
+
 export function parseSupplyForm(
 	data: FormData,
 	today: string = localDateISO()
@@ -858,6 +868,7 @@ export function parseSupplyForm(
 	let startingQuantity: number | null = null;
 	let lowStockAt: number | null = null;
 	let lastsDays: number | null = null;
+	let firstPurchaseUnits: number | null = null;
 	if (kind === 'counted') {
 		if (exceedsLen(unit, MAX_SUPPLY_UNIT_LEN))
 			return { ok: false, error: 'error.supplyUnitTooLong' };
@@ -874,6 +885,10 @@ export function parseSupplyForm(
 		if (!/^\d+$/.test(lasts) || Number(lasts) < 1 || Number(lasts) > MAX_LASTS_DAYS)
 			return { ok: false, error: 'error.invalidLastsDays' };
 		lastsDays = Number(lasts);
+		const units = parseUnits(data.get('firstPurchaseUnits'));
+		if (units === 'invalid')
+			return { ok: false, error: 'error.invalidPurchaseUnits', vars: { max: MAX_PURCHASE_UNITS } };
+		firstPurchaseUnits = units;
 	}
 	// Create only: when the starting stock was bought (counted: today when blank).
 	const first = text('firstPurchaseDate');
@@ -896,7 +911,7 @@ export function parseSupplyForm(
 			unit: kind === 'counted' ? unit || null : null,
 			startingQuantity,
 			firstPurchaseDate,
-			firstPurchaseUnits: null,
+			firstPurchaseUnits,
 			lastsDays,
 			expiresOn: expiresOn || null,
 			alertsEnabled: data.has('alertsEnabled'),

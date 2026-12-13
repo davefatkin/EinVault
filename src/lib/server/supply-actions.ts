@@ -20,6 +20,7 @@ import {
 	loadSupplyStates,
 	logPurchase,
 	parseAmount,
+	parseUnits,
 	parseSupplyForm
 } from '#lib/server/supplies.js';
 import type { Tx } from '#lib/server/db/tx.js';
@@ -29,6 +30,7 @@ import { parseMoney } from '#lib/money.js';
 import { parseLeadDays } from '#lib/reminderLeadTimes.js';
 import { MAX_NOTE_LEN } from '#lib/textLimits.js';
 import {
+	MAX_PURCHASE_UNITS,
 	MAX_SUPPLY_QUANTITY,
 	type SupplyCompanionOption,
 	type SupplyFormValues
@@ -113,6 +115,7 @@ export function supplyFormValues(data: FormData): SupplyFormValues {
 		kind: field('kind'),
 		unit: field('unit'),
 		startingQuantity: field('startingQuantity'),
+		firstPurchaseUnits: field('firstPurchaseUnits'),
 		lastsDays: field('lastsDays'),
 		firstPurchaseDate: field('firstPurchaseDate'),
 		cost: field('cost'),
@@ -352,6 +355,13 @@ export const purchaseAction: Action<{ companionId: string; id: string }> = async
 		if (typeof parsed !== 'number' || !(parsed > 0)) return bad('error.invalidPurchaseQuantity');
 		quantity = parsed;
 	}
+	let addsToStock = false;
+	if (supply.kind === 'duration') {
+		const units = parseUnits(data.get('units'));
+		if (units === 'invalid') return bad('error.invalidPurchaseUnits', { max: MAX_PURCHASE_UNITS });
+		quantity = units;
+		addsToStock = data.has('addsToStock');
+	}
 	const { currency } = await getAppSettings();
 	const cost = parseMoney(text('cost'), currency);
 	if (cost === 'invalid') return bad('error.invalidCost');
@@ -385,7 +395,7 @@ export const purchaseAction: Action<{ companionId: string; id: string }> = async
 			{
 				date,
 				quantity,
-				addsToStock: false,
+				addsToStock,
 				costMinor: cost,
 				currency,
 				expiresOn: expiresOn || null,

@@ -1633,6 +1633,7 @@ const messages = {
 	'error.invalidQuantity': '请输入大于或等于 0 的数字。',
 	'error.quantityTooLarge': '请输入不超过 {max} 的数字。',
 	'error.invalidLastsDays': '请输入单件用品可使用的天数（1 至 365 天）。',
+	'error.invalidPurchaseUnits': '请输入 1 至 {max} 之间的整数。',
 	'error.purchaseInFuture': '购买日期不能晚于今天。',
 	'page.dashboard.suppliesViewAll': '查看全部',
 	'page.dashboard.medicationsEmpty': '集中管理每种药物的剂量、给药日程和最近一次给药记录。',

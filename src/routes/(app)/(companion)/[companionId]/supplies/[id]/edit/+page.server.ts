@@ -29,6 +29,7 @@ export const load: PageServerLoad = async ({ params, locals, parent }) => {
 		kind: supply.kind,
 		unit: supply.unit ?? '',
 		startingQuantity: '',
+		firstPurchaseUnits: '',
 		lastsDays: amount(supply.lastsDays),
 		firstPurchaseDate: '',
 		cost: '',

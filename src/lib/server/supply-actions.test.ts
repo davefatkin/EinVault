@@ -3,7 +3,7 @@ import { eq, sql } from 'drizzle-orm';
 import sharp from 'sharp';
 import { db, schema } from '#lib/server/db/index.js';
 import { MAX_DOCUMENTS_PER_COMPANION } from '#lib/server/env.js';
-import { localDateISO } from '#lib/date.js';
+import { addDaysYmd, localDateISO } from '#lib/date.js';
 import { createSupply, type SupplyInput } from './supplies';
 import { supplyOwnerOnly } from './supply-actions';
 import { actions as newActions } from '../../routes/(app)/(companion)/[companionId]/supplies/new/+page.server';
@@ -143,6 +143,57 @@ describe('supply actions', () => {
 		expect((await supplyRow(id))?.quantity).toBe(15);
 		const bought = (await purchases(id)).find((e) => e.costMinor !== null);
 		expect(bought).toMatchObject({ costMinor: 1250, currency: 'USD', note: 'vet' });
+	});
+
+	describe('purchase units', () => {
+		const durationInput = () =>
+			input({
+				name: 'Kibble',
+				kind: 'duration',
+				unit: null,
+				startingQuantity: null,
+				lastsDays: 30,
+				firstPurchaseDate: addDaysYmd(localDateISO(), -10)
+			});
+
+		it('records the units of a duration purchase', async () => {
+			const id = await createSupply(durationInput(), [EIN], USER);
+			const res = await call(detailActions.purchase, { date: localDateISO(), units: '2' }, { id });
+			expect(res.status).toBeUndefined();
+			const events = await purchases(id);
+			expect(events.filter((e) => e.quantityDelta === 2)).toHaveLength(1);
+		});
+
+		it('refuses units outside 1 to 999', async () => {
+			const id = await createSupply(durationInput(), [EIN], USER);
+			const res = await call(detailActions.purchase, { date: localDateISO(), units: '0' }, { id });
+			expect(res.status).toBe(400);
+			expect(res.data?.error).toBe('Enter a whole number from 1 to 999.');
+			expect(await purchases(id)).toHaveLength(1);
+		});
+
+		it('stacks an add-to-stock purchase onto stock that is left', async () => {
+			const id = await createSupply(durationInput(), [EIN], USER);
+			expect((await supplyRow(id))?.stockedUnits).toBe(1);
+			const res = await call(
+				detailActions.purchase,
+				{ date: localDateISO(), units: '2', addsToStock: 'on' },
+				{ id }
+			);
+			expect(res.status).toBeUndefined();
+			expect((await supplyRow(id))?.stockedUnits).toBe(3);
+		});
+
+		it('ignores units and addsToStock for a counted supply', async () => {
+			const id = await createSupply(input(), [EIN], USER);
+			const res = await call(
+				detailActions.purchase,
+				{ date: localDateISO(), quantity: '5', units: '0', addsToStock: 'on' },
+				{ id }
+			);
+			expect(res.status).toBeUndefined();
+			expect((await supplyRow(id))?.quantity).toBe(15);
+		});
 	});
 
 	describe('purchase with a receipt', () => {

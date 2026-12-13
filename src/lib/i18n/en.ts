@@ -1673,6 +1673,7 @@ const messages = {
 	'error.invalidQuantity': 'Enter a number of 0 or more.',
 	'error.quantityTooLarge': 'Enter a number up to {max}.',
 	'error.invalidLastsDays': 'Enter how many days one lasts, from 1 to 365.',
+	'error.invalidPurchaseUnits': 'Enter a whole number from 1 to {max}.',
 	'error.purchaseInFuture': "A purchase date can't be in the future.",
 	'page.dashboard.suppliesViewAll': 'View All',
 	'page.dashboard.medicationsEmpty':

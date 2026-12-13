@@ -1704,6 +1704,7 @@ const messages: Record<keyof Messages, string> = {
 	'error.invalidQuantity': 'Introduce un número igual o mayor que 0.',
 	'error.quantityTooLarge': 'Introduce un número de hasta {max}.',
 	'error.invalidLastsDays': 'Indica cuántos días dura uno, de 1 a 365.',
+	'error.invalidPurchaseUnits': 'Introduce un número entero de 1 a {max}.',
 	'error.purchaseInFuture': 'La fecha de compra no puede estar en el futuro.',
 	'page.dashboard.suppliesViewAll': 'Ver todos',
 	'page.dashboard.medicationsEmpty':

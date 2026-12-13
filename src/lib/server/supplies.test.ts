@@ -20,6 +20,7 @@ import {
 	listSupplyMedications,
 	loadSupplyStates,
 	parseSupplyForm,
+	parseUnits,
 	type SupplyInput
 } from './supplies';
 
@@ -622,6 +623,19 @@ describe('updateSupply / deleteSupply / getSupplyForCompanion', () => {
 	});
 });
 
+describe('parseUnits', () => {
+	it('defaults blank to 1 and accepts whole numbers up to the cap', () => {
+		expect(parseUnits('')).toBe(1);
+		expect(parseUnits(null)).toBe(1);
+		expect(parseUnits('2')).toBe(2);
+		expect(parseUnits('999')).toBe(999);
+	});
+
+	it.each(['0', '1000', '1.5', '-1', 'abc'])('rejects %s', (raw) => {
+		expect(parseUnits(raw)).toBe('invalid');
+	});
+});
+
 describe('parseSupplyForm', () => {
 	const TODAY = '2026-11-09';
 	function form(o: Record<string, string | string[]>) {
@@ -694,6 +708,34 @@ describe('parseSupplyForm', () => {
 				expiryLeadDays: null
 			},
 			companionIds: [C1]
+		});
+	});
+
+	it('reads the first purchase units for a duration supply and ignores them when counted', () => {
+		const dur = (units: string) =>
+			form({
+				name: 'Food',
+				kind: 'duration',
+				lastsDays: '30',
+				firstPurchaseUnits: units,
+				companionIds: C1
+			});
+		expect(parseSupplyForm(dur('3'), TODAY)).toMatchObject({
+			ok: true,
+			value: { firstPurchaseUnits: 3 }
+		});
+		expect(parseSupplyForm(dur(''), TODAY)).toMatchObject({
+			ok: true,
+			value: { firstPurchaseUnits: 1 }
+		});
+		expect(parseSupplyForm(dur('0'), TODAY)).toEqual({
+			ok: false,
+			error: 'error.invalidPurchaseUnits',
+			vars: { max: 999 }
+		});
+		expect(parseSupplyForm(counted({ firstPurchaseUnits: '5' }), TODAY)).toMatchObject({
+			ok: true,
+			value: { firstPurchaseUnits: null }
 		});
 	});
 

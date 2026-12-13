@@ -178,6 +178,8 @@ export type SupplyFormValues = {
 	kind: string;
 	unit: string;
 	startingQuantity: string;
+	/** Create only: units in the first purchase of a duration supply. */
+	firstPurchaseUnits: string;
 	lastsDays: string;
 	firstPurchaseDate: string;
 	/** Create only: the first purchase's cost. */
