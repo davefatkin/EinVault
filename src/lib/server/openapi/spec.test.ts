@@ -39,6 +39,14 @@ describe('buildOpenApiDocument', () => {
 		);
 	});
 
+	it('registers the weight endpoints', () => {
+		const paths = doc.paths ?? {};
+		expect(Object.keys(paths['/api/weight'] ?? {})).toEqual(
+			expect.arrayContaining(['get', 'post'])
+		);
+		expect(Object.keys(paths['/api/weight/{id}'] ?? {})).toEqual(['delete']);
+	});
+
 	it('documents invalidBody on the note write endpoints', () => {
 		const paths = doc.paths ?? {};
 		const post = paths['/api/notes']?.post?.responses?.['400'] as { description: string };
