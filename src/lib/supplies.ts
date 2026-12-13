@@ -12,9 +12,9 @@ export const MAX_PROJECTION_DAYS = 3650;
 export const MAX_SUPPLY_NAME_LEN = 200;
 export const MAX_SUPPLY_UNIT_LEN = 50;
 export const MAX_LASTS_DAYS = 365;
-/** Largest starting, purchased, corrected or low-stock count. */
 /** Most units one duration purchase can carry. */
 export const MAX_PURCHASE_UNITS = 999;
+/** Largest starting, purchased, corrected or low-stock count. */
 export const MAX_SUPPLY_QUANTITY = 100_000;
 /** Units one dose takes from its supply: a plain decimal in this range. */
 export const MIN_DOSE_UNITS = 0.01;
@@ -38,6 +38,7 @@ export function projectRunOut(
 		quantity: number | null;
 		lastsDays: number | null;
 		stockedOn: string | null;
+		stockedUnits: number;
 	},
 	dailyUse: number,
 	today: string
@@ -50,7 +51,7 @@ export function projectRunOut(
 		runOutOn = addDaysYmd(today, cap(Math.max(0, Math.floor(s.quantity / dailyUse))));
 	} else {
 		if (!s.stockedOn || s.lastsDays === null) return null;
-		runOutOn = addDaysYmd(s.stockedOn, cap(s.lastsDays));
+		runOutOn = addDaysYmd(s.stockedOn, cap(s.stockedUnits * s.lastsDays));
 	}
 	return { runOutOn, daysLeft: Math.max(0, daysBetweenYmd(today, runOutOn)) };
 }
@@ -79,6 +80,8 @@ export type SupplySummary = {
 	lowStockAt: number | null;
 	runOutOn: string | null;
 	daysLeft: number | null;
+	/** Whole units of a duration supply still on hand (0 when out); null otherwise. */
+	unitsLeft: number | null;
 	runningLow: boolean;
 	expiring: boolean;
 	/** Expiring with the date already past: badged "Expired". */

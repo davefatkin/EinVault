@@ -1,7 +1,7 @@
 import { describe, it, expect, beforeAll } from 'vitest';
 import { eq } from 'drizzle-orm';
 import { db, schema } from '#lib/server/db/index.js';
-import { localDateISO } from '#lib/date.js';
+import { addDaysYmd, localDateISO } from '#lib/date.js';
 import { isLowStock } from '#lib/supplies.js';
 import { logDose } from './medications';
 import {
@@ -349,6 +349,27 @@ describe('logPurchase', () => {
 		expect(row.stockedUnits).toBe(2);
 		expect(row.stockedOn).toBe(localDateISO(NOW));
 		expect((await eventsOf(s)).map((e) => e.quantityDelta)).toEqual([1, 1]);
+	});
+
+	it('projects units left from stocked units, rounding up', async () => {
+		const s = await createSupply(durationInput({ lastsDays: 11 }), [C1], U1);
+		purchase(s, { quantity: 1 });
+		purchase(s, { quantity: 1 });
+		const today = localDateISO(NOW);
+		const [now] = await loadSupplyStates({ supplyId: s, today });
+		expect(now.daysLeft).toBe(22);
+		expect(now.unitsLeft).toBe(2);
+		const [later] = await loadSupplyStates({ supplyId: s, today: addDaysYmd(today, 1) });
+		expect(later.daysLeft).toBe(21);
+		expect(later.unitsLeft).toBe(2);
+		const [out] = await loadSupplyStates({ supplyId: s, today: addDaysYmd(today, 40) });
+		expect(out.unitsLeft).toBe(0);
+	});
+
+	it('counted supplies have no units left', async () => {
+		const s = await createSupply(input({ startingQuantity: 5 }), [C1], U1);
+		const [state] = await loadSupplyStates({ supplyId: s, today: localDateISO(NOW) });
+		expect(state.unitsLeft).toBeNull();
 	});
 
 	it('legacy null units count as 1', async () => {

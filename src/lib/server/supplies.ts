@@ -233,9 +233,10 @@ function purchaseAt(date: string, now: Date): Date {
  * and return the event id. Counted: quantity += p.quantity. Duration:
  * `p.quantity` is the units bought (null is 1) and the stock window is
  * replayed from the purchases, so a backfilled older purchase leaves it;
- * `p.addsToStock` stacks it on stock still left. Both: a given expiry replaces `expires_on`, and the
- * stock version changes. The currency is stored only alongside a cost.
- * Callers validate the fields (date not in the future, quantity > 0).
+ * `p.addsToStock` stacks it on stock still left. Both: a given expiry
+ * replaces `expires_on`, and the stock version changes. The currency is
+ * stored only alongside a cost. Callers validate the fields (date not in the
+ * future, quantity > 0).
  */
 export function logPurchase(
 	tx: Tx,
@@ -492,9 +493,9 @@ export async function correctCount(
 
 /**
  * Delete a purchase or correction from a supply's history, reversing its
- * applied delta (clamped at 0). A duration supply's `stocked_on` falls back to
- * the replayed stock window of the remaining purchases. Use events are refused: remove the
- * dose instead.
+ * applied delta (clamped at 0). A duration supply's `stocked_on` and
+ * `stocked_units` fall back to the replayed stock window of the remaining
+ * purchases. Use events are refused: remove the dose instead.
  */
 export async function deleteSupplyEvent(supplyId: string, eventId: string): Promise<boolean> {
 	return db.transaction(
@@ -667,6 +668,7 @@ export function toSupplySummary(s: SupplyState): SupplySummary {
 		lowStockAt: s.lowStockAt,
 		runOutOn: s.runOutOn,
 		daysLeft: s.daysLeft,
+		unitsLeft: s.unitsLeft,
 		runningLow: s.runningLow,
 		expiring: s.expiring,
 		expired: s.expired,
@@ -780,7 +782,11 @@ export async function loadSupplyStates(opts: {
 			alertsEnabled: r.alertsEnabled,
 			lowStockAt: r.lowStockAt,
 			runOutOn: projection?.runOutOn ?? null,
-			daysLeft: projection?.daysLeft ?? null
+			daysLeft: projection?.daysLeft ?? null,
+			unitsLeft:
+				projection && r.kind === 'duration' && r.lastsDays
+					? Math.ceil(projection.daysLeft / r.lastsDays)
+					: null
 		};
 		return {
 			...base,

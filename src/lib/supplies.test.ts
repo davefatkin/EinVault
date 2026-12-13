@@ -29,7 +29,8 @@ describe('projectRunOut', () => {
 		kind: 'counted' as const,
 		quantity,
 		lastsDays: null,
-		stockedOn: null
+		stockedOn: null,
+		stockedUnits: 1
 	});
 	it('counted: floors quantity / dailyUse', () => {
 		expect(projectRunOut(counted(10), 3, '2026-11-09')).toEqual({
@@ -41,10 +42,29 @@ describe('projectRunOut', () => {
 		expect(projectRunOut(counted(null), 1, '2026-11-09')).toBeNull();
 	});
 	it('duration: stockedOn + lastsDays, never negative', () => {
-		const d = { kind: 'duration' as const, quantity: null, lastsDays: 30, stockedOn: '2026-11-01' };
+		const d = {
+			kind: 'duration' as const,
+			quantity: null,
+			lastsDays: 30,
+			stockedOn: '2026-11-01',
+			stockedUnits: 1
+		};
 		expect(projectRunOut(d, 0, '2026-11-09')).toEqual({ runOutOn: '2026-12-01', daysLeft: 22 });
 		expect(projectRunOut(d, 0, '2027-01-15')?.daysLeft).toBe(0);
 		expect(projectRunOut({ ...d, stockedOn: null }, 0, '2026-11-09')).toBeNull();
+	});
+	it('duration: multiplies lastsDays by stockedUnits', () => {
+		const d = {
+			kind: 'duration' as const,
+			quantity: null,
+			lastsDays: 11,
+			stockedOn: '2026-12-01',
+			stockedUnits: 2
+		};
+		expect(projectRunOut(d, 0, '2026-12-05')).toEqual({ runOutOn: '2026-12-23', daysLeft: 18 });
+		expect(
+			projectRunOut({ ...d, lastsDays: 365, stockedUnits: 999 }, 0, '2026-12-05')?.daysLeft
+		).toBe(MAX_PROJECTION_DAYS - 4);
 	});
 	it('caps a far-off run-out at MAX_PROJECTION_DAYS instead of throwing', () => {
 		const capped = { runOutOn: '2036-11-06', daysLeft: MAX_PROJECTION_DAYS };

@@ -157,6 +157,7 @@ describe('pickSupplyAlerts', () => {
 		lowStockAt: null,
 		runOutOn: '2026-11-14',
 		daysLeft: 5,
+		unitsLeft: null,
 		runningLow: true,
 		expiring: false,
 		expired: false,
