@@ -12,6 +12,7 @@ import {
 import { isSecureRequest } from '#lib/server/auth/index.js';
 import type { Cookies } from '@sveltejs/kit';
 import { t } from '#lib/i18n/index.js';
+import { parseTimeFormat } from '#lib/timeFormat.js';
 import type { Locale } from '#lib/i18n/index.js';
 import {
 	REMINDER_UNDO_PRESETS,
@@ -133,6 +134,18 @@ export async function handleAccountUpdate(
 	}
 
 	return { accountSuccess: true };
+}
+
+export async function handleTimeFormatUpdate(userId: string, request: Request, locale: Locale) {
+	const data = await request.formData();
+	const value = parseTimeFormat(data.get('timeFormat') ?? '');
+	if (value === undefined) {
+		return fail(400, { timeFormatError: t(locale, 'error.invalidTimeFormat') });
+	}
+
+	await db.update(schema.users).set({ timeFormat: value }).where(eq(schema.users.id, userId));
+
+	return { timeFormatSuccess: true };
 }
 
 export async function handleReminderUndoUpdate(userId: string, request: Request, locale: Locale) {

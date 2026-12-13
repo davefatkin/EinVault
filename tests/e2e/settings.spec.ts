@@ -92,6 +92,45 @@ test.describe('settings', () => {
 		await expect(asMember.getByText(/account updated/i)).toBeVisible({ timeout: 8_000 });
 	});
 
+	test('time format persists and applies', async ({ asMember }) => {
+		const consoleErrors: string[] = [];
+		asMember.on('console', (msg) => {
+			if (msg.type() === 'error') consoleErrors.push(msg.text());
+		});
+
+		await asMember.goto('/settings');
+		await waitForHydration(asMember);
+		const select = asMember.locator('select[name="timeFormat"]');
+		await expect(select).toHaveValue('');
+		await expect(asMember.getByLabel('Time format')).toBeVisible();
+
+		await select.selectOption('24h');
+		await asMember.waitForLoadState('networkidle');
+		await asMember.reload();
+		await waitForHydration(asMember);
+		await expect(asMember.locator('select[name="timeFormat"]')).toHaveValue('24h');
+
+		// Seeded health entries render <LocalTime> elements; none may use AM/PM.
+		await asMember.goto('/seed-comp-ein/health');
+		await waitForHydration(asMember);
+		const times = asMember.locator('main time');
+		expect(await times.count()).toBeGreaterThan(0);
+		for (const text of await times.allTextContents()) {
+			expect(text).not.toMatch(/AM|PM/);
+		}
+
+		// Restore the default so other tests sharing this session are unaffected.
+		await asMember.goto('/settings');
+		await waitForHydration(asMember);
+		await asMember.locator('select[name="timeFormat"]').selectOption('');
+		await asMember.waitForLoadState('networkidle');
+		await asMember.reload();
+		await waitForHydration(asMember);
+		await expect(asMember.locator('select[name="timeFormat"]')).toHaveValue('');
+
+		expect(consoleErrors.filter((e) => /hydrat/i.test(e))).toEqual([]);
+	});
+
 	// -------------------------------------------------------------------------
 	// 2. Theme switch persists.
 	// Theme mechanism: applyTheme() adds/removes the 'dark' class on <html>.

@@ -4,10 +4,17 @@
 	import { Card, CardHeader, CardTitle, CardContent } from '#lib/components/ui/card/index.js';
 	import { t, getLocale, SUPPORTED_LOCALES, LOCALE_LABELS } from '#lib/i18n/index.js';
 
-	let { currentLocale, demoMode = false }: { currentLocale: string; demoMode?: boolean } = $props();
+	import { exampleTime, type TimeFormat } from '#lib/timeFormat.js';
+
+	let {
+		currentLocale,
+		currentTimeFormat,
+		demoMode = false
+	}: { currentLocale: string; currentTimeFormat: TimeFormat | null; demoMode?: boolean } = $props();
 
 	const locale = getLocale();
 	let localeForm = $state<HTMLFormElement | undefined>(undefined);
+	let timeFormatForm = $state<HTMLFormElement | undefined>(undefined);
 
 	function changeDemoLocale(e: Event) {
 		const value = (e.currentTarget as HTMLSelectElement).value;
@@ -48,6 +55,41 @@
 						{#each SUPPORTED_LOCALES as loc (loc)}
 							<option value={loc}>{LOCALE_LABELS[loc]}</option>
 						{/each}
+					</Select>
+				</div>
+			</form>
+			<form
+				method="POST"
+				action="?/timeFormat"
+				class="mt-4"
+				bind:this={timeFormatForm}
+				use:enhance={() => {
+					return async () => {
+						window.location.reload();
+					};
+				}}
+			>
+				<label for="timeFormat" class="mb-1 block text-sm font-medium">
+					{t(locale, 'page.settings.timeFormatLabel')}
+				</label>
+				<div class="max-w-[260px]">
+					<Select
+						id="timeFormat"
+						name="timeFormat"
+						value={currentTimeFormat ?? ''}
+						onchange={() => timeFormatForm?.requestSubmit()}
+					>
+						<option value="">
+							{t(locale, 'page.settings.timeFormatMatchLanguage', {
+								example: exampleTime(locale, null)
+							})}
+						</option>
+						<option value="12h">
+							{t(locale, 'page.settings.timeFormat12h', { example: exampleTime(locale, '12h') })}
+						</option>
+						<option value="24h">
+							{t(locale, 'page.settings.timeFormat24h', { example: exampleTime(locale, '24h') })}
+						</option>
 					</Select>
 				</div>
 			</form>

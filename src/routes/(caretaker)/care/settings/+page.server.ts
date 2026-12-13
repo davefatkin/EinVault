@@ -4,6 +4,7 @@ import { getUpcomingShifts } from '#lib/server/shifts.js';
 import {
 	handleAccountUpdate,
 	handleReminderUndoUpdate,
+	handleTimeFormatUpdate,
 	handleNotificationsUpdate,
 	handleTestEmail,
 	handleTestNtfy
@@ -121,6 +122,11 @@ export const actions: Actions = {
 	account: async ({ request, locals, cookies }) => {
 		if (!locals.user) redirect(302, '/auth/login');
 		return handleAccountUpdate(locals.user.id, request, cookies, locals.locale);
+	},
+
+	timeFormat: async ({ request, locals }) => {
+		if (!locals.user) redirect(302, '/auth/login');
+		return handleTimeFormatUpdate(locals.user.id, request, locals.locale);
 	},
 
 	reminderUndo: async ({ request, locals }) => {
