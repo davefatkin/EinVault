@@ -3,7 +3,6 @@
 	import { Select } from '#lib/components/ui/select/index.js';
 	import { Card, CardHeader, CardTitle, CardContent } from '#lib/components/ui/card/index.js';
 	import { t, getLocale, SUPPORTED_LOCALES, LOCALE_LABELS } from '#lib/i18n/index.js';
-
 	import { exampleTime, type TimeFormat } from '#lib/timeFormat.js';
 
 	let {
