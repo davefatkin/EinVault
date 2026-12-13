@@ -1,6 +1,7 @@
 import type { Locale } from '#lib/i18n/index.js';
 import type { RecurrenceUnit } from '#lib/reminderRecurrence.js';
 import type { GettingStartedPref } from '#lib/gettingStarted.js';
+import type { TimeFormat } from '#lib/timeFormat.js';
 
 declare global {
 	namespace App {
@@ -16,6 +17,7 @@ declare global {
 				email: string | null;
 				phone: string | null;
 				reminderUndoSeconds: number | null;
+				timeFormat: TimeFormat | null;
 				gettingStarted: GettingStartedPref;
 				gettingStartedSeenAt: Date | null;
 				gettingStartedCompletedOn: string | null;

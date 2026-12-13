@@ -52,6 +52,7 @@ export async function validateAuth(event: RequestEvent, { refreshCookie = true }
 			email: user.email ?? null,
 			phone: user.phone ?? null,
 			reminderUndoSeconds: user.reminderUndoSeconds ?? null,
+			timeFormat: user.timeFormat ?? null,
 			gettingStarted: (user.gettingStarted ?? 'auto') as GettingStartedPref,
 			gettingStartedSeenAt: user.gettingStartedSeenAt ?? null,
 			gettingStartedCompletedOn: user.gettingStartedCompletedOn ?? null,

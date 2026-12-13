@@ -12,6 +12,7 @@ import {
 } from 'drizzle-orm/sqlite-core';
 // Relative, not #lib: this file is loaded outside Vite (drizzle-kit, Playwright seed).
 import { DAILY_EVENT_TYPES, WEIGHT_UNITS, SPECIES, DOCUMENT_CATEGORIES } from '../../activityTypes';
+import { TIME_FORMATS } from '../../timeFormat';
 
 // users
 
@@ -45,6 +46,7 @@ export const users = sqliteTable(
 		oidcSubject: text('oidc_subject'),
 		oidcIssuer: text('oidc_issuer'),
 		reminderUndoSeconds: integer('reminder_undo_seconds'),
+		timeFormat: text('time_format', { enum: TIME_FORMATS }),
 		gettingStarted: text('getting_started', { enum: ['auto', 'dismissed', 'reopened'] })
 			.notNull()
 			.default('auto'),
