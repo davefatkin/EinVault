@@ -1711,6 +1711,7 @@ const messages: Record<keyof Messages, string> = {
 	'error.invalidQuantity': 'Gib eine Zahl von 0 oder mehr ein.',
 	'error.quantityTooLarge': 'Gib eine Zahl bis höchstens {max} ein.',
 	'error.invalidLastsDays': 'Gib an, wie viele Tage eine Packung reicht (1 bis 365).',
+	'error.invalidPurchaseUnits': 'Gib eine ganze Zahl von 1 bis {max} ein.',
 	'error.purchaseInFuture': 'Ein Kaufdatum darf nicht in der Zukunft liegen.',
 	'page.dashboard.suppliesViewAll': 'Alle anzeigen',
 	'page.dashboard.medicationsEmpty':
@@ -1763,6 +1764,12 @@ const messages: Record<keyof Messages, string> = {
 	'page.supplies.lastsDay': 'Eine Packung reicht etwa {count} Tag',
 	'page.supplies.lastsDays': 'Eine Packung reicht etwa {count} Tage',
 	'page.supplies.lastBought': 'Zuletzt gekauft am {date}',
+	'page.supplies.labelUnits': 'Einheiten',
+	'page.supplies.addToStock': 'Zum Rest hinzufügen',
+	'page.supplies.addToStockHint':
+		'Es ist noch etwas übrig ({left}). Nicht ankreuzen, wenn die alte Packung aufgebraucht ist.',
+	'page.supplies.unitsLeft': 'Noch etwa {count}',
+	'page.supplies.addedToStock': 'Zum Vorrat hinzugefügt',
 	'page.supplies.lowStockAt': 'Warnung bei {count}',
 	'page.supplies.badgeRunningLow': 'Wird knapp',
 	'page.supplies.badgeExpiring': 'Läuft ab',
@@ -1797,7 +1804,7 @@ const messages: Record<keyof Messages, string> = {
 		'Eine genaue Anzahl, z. B. Tabletten. Gaben eines verknüpften Medikaments werden davon abgezogen.',
 	'page.supplies.kindDuration': 'Reicht etwa',
 	'page.supplies.kindDurationHint':
-		'Wie lange eine Packung reicht, z. B. ein Sack Futter. Jeder Kauf startet den Countdown neu.',
+		'Wie lange eine Packung reicht, z. B. ein Sack Futter. Jeder Kauf startet den Countdown neu, außer du fügst ihn zum Rest hinzu.',
 	'page.supplies.kindFixedHint':
 		'Wie ein Vorrat gezählt wird, lässt sich nach dem Anlegen nicht mehr ändern.',
 	'page.supplies.labelUnit': 'Einheit',

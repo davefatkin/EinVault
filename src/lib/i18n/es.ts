@@ -1704,6 +1704,7 @@ const messages: Record<keyof Messages, string> = {
 	'error.invalidQuantity': 'Introduce un número igual o mayor que 0.',
 	'error.quantityTooLarge': 'Introduce un número de hasta {max}.',
 	'error.invalidLastsDays': 'Indica cuántos días dura uno, de 1 a 365.',
+	'error.invalidPurchaseUnits': 'Introduce un número entero de 1 a {max}.',
 	'error.purchaseInFuture': 'La fecha de compra no puede estar en el futuro.',
 	'page.dashboard.suppliesViewAll': 'Ver todos',
 	'page.dashboard.medicationsEmpty':
@@ -1756,6 +1757,12 @@ const messages: Record<keyof Messages, string> = {
 	'page.supplies.lastsDay': 'Uno dura aproximadamente {count} día',
 	'page.supplies.lastsDays': 'Uno dura unos {count} días',
 	'page.supplies.lastBought': 'Última compra el {date}',
+	'page.supplies.labelUnits': 'Unidades',
+	'page.supplies.addToStock': 'Sumar a lo que queda',
+	'page.supplies.addToStockHint':
+		'Aún queda algo ({left}). Déjalo sin marcar si el anterior se terminó.',
+	'page.supplies.unitsLeft': 'Quedan unas {count}',
+	'page.supplies.addedToStock': 'Sumado al stock',
 	'page.supplies.lowStockAt': 'Aviso con {count}',
 	'page.supplies.badgeRunningLow': 'Se está acabando',
 	'page.supplies.badgeExpiring': 'Caduca pronto',
@@ -1790,7 +1797,7 @@ const messages: Record<keyof Messages, string> = {
 		'Una cantidad exacta, como pastillas. Las dosis de un medicamento vinculado se restan de ella.',
 	'page.supplies.kindDuration': 'Dura unos',
 	'page.supplies.kindDurationHint':
-		'Cuánto dura uno, como un saco de comida. Cada compra reinicia la cuenta atrás.',
+		'Cuánto dura uno, como un saco de comida. Cada compra reinicia la cuenta atrás, salvo que la sumes a lo que queda.',
 	'page.supplies.kindFixedHint':
 		'La forma de controlar un suministro no se puede cambiar una vez que tiene historial.',
 	'page.supplies.labelUnit': 'Unidad',

@@ -43,8 +43,11 @@
 				? t(locale, 'page.supplies.runsOutOn', { date: date(supply.runOutOn) })
 				: null,
 			supply.lastsDays !== null && !counted ? formatLastsDays(locale, supply.lastsDays) : null,
-			supply.stockedOn && !counted
-				? t(locale, 'page.supplies.lastBought', { date: date(supply.stockedOn) })
+			supply.unitsLeft !== null && supply.unitsLeft > 1
+				? t(locale, 'page.supplies.unitsLeft', { count: supply.unitsLeft })
+				: null,
+			data.lastBoughtOn && !counted
+				? t(locale, 'page.supplies.lastBought', { date: date(data.lastBoughtOn) })
 				: null,
 			supply.expiresOn
 				? t(
@@ -197,6 +200,7 @@
 		companions={receiptPets}
 		companionId={data.companion.id}
 		paperlessEnabled={data.paperlessEnabled ?? false}
+		daysLeft={supply.daysLeft}
 		onclose={() => (purchaseOpen = false)}
 	/>
 {/if}

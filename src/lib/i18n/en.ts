@@ -1673,6 +1673,7 @@ const messages = {
 	'error.invalidQuantity': 'Enter a number of 0 or more.',
 	'error.quantityTooLarge': 'Enter a number up to {max}.',
 	'error.invalidLastsDays': 'Enter how many days one lasts, from 1 to 365.',
+	'error.invalidPurchaseUnits': 'Enter a whole number from 1 to {max}.',
 	'error.purchaseInFuture': "A purchase date can't be in the future.",
 	'page.dashboard.suppliesViewAll': 'View All',
 	'page.dashboard.medicationsEmpty':
@@ -1722,6 +1723,12 @@ const messages = {
 	'page.supplies.lastsDay': 'One lasts about {count} day',
 	'page.supplies.lastsDays': 'One lasts about {count} days',
 	'page.supplies.lastBought': 'Last bought {date}',
+	'page.supplies.labelUnits': 'Units',
+	'page.supplies.addToStock': "Add to what's left",
+	'page.supplies.addToStockHint':
+		'Some is still left ({left}). Leave unticked when the old one is used up.',
+	'page.supplies.unitsLeft': 'About {count} left',
+	'page.supplies.addedToStock': 'Added to stock',
 	'page.supplies.lowStockAt': 'Warns at {count}',
 	'page.supplies.badgeRunningLow': 'Running low',
 	'page.supplies.badgeExpiring': 'Expiring',
@@ -1756,7 +1763,7 @@ const messages = {
 		'An exact count, like tablets. Doses of a linked medication take from it.',
 	'page.supplies.kindDuration': 'Lasts about',
 	'page.supplies.kindDurationHint':
-		'How long one lasts, like a bag of food. Each purchase starts the countdown again.',
+		"How long one lasts, like a bag of food. Each purchase restarts the countdown unless you add it to what's left.",
 	'page.supplies.kindFixedHint': "How a supply is tracked can't change once it has a history.",
 	'page.supplies.labelUnit': 'Unit',
 	'page.supplies.placeholderUnit': 'e.g. tablets',

@@ -17,13 +17,14 @@ import { exceedsLen, isValidDate, parseIdArray } from '#lib/server/validation.js
 import { medicationActiveSql } from '#lib/server/medication-sql.js';
 import type { Tx } from '#lib/server/db/tx.js';
 import type { MessageKey } from '#lib/i18n/index.js';
-import { localDateISO, parseYmd } from '#lib/date.js';
+import { addDaysYmd, localDateISO, parseYmd } from '#lib/date.js';
 import { parseLeadDays, validateLeadDays } from '#lib/reminderLeadTimes.js';
 import { MAX_NOTE_LEN } from '#lib/textLimits.js';
 import { isMedicationActive, type MedicationSupplyOption } from '#lib/medications.js';
 import {
 	dailyUse,
 	MAX_LASTS_DAYS,
+	MAX_PURCHASE_UNITS,
 	MAX_SUPPLY_NAME_LEN,
 	MAX_SUPPLY_QUANTITY,
 	MAX_SUPPLY_UNIT_LEN,
@@ -46,6 +47,8 @@ export interface SupplyInput {
 	 * purchase. Counted: when the starting quantity was bought (today when null).
 	 */
 	firstPurchaseDate: string | null;
+	/** Duration, create only: units in the first purchase (null is 1). */
+	firstPurchaseUnits: number | null;
 	/** Duration only, 1-365. */
 	lastsDays: number | null;
 	expiresOn: string | null;
@@ -158,18 +161,74 @@ function reverseDelta(tx: Tx, supplyId: string, delta: number | null) {
 		.run();
 }
 
-/** The local date of the latest remaining purchase, or null when none is left. */
-function latestPurchaseDate(tx: Tx, supplyId: string): string | null {
-	const latest = tx
-		.select({ at: schema.supplyEvents.at })
+/**
+ * Replay a duration supply's purchases (oldest first) into its current stock
+ * window: the start date and the units bought in it. Purchases are summed per
+ * day first (a day counts as an add if any of its purchases is flagged
+ * `addsToStock`). An add day joins the window while the stock still lasts
+ * (before start + units * lastsDays); anything else starts a new one.
+ */
+export function replayDurationStock(
+	purchases: { date: string; units: number; addsToStock: boolean }[],
+	lastsDays: number | null
+): { stockedOn: string | null; stockedUnits: number } {
+	// Fold by date first so same-day purchases add up whatever their order or
+	// flags; the day stacks if any of its purchases asked to.
+	const days: { date: string; units: number; adds: boolean }[] = [];
+	for (const p of purchases) {
+		const last = days[days.length - 1];
+		if (last && last.date === p.date) {
+			last.units += p.units;
+			last.adds ||= p.addsToStock;
+		} else days.push({ date: p.date, units: p.units, adds: p.addsToStock });
+	}
+	let start: string | null = null;
+	let units = 0;
+	for (const d of days) {
+		if (
+			d.adds &&
+			start !== null &&
+			lastsDays !== null &&
+			d.date < addDaysYmd(start, units * lastsDays)
+		)
+			units += d.units;
+		else {
+			start = d.date;
+			units = d.units;
+		}
+	}
+	return { stockedOn: start, stockedUnits: start === null ? 1 : units };
+}
+
+/** Recompute a duration supply's stock window from its purchase history. */
+function restockDuration(tx: Tx, supplyId: string): void {
+	const supply = tx
+		.select({ lastsDays: schema.supplies.lastsDays })
+		.from(schema.supplies)
+		.where(eq(schema.supplies.id, supplyId))
+		.get();
+	if (!supply) return;
+	const rows = tx
+		.select({
+			at: schema.supplyEvents.at,
+			quantityDelta: schema.supplyEvents.quantityDelta,
+			addsToStock: schema.supplyEvents.addsToStock
+		})
 		.from(schema.supplyEvents)
 		.where(
 			and(eq(schema.supplyEvents.supplyId, supplyId), eq(schema.supplyEvents.type, 'purchase'))
 		)
-		.orderBy(desc(schema.supplyEvents.at))
-		.limit(1)
-		.get();
-	return latest ? localDateISO(latest.at) : null;
+		.orderBy(asc(schema.supplyEvents.at), sql`rowid`)
+		.all();
+	const replayed = replayDurationStock(
+		rows.map((r) => ({
+			date: localDateISO(r.at),
+			units: r.quantityDelta ?? 1,
+			addsToStock: r.addsToStock
+		})),
+		supply.lastsDays
+	);
+	tx.update(schema.supplies).set(replayed).where(eq(schema.supplies.id, supplyId)).run();
 }
 
 /** A purchase made today is stamped now; an earlier one at local noon of its day. */
@@ -183,10 +242,12 @@ function purchaseAt(date: string, now: Date): Date {
 /**
  * Log a purchase in the caller's transaction (so a receipt row can share it)
  * and return the event id. Counted: quantity += p.quantity. Duration:
- * `stocked_on` becomes the latest purchase date, so a backfilled older
- * purchase leaves it. Both: a given expiry replaces `expires_on`, and the
- * stock version changes. The currency is stored only alongside a cost.
- * Callers validate the fields (date not in the future, quantity > 0).
+ * `p.quantity` is the units bought (null is 1) and the stock window is
+ * replayed from the purchases, so a backfilled older purchase leaves it;
+ * `p.addsToStock` stacks it on stock still left. Both: a given expiry
+ * replaces `expires_on`, and the stock version changes. The currency is
+ * stored only alongside a cost. Callers validate the fields (date not in the
+ * future, quantity > 0).
  */
 export function logPurchase(
 	tx: Tx,
@@ -194,6 +255,8 @@ export function logPurchase(
 	p: {
 		date: string;
 		quantity: number | null;
+		/** Duration only: stack on stock still left instead of resetting it. */
+		addsToStock: boolean;
 		costMinor: number | null;
 		currency: string;
 		expiresOn: string | null;
@@ -210,8 +273,8 @@ export function logPurchase(
 		.where(eq(schema.supplies.id, supplyId))
 		.get();
 	if (!supply) throw new Error(`Supply not found: ${supplyId}`);
-	const stock =
-		supply.kind === 'counted' ? applyDelta(supply.quantity ?? 0, p.quantity ?? 0) : null;
+	const counted = supply.kind === 'counted';
+	const stock = counted ? applyDelta(supply.quantity ?? 0, p.quantity ?? 0) : null;
 
 	const id = generateId(15);
 	tx.insert(schema.supplyEvents)
@@ -220,7 +283,8 @@ export function logPurchase(
 			supplyId,
 			type: 'purchase',
 			at: purchaseAt(p.date, now),
-			quantityDelta: stock?.applied ?? null,
+			quantityDelta: stock ? stock.applied : (p.quantity ?? 1),
+			addsToStock: !counted && p.addsToStock,
 			companionId: p.companionId,
 			costMinor: p.costMinor,
 			currency: p.costMinor === null ? null : p.currency,
@@ -231,14 +295,13 @@ export function logPurchase(
 		.run();
 	tx.update(schema.supplies)
 		.set({
-			...(stock === null
-				? { stockedOn: latestPurchaseDate(tx, supplyId) }
-				: { quantity: stock.after }),
+			...(stock ? { quantity: stock.after } : {}),
 			...(p.expiresOn ? { expiresOn: p.expiresOn } : {}),
 			stockVersion: generateId(15)
 		})
 		.where(eq(schema.supplies.id, supplyId))
 		.run();
+	if (!counted) restockDuration(tx, supplyId);
 	return id;
 }
 
@@ -318,7 +381,8 @@ export function insertSupply(
 			id,
 			{
 				date: firstDate,
-				quantity: counted ? input.startingQuantity : null,
+				quantity: counted ? input.startingQuantity : input.firstPurchaseUnits,
+				addsToStock: false,
 				costMinor: extras?.costMinor ?? null,
 				currency,
 				expiresOn: null,
@@ -348,7 +412,9 @@ export async function createSupply(
 /**
  * Edit a supply's details and replace its companions. The kind never
  * changes (false when the input's kind differs, or the supply is gone), and
- * the quantity, `stocked_on` and starting-stock fields are left alone.
+ * the quantity and starting-stock fields are left alone. A duration
+ * supply replays its stock window from its purchases, and gets a fresh stock
+ * version when that window or `lasts_days` changed (the run-out moved).
  * Medications of a pet taken off the supply are unlinked from it.
  */
 export async function updateSupply(
@@ -359,7 +425,12 @@ export async function updateSupply(
 	return db.transaction(
 		(tx) => {
 			const existing = tx
-				.select({ kind: schema.supplies.kind })
+				.select({
+					kind: schema.supplies.kind,
+					lastsDays: schema.supplies.lastsDays,
+					stockedOn: schema.supplies.stockedOn,
+					stockedUnits: schema.supplies.stockedUnits
+				})
 				.from(schema.supplies)
 				.where(eq(schema.supplies.id, id))
 				.get();
@@ -368,6 +439,28 @@ export async function updateSupply(
 				.set(editableFields(input, existing.kind))
 				.where(eq(schema.supplies.id, id))
 				.run();
+			if (existing.kind === 'duration') {
+				restockDuration(tx, id);
+				const now = tx
+					.select({
+						lastsDays: schema.supplies.lastsDays,
+						stockedOn: schema.supplies.stockedOn,
+						stockedUnits: schema.supplies.stockedUnits
+					})
+					.from(schema.supplies)
+					.where(eq(schema.supplies.id, id))
+					.get();
+				if (
+					now &&
+					(now.lastsDays !== existing.lastsDays ||
+						now.stockedOn !== existing.stockedOn ||
+						now.stockedUnits !== existing.stockedUnits)
+				)
+					tx.update(schema.supplies)
+						.set({ stockVersion: generateId(15) })
+						.where(eq(schema.supplies.id, id))
+						.run();
+			}
 			tx.delete(schema.supplyCompanions).where(eq(schema.supplyCompanions.supplyId, id)).run();
 			linkCompanions(tx, id, companionIds);
 			// A pet no longer linked stops drawing from the supply.
@@ -439,9 +532,9 @@ export async function correctCount(
 
 /**
  * Delete a purchase or correction from a supply's history, reversing its
- * applied delta (clamped at 0). A duration supply's `stocked_on` falls back to
- * the latest remaining purchase, or null. Use events are refused: remove the
- * dose instead.
+ * applied delta (clamped at 0). A duration supply's `stocked_on` and
+ * `stocked_units` fall back to the replayed stock window of the remaining
+ * purchases. Use events are refused: remove the dose instead.
  */
 export async function deleteSupplyEvent(supplyId: string, eventId: string): Promise<boolean> {
 	return db.transaction(
@@ -462,11 +555,9 @@ export async function deleteSupplyEvent(supplyId: string, eventId: string): Prom
 				.where(eq(schema.supplies.id, supplyId))
 				.get();
 			if (supply?.kind === 'counted') reverseDelta(tx, supplyId, event.quantityDelta);
+			if (supply?.kind === 'duration') restockDuration(tx, supplyId);
 			tx.update(schema.supplies)
-				.set({
-					...(supply?.kind === 'duration' ? { stockedOn: latestPurchaseDate(tx, supplyId) } : {}),
-					stockVersion: generateId(15)
-				})
+				.set({ stockVersion: generateId(15) })
 				.where(eq(schema.supplies.id, supplyId))
 				.run();
 			return true;
@@ -568,6 +659,7 @@ export async function listSupplyEvents(
 			costMinor: schema.supplyEvents.costMinor,
 			currency: schema.supplyEvents.currency,
 			note: schema.supplyEvents.note,
+			addsToStock: schema.supplyEvents.addsToStock,
 			companionName: schema.companions.name,
 			createdBy: schema.users.displayName,
 			docCompanionId: schema.documents.companionId,
@@ -616,6 +708,7 @@ export function toSupplySummary(s: SupplyState): SupplySummary {
 		lowStockAt: s.lowStockAt,
 		runOutOn: s.runOutOn,
 		daysLeft: s.daysLeft,
+		unitsLeft: s.unitsLeft,
 		runningLow: s.runningLow,
 		expiring: s.expiring,
 		expired: s.expired,
@@ -729,7 +822,11 @@ export async function loadSupplyStates(opts: {
 			alertsEnabled: r.alertsEnabled,
 			lowStockAt: r.lowStockAt,
 			runOutOn: projection?.runOutOn ?? null,
-			daysLeft: projection?.daysLeft ?? null
+			daysLeft: projection?.daysLeft ?? null,
+			unitsLeft:
+				projection && r.kind === 'duration' && r.lastsDays
+					? Math.ceil(projection.daysLeft / r.lastsDays)
+					: null
 		};
 		return {
 			...base,
@@ -761,6 +858,15 @@ export function parseAmount(raw: unknown): number | null | 'invalid' | 'tooLarge
 	return n > MAX_SUPPLY_QUANTITY ? 'tooLarge' : n;
 }
 
+/** Units on a duration purchase: blank is 1, otherwise a whole number up to the cap. */
+export function parseUnits(raw: unknown): number | 'invalid' {
+	const text = String(raw ?? '').trim();
+	if (text === '') return 1;
+	if (!/^\d+$/.test(text)) return 'invalid';
+	const n = Number(text);
+	return n >= 1 && n <= MAX_PURCHASE_UNITS ? n : 'invalid';
+}
+
 /**
  * Parse the add/edit supply form. Fields:
  * - `name` (required, max 200), `kind` (`counted` | `duration`; edit forms
@@ -768,7 +874,8 @@ export function parseAmount(raw: unknown): number | null | 'invalid' | 'tooLarge
  *   different one), `notes`, `expiresOn` (YYYY-MM-DD, optional).
  * - Counted: `unit` (max 50), `startingQuantity` (create only), `lowStockAt`;
  *   both decimals from 0 to MAX_SUPPLY_QUANTITY with `.` or `,`, blank for none.
- * - Duration: `lastsDays` (1-365, required).
+ * - Duration: `lastsDays` (1-365, required); `firstPurchaseUnits` (create
+ *   only, whole number 1 to MAX_PURCHASE_UNITS, blank means 1).
  * - `firstPurchaseDate` (create only, optional, not in the future): duration,
  *   the first purchase; counted, when the starting stock was bought.
  * - `alertsEnabled`: checkbox, any value means on.
@@ -801,6 +908,7 @@ export function parseSupplyForm(
 	let startingQuantity: number | null = null;
 	let lowStockAt: number | null = null;
 	let lastsDays: number | null = null;
+	let firstPurchaseUnits: number | null = null;
 	if (kind === 'counted') {
 		if (exceedsLen(unit, MAX_SUPPLY_UNIT_LEN))
 			return { ok: false, error: 'error.supplyUnitTooLong' };
@@ -817,6 +925,10 @@ export function parseSupplyForm(
 		if (!/^\d+$/.test(lasts) || Number(lasts) < 1 || Number(lasts) > MAX_LASTS_DAYS)
 			return { ok: false, error: 'error.invalidLastsDays' };
 		lastsDays = Number(lasts);
+		const units = parseUnits(data.get('firstPurchaseUnits'));
+		if (units === 'invalid')
+			return { ok: false, error: 'error.invalidPurchaseUnits', vars: { max: MAX_PURCHASE_UNITS } };
+		firstPurchaseUnits = units;
 	}
 	// Create only: when the starting stock was bought (counted: today when blank).
 	const first = text('firstPurchaseDate');
@@ -839,6 +951,7 @@ export function parseSupplyForm(
 			unit: kind === 'counted' ? unit || null : null,
 			startingQuantity,
 			firstPurchaseDate,
+			firstPurchaseUnits,
 			lastsDays,
 			expiresOn: expiresOn || null,
 			alertsEnabled: data.has('alertsEnabled'),

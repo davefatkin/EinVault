@@ -157,6 +157,7 @@ describe('pickSupplyAlerts', () => {
 		lowStockAt: null,
 		runOutOn: '2026-11-14',
 		daysLeft: 5,
+		unitsLeft: null,
 		runningLow: true,
 		expiring: false,
 		expired: false,
@@ -271,6 +272,7 @@ describe('produceSupplyAlerts', () => {
 				{
 					date: TODAY,
 					quantity: 30,
+					addsToStock: false,
 					costMinor: null,
 					currency: 'USD',
 					expiresOn: null,
@@ -412,6 +414,7 @@ describe('deliverSupplyAlert / deliverSupplyAlertNtfy', () => {
 				{
 					date: TODAY,
 					quantity: 1,
+					addsToStock: false,
 					costMinor: null,
 					currency: 'USD',
 					expiresOn: null,

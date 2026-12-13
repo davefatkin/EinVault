@@ -9,7 +9,7 @@
 	import { Select } from '#lib/components/ui/select/index.js';
 	import { Textarea } from '#lib/components/ui/textarea/index.js';
 	import { t, getLocale } from '#lib/i18n/index.js';
-	import type { SupplyKind } from '#lib/supplies.js';
+	import { formatRunOutAfterCount, MAX_PURCHASE_UNITS, type SupplyKind } from '#lib/supplies.js';
 
 	// Log purchase: date, quantity (counted), cost, new expiry, note and an
 	// optional receipt, uploaded or picked from Paperless, filed under one of
@@ -23,6 +23,7 @@
 		companions,
 		companionId,
 		paperlessEnabled,
+		daysLeft,
 		onclose
 	}: {
 		action: string;
@@ -35,6 +36,8 @@
 		companions: { id: string; name: string }[];
 		companionId: string;
 		paperlessEnabled: boolean;
+		/** Days of stock left, for the add-to-stock hint; null when not a duration supply. */
+		daysLeft: number | null;
 		onclose: () => void;
 	} = $props();
 	const locale = getLocale();
@@ -98,6 +101,19 @@
 						required
 					/>
 				</div>
+			{:else}
+				<div class={field}>
+					<Label for="purchase-units">{t(locale, 'page.supplies.labelUnits')}</Label>
+					<Input
+						id="purchase-units"
+						name="units"
+						type="number"
+						min={1}
+						max={MAX_PURCHASE_UNITS}
+						step={1}
+						value={1}
+					/>
+				</div>
 			{/if}
 			<div class={field}>
 				<Label for="purchase-cost">{t(locale, 'page.supplies.labelCost', { currency })}</Label>
@@ -116,6 +132,26 @@
 				</p>
 			</div>
 		</div>
+
+		{#if kind === 'duration' && (daysLeft ?? 0) > 0}
+			<div class="space-y-1">
+				<label class="flex cursor-pointer items-center gap-2">
+					<input
+						id="purchase-addsToStock"
+						type="checkbox"
+						name="addsToStock"
+						aria-describedby="purchase-addsToStock-hint"
+						class="rounded border-input"
+					/>
+					<span class="text-sm text-foreground">{t(locale, 'page.supplies.addToStock')}</span>
+				</label>
+				<p id="purchase-addsToStock-hint" class={hint}>
+					{t(locale, 'page.supplies.addToStockHint', {
+						left: formatRunOutAfterCount(locale, daysLeft ?? 0)
+					})}
+				</p>
+			</div>
+		{/if}
 
 		<ReceiptField
 			idPrefix="purchase"

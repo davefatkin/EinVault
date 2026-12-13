@@ -1711,6 +1711,7 @@ const messages: Record<keyof Messages, string> = {
 	'error.invalidQuantity': 'Saisissez un nombre supérieur ou égal à 0.',
 	'error.quantityTooLarge': 'Saisissez un nombre inférieur ou égal à {max}.',
 	'error.invalidLastsDays': 'Indiquez combien de jours dure une unité, de 1 à 365.',
+	'error.invalidPurchaseUnits': 'Saisissez un nombre entier de 1 à {max}.',
 	'error.purchaseInFuture': "La date d'achat ne peut pas être dans le futur.",
 	'page.dashboard.suppliesViewAll': 'Tout voir',
 	'page.dashboard.medicationsEmpty':
@@ -1762,6 +1763,12 @@ const messages: Record<keyof Messages, string> = {
 	'page.supplies.lastsDay': 'Un dure environ {count} jour',
 	'page.supplies.lastsDays': 'Un dure environ {count} jours',
 	'page.supplies.lastBought': 'Dernier achat le {date}',
+	'page.supplies.labelUnits': 'Unités',
+	'page.supplies.addToStock': 'Ajouter à ce qui reste',
+	'page.supplies.addToStockHint':
+		"Il en reste encore ({left}). Laissez décoché si l'ancien est épuisé.",
+	'page.supplies.unitsLeft': 'Environ {count} restantes',
+	'page.supplies.addedToStock': 'Ajouté au stock',
 	'page.supplies.lowStockAt': 'Alerte à {count}',
 	'page.supplies.badgeRunningLow': 'Bientôt épuisé',
 	'page.supplies.badgeExpiring': 'Expire bientôt',
@@ -1796,7 +1803,7 @@ const messages: Record<keyof Messages, string> = {
 		"Un nombre exact, comme des comprimés. Les prises d'un médicament lié en sont déduites.",
 	'page.supplies.kindDuration': 'Dure environ',
 	'page.supplies.kindDurationHint':
-		'Combien de temps dure un exemplaire, comme un sac de croquettes. Chaque achat relance le compte à rebours.',
+		"Combien de temps dure un exemplaire, comme un sac de croquettes. Chaque achat relance le compte à rebours, sauf si vous l'ajoutez à ce qui reste.",
 	'page.supplies.kindFixedHint':
 		"Le mode de suivi d'une fourniture ne peut plus changer une fois qu'elle a un historique.",
 	'page.supplies.labelUnit': 'Unité',

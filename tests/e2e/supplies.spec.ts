@@ -190,6 +190,38 @@ test.describe('supplies (owner)', () => {
 		}
 	});
 
+	test('a duration supply stacks units', async ({ asMember, app }) => {
+		const name = `e2e-stack-${Date.now()}`;
+		try {
+			await startSupply(asMember, name);
+			await asMember.locator('#supply-kind-duration').check();
+			await asMember.locator('#supply-lastsDays').fill('11');
+			const first = asMember.locator('#supply-firstPurchaseDate');
+			const today = (await first.getAttribute('max'))!;
+			await first.fill(today);
+			await asMember.locator('#supply-firstPurchaseUnits').fill('2');
+			await save(asMember);
+			await expect(asMember.getByText('About 2 left', { exact: true })).toBeVisible();
+			await expect(asMember.getByText('about 3 weeks left').first()).toBeVisible();
+
+			await asMember.getByRole('button', { name: 'Log purchase' }).click();
+			await expect(asMember.getByRole('checkbox', { name: "Add to what's left" })).toBeVisible();
+			await asMember.locator('#purchase-units').fill('1');
+			await asMember.getByRole('button', { name: 'Save purchase' }).click();
+			await expect(asMember.getByText('About 3 left', { exact: true })).toBeVisible();
+
+			const history = asMember.getByRole('region', { name: 'History' });
+			await expect(history.getByText('×2')).toBeVisible();
+			const lastBought = new Intl.DateTimeFormat('en-US', {
+				dateStyle: 'medium',
+				timeZone: 'UTC'
+			}).format(new Date(`${today}T00:00:00Z`));
+			await expect(asMember.getByText(`Last bought ${lastBought}`)).toBeVisible();
+		} finally {
+			cleanup(app, name);
+		}
+	});
+
 	test('a shared supply shows on both pets', async ({ asMember, app }) => {
 		const name = `e2e-shared-${Date.now()}`;
 		try {

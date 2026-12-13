@@ -10,6 +10,7 @@
 	import { t, getLocale } from '#lib/i18n/index.js';
 	import {
 		MAX_LASTS_DAYS,
+		MAX_PURCHASE_UNITS,
 		MAX_SUPPLY_NAME_LEN,
 		MAX_SUPPLY_UNIT_LEN,
 		type SupplyCompanionOption,
@@ -218,6 +219,18 @@
 						<p id="supply-firstPurchaseDate-hint" class={hint}>
 							{t(locale, 'page.supplies.firstPurchaseHint')}
 						</p>
+					</div>
+					<div class={field}>
+						<Label for="supply-firstPurchaseUnits">{t(locale, 'page.supplies.labelUnits')}</Label>
+						<Input
+							id="supply-firstPurchaseUnits"
+							name="firstPurchaseUnits"
+							type="number"
+							min={1}
+							max={MAX_PURCHASE_UNITS}
+							step={1}
+							value={initial?.firstPurchaseUnits || 1}
+						/>
 					</div>
 				{/if}
 				<div class={field}>

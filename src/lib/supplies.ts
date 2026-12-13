@@ -12,6 +12,8 @@ export const MAX_PROJECTION_DAYS = 3650;
 export const MAX_SUPPLY_NAME_LEN = 200;
 export const MAX_SUPPLY_UNIT_LEN = 50;
 export const MAX_LASTS_DAYS = 365;
+/** Most units one duration purchase can carry. */
+export const MAX_PURCHASE_UNITS = 999;
 /** Largest starting, purchased, corrected or low-stock count. */
 export const MAX_SUPPLY_QUANTITY = 100_000;
 /** Units one dose takes from its supply: a plain decimal in this range. */
@@ -36,6 +38,7 @@ export function projectRunOut(
 		quantity: number | null;
 		lastsDays: number | null;
 		stockedOn: string | null;
+		stockedUnits: number;
 	},
 	dailyUse: number,
 	today: string
@@ -48,7 +51,7 @@ export function projectRunOut(
 		runOutOn = addDaysYmd(today, cap(Math.max(0, Math.floor(s.quantity / dailyUse))));
 	} else {
 		if (!s.stockedOn || s.lastsDays === null) return null;
-		runOutOn = addDaysYmd(s.stockedOn, cap(s.lastsDays));
+		runOutOn = addDaysYmd(s.stockedOn, cap(s.stockedUnits * s.lastsDays));
 	}
 	return { runOutOn, daysLeft: Math.max(0, daysBetweenYmd(today, runOutOn)) };
 }
@@ -77,6 +80,8 @@ export type SupplySummary = {
 	lowStockAt: number | null;
 	runOutOn: string | null;
 	daysLeft: number | null;
+	/** Whole units of a duration supply still on hand (0 when out); null otherwise. */
+	unitsLeft: number | null;
 	runningLow: boolean;
 	expiring: boolean;
 	/** Expiring with the date already past: badged "Expired". */
@@ -135,8 +140,8 @@ export function formatAmount(locale: Locale, n: number, signed = false): string 
 	}).format(n);
 }
 
-/** formatRunOut after a count: "about N days", "about N weeks", "runs out today". */
-function formatRunOutAfterCount(locale: Locale, daysLeft: number): string {
+/** Short run-out phrase without "left": "about N days", "about N weeks", "runs out today". */
+export function formatRunOutAfterCount(locale: Locale, daysLeft: number): string {
 	if (daysLeft <= 0) return t(locale, 'supply.runOutShort.today');
 	if (daysLeft < 14)
 		return t(locale, daysLeft === 1 ? 'supply.runOutShort.day' : 'supply.runOutShort.days', {
@@ -173,6 +178,8 @@ export type SupplyFormValues = {
 	kind: string;
 	unit: string;
 	startingQuantity: string;
+	/** Create only: units in the first purchase of a duration supply. */
+	firstPurchaseUnits: string;
 	lastsDays: string;
 	firstPurchaseDate: string;
 	/** Create only: the first purchase's cost. */
@@ -199,4 +206,6 @@ export type SupplyEventView = {
 	companionName: string | null;
 	createdBy: string | null;
 	receipt: { url: string; title: string } | null;
+	/** A duration purchase that stacked onto the stock still left. */
+	addsToStock: boolean;
 };
