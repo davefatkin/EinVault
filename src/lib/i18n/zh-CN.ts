@@ -1717,7 +1717,7 @@ const messages = {
 		'记录实际库存数量，例如药片。每次记录关联药物的给药情况时，系统会自动扣减库存。',
 	'page.supplies.kindDuration': '按使用时长记录',
 	'page.supplies.kindDurationHint':
-		'按每件用品能用多久来记录，例如一袋宠物粮。每次购买都会重新计算预计用完日期。',
+		'按每件用品能用多久来记录，例如一袋宠物粮。每次购买都会重新计算预计用完日期，除非勾选“加到剩余库存”。',
 	'page.supplies.kindFixedHint': '已有历史记录的用品不能更改库存记录方式。',
 	'page.supplies.labelUnit': '单位',
 	'page.supplies.placeholderUnit': '例如：片',

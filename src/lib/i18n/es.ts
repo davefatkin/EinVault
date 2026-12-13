@@ -1797,7 +1797,7 @@ const messages: Record<keyof Messages, string> = {
 		'Una cantidad exacta, como pastillas. Las dosis de un medicamento vinculado se restan de ella.',
 	'page.supplies.kindDuration': 'Dura unos',
 	'page.supplies.kindDurationHint':
-		'Cuánto dura uno, como un saco de comida. Cada compra reinicia la cuenta atrás.',
+		'Cuánto dura uno, como un saco de comida. Cada compra reinicia la cuenta atrás, salvo que la sumes a lo que queda.',
 	'page.supplies.kindFixedHint':
 		'La forma de controlar un suministro no se puede cambiar una vez que tiene historial.',
 	'page.supplies.labelUnit': 'Unidad',

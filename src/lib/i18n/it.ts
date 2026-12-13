@@ -1792,7 +1792,7 @@ const messages: Record<keyof Messages, string> = {
 		'Un numero esatto, come le compresse. Le dosi di un farmaco collegato vengono sottratte.',
 	'page.supplies.kindDuration': 'Dura circa',
 	'page.supplies.kindDurationHint':
-		'Quanto dura una confezione, come un sacco di cibo. Ogni acquisto fa ripartire il conto alla rovescia.',
+		'Quanto dura una confezione, come un sacco di cibo. Ogni acquisto fa ripartire il conto alla rovescia, a meno che tu non lo aggiunga a ciò che resta.',
 	'page.supplies.kindFixedHint':
 		'Il modo di seguire una scorta non si può cambiare dopo che ha uno storico.',
 	'page.supplies.labelUnit': 'Unità',

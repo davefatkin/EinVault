@@ -1763,7 +1763,7 @@ const messages = {
 		'An exact count, like tablets. Doses of a linked medication take from it.',
 	'page.supplies.kindDuration': 'Lasts about',
 	'page.supplies.kindDurationHint':
-		'How long one lasts, like a bag of food. Each purchase starts the countdown again.',
+		"How long one lasts, like a bag of food. Each purchase restarts the countdown unless you add it to what's left.",
 	'page.supplies.kindFixedHint': "How a supply is tracked can't change once it has a history.",
 	'page.supplies.labelUnit': 'Unit',
 	'page.supplies.placeholderUnit': 'e.g. tablets',

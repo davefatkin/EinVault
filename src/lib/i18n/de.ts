@@ -1804,7 +1804,7 @@ const messages: Record<keyof Messages, string> = {
 		'Eine genaue Anzahl, z. B. Tabletten. Gaben eines verknüpften Medikaments werden davon abgezogen.',
 	'page.supplies.kindDuration': 'Reicht etwa',
 	'page.supplies.kindDurationHint':
-		'Wie lange eine Packung reicht, z. B. ein Sack Futter. Jeder Kauf startet den Countdown neu.',
+		'Wie lange eine Packung reicht, z. B. ein Sack Futter. Jeder Kauf startet den Countdown neu, außer du fügst ihn zum Rest hinzu.',
 	'page.supplies.kindFixedHint':
 		'Wie ein Vorrat gezählt wird, lässt sich nach dem Anlegen nicht mehr ändern.',
 	'page.supplies.labelUnit': 'Einheit',

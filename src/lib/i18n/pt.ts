@@ -1798,7 +1798,7 @@ const messages: Record<keyof Messages, string> = {
 		'Uma quantidade exata, como comprimidos. As doses de um medicamento associado são descontadas.',
 	'page.supplies.kindDuration': 'Dura cerca de',
 	'page.supplies.kindDurationHint':
-		'Quanto tempo dura um, como um saco de ração. Cada compra reinicia a contagem.',
+		'Quanto tempo dura um, como um saco de ração. Cada compra reinicia a contagem, a não ser que a somes ao que sobrou.',
 	'page.supplies.kindFixedHint':
 		'A forma de acompanhar uma provisão não pode mudar depois de ter histórico.',
 	'page.supplies.labelUnit': 'Unidade',

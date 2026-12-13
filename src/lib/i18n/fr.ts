@@ -1803,7 +1803,7 @@ const messages: Record<keyof Messages, string> = {
 		"Un nombre exact, comme des comprimés. Les prises d'un médicament lié en sont déduites.",
 	'page.supplies.kindDuration': 'Dure environ',
 	'page.supplies.kindDurationHint':
-		'Combien de temps dure un exemplaire, comme un sac de croquettes. Chaque achat relance le compte à rebours.',
+		"Combien de temps dure un exemplaire, comme un sac de croquettes. Chaque achat relance le compte à rebours, sauf si vous l'ajoutez à ce qui reste.",
 	'page.supplies.kindFixedHint':
 		"Le mode de suivi d'une fourniture ne peut plus changer une fois qu'elle a un historique.",
 	'page.supplies.labelUnit': 'Unité',
