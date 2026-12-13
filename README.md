@@ -66,7 +66,7 @@ Want a look before you self-host? There's a read-only demo at **[demo.einvault.a
 - **Calendar feed:** subscribe to health events, reminders (with recurrence), and shifts from any calendar app or Home Assistant via a personal, revocable ICS URL. Completed reminders stay in the feed as history within `CALENDAR_FEED_HISTORY_DAYS` (one-offs are cleared about 30 days after completion), unless the feed also includes a health event logged from them. Owners can opt in to notes, vet details, and reminder descriptions in Settings (not available to caretakers)
 - **Role-based access:** admins manage the app, members track health, caretakers log activities
 - **Self-contained:** single Docker container, SQLite database, no external dependencies
-- **Localization:** English, German, Spanish, French, Italian, Portuguese, and Simplified Chinese (non-English translations are AI-assisted and may contain errors)
+- **Localization:** English, German, Spanish, French, Italian, Portuguese, Simplified Chinese, and Czech (non-English translations are AI-assisted and may contain errors)
 - **Responsive UI:** works on desktop and mobile, with dark and light mode support
 
 ## Screenshots
@@ -520,10 +520,11 @@ Quick logs are the customizable one-tap buttons you set up under Settings → Qu
 
 ## Adding a new locale
 
-1. Copy `src/lib/i18n/en.ts` to `src/lib/i18n/{code}.ts` (e.g. `ja.ts`) and translate every value. The file must `export default { ... } satisfies Record<keyof Messages, string>`; the compiler will catch any missing keys.
-2. In `src/lib/i18n/index.ts`: import the new file, add the code to the `Locale` type, `SUPPORTED_LOCALES`, `LOCALE_LABELS`, and `catalogs`.
-3. In `src/lib/server/db/schema.ts`: add the code to the `locale` enum on the `users` table.
-4. In `src/lib/moodTrend.ts`: add the locale to `WEEK_START` and update the corresponding unit test.
+1. Copy `src/lib/i18n/en.ts` to `src/lib/i18n/{code}.ts` (e.g. `ja.ts`) and translate every value. The file must `export default { ... } satisfies Catalog`; the compiler will catch any missing or unknown keys.
+2. Handle plural forms. Keys ending in `.one` and `.other` are picked by count through `tp()`, using the language's CLDR plural rules. English only needs `one` and `other`; if the language has more forms (Czech has `few`, for example), add `.few`, `.many` and so on next to each `.other`. The catalog test in `src/lib/i18n/catalogs.test.ts` lists any that are missing.
+3. In `src/lib/i18n/index.ts`: import the new file, add the code to the `Locale` type, `SUPPORTED_LOCALES`, `LOCALE_LABELS`, and `catalogs`. Add it to the `catalogs` map in `catalogs.test.ts` too.
+4. In `src/lib/server/db/schema.ts`: add the code to the `locale` enum on the `users` table.
+5. In `src/lib/moodTrend.ts`: add the locale to `WEEK_START` and update the corresponding unit test.
 
 No migration is needed; SQLite text columns don't enforce enums at the database level.
 

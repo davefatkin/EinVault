@@ -21,7 +21,7 @@
 	import { page } from '$app/state';
 	import { stripUrlParams } from '#lib/stripUrlParams.js';
 	import { localDatetimes } from '#lib/actions/localDatetimes.js';
-	import { t, getLocale } from '#lib/i18n/index.js';
+	import { t, tp, getLocale } from '#lib/i18n/index.js';
 	import { reminderTypeOptions, reminderTypeLabel } from '#lib/i18n/labels.js';
 	import { createPendingDismissals } from '#lib/pendingDismiss.svelte.js';
 	import { registerDismissForm } from '#lib/actions/registerDismissForm.js';
@@ -850,9 +850,7 @@
 	{#if completed.length > 0}
 		<details>
 			<summary class="cursor-pointer text-sm select-none hover:opacity-80 text-muted-foreground">
-				{completed.length !== 1
-					? t(locale, 'page.reminders.completedCountPlural', { count: completed.length })
-					: t(locale, 'page.reminders.completedCount', { count: completed.length })}
+				{tp(locale, 'page.reminders.completedCount', completed.length)}
 			</summary>
 			<div class="mt-3 flex items-center justify-end gap-2">
 				<label for="completed-sort" class="text-xs text-muted-foreground">

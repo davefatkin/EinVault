@@ -62,7 +62,8 @@ export const WEEK_START: Record<Locale, 0 | 1> = {
 	es: 1,
 	fr: 1,
 	it: 1,
-	'zh-CN': 1
+	'zh-CN': 1,
+	cs: 1
 };
 
 export const MOOD_TONE: Record<Mood, string> = {
