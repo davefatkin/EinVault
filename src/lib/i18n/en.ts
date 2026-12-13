@@ -1723,6 +1723,12 @@ const messages = {
 	'page.supplies.lastsDay': 'One lasts about {count} day',
 	'page.supplies.lastsDays': 'One lasts about {count} days',
 	'page.supplies.lastBought': 'Last bought {date}',
+	'page.supplies.labelUnits': 'Units',
+	'page.supplies.addToStock': "Add to what's left",
+	'page.supplies.addToStockHint':
+		'Some is still left ({left}). Leave unticked when the old one is used up.',
+	'page.supplies.unitsLeft': 'About {count} left',
+	'page.supplies.addedToStock': 'Added to stock',
 	'page.supplies.lowStockAt': 'Warns at {count}',
 	'page.supplies.badgeRunningLow': 'Running low',
 	'page.supplies.badgeExpiring': 'Expiring',

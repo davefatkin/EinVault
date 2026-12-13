@@ -34,7 +34,11 @@
 	};
 
 	function delta(event: SupplyEventView): string | null {
-		if (event.quantityDelta === null || kind !== 'counted') return null;
+		if (kind === 'duration')
+			return event.type === 'purchase' && (event.quantityDelta ?? 0) > 1
+				? `×${event.quantityDelta}`
+				: null;
+		if (event.quantityDelta === null) return null;
 		// "Used 1 tablet" reads better unsigned; purchases and corrections show the sign.
 		const shown =
 			event.type === 'use'
@@ -75,6 +79,9 @@
 						<p class="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
 							<span class="font-medium text-foreground">{t(locale, TYPE_LABEL[event.type])}</span>
 							{#if amount}<span class="tabular-nums text-foreground">{amount}</span>{/if}
+							{#if event.addsToStock}
+								<span class="text-muted-foreground">{t(locale, 'page.supplies.addedToStock')}</span>
+							{/if}
 							{#if event.companionName}
 								<span class="text-muted-foreground">
 									{t(locale, 'page.supplies.eventForPet', { name: event.companionName })}

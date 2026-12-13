@@ -1758,6 +1758,12 @@ const messages: Record<keyof Messages, string> = {
 	'page.supplies.lastsDay': 'Um dura cerca de {count} dia',
 	'page.supplies.lastsDays': 'Um dura cerca de {count} dias',
 	'page.supplies.lastBought': 'Última compra a {date}',
+	'page.supplies.labelUnits': 'Unidades',
+	'page.supplies.addToStock': 'Somar ao que sobrou',
+	'page.supplies.addToStockHint':
+		'Ainda sobra um pouco ({left}). Deixe desmarcado se o anterior acabou.',
+	'page.supplies.unitsLeft': 'Cerca de {count} restantes',
+	'page.supplies.addedToStock': 'Somado ao estoque',
 	'page.supplies.lowStockAt': 'Aviso com {count}',
 	'page.supplies.badgeRunningLow': 'A acabar',
 	'page.supplies.badgeExpiring': 'A expirar',

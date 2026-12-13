@@ -1764,6 +1764,12 @@ const messages: Record<keyof Messages, string> = {
 	'page.supplies.lastsDay': 'Eine Packung reicht etwa {count} Tag',
 	'page.supplies.lastsDays': 'Eine Packung reicht etwa {count} Tage',
 	'page.supplies.lastBought': 'Zuletzt gekauft am {date}',
+	'page.supplies.labelUnits': 'Einheiten',
+	'page.supplies.addToStock': 'Zum Rest hinzufügen',
+	'page.supplies.addToStockHint':
+		'Es ist noch etwas übrig ({left}). Nicht ankreuzen, wenn die alte Packung aufgebraucht ist.',
+	'page.supplies.unitsLeft': 'Noch etwa {count}',
+	'page.supplies.addedToStock': 'Zum Vorrat hinzugefügt',
 	'page.supplies.lowStockAt': 'Warnung bei {count}',
 	'page.supplies.badgeRunningLow': 'Wird knapp',
 	'page.supplies.badgeExpiring': 'Läuft ab',

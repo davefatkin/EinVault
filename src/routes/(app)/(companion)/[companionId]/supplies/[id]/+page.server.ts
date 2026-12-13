@@ -49,6 +49,11 @@ export const load: PageServerLoad = async ({ params, locals, parent, url }) => {
 		notes: row.notes,
 		medications,
 		events: events.slice(0, pages * EVENT_PAGE),
+		// The newest purchase's day: a same-day or stacked purchase keeps the stock's start earlier.
+		lastBoughtOn: (() => {
+			const latest = events.find((e) => e.type === 'purchase');
+			return latest ? localDateISO(latest.at) : null;
+		})(),
 		// At the cap there is no next page, so "Show more" goes away.
 		moreEvents: events.length > pages * EVENT_PAGE && pages < MAX_EVENT_PAGES ? pages + 1 : null,
 		currency,

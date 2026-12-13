@@ -621,6 +621,7 @@ export async function listSupplyEvents(
 			costMinor: schema.supplyEvents.costMinor,
 			currency: schema.supplyEvents.currency,
 			note: schema.supplyEvents.note,
+			addsToStock: schema.supplyEvents.addsToStock,
 			companionName: schema.companions.name,
 			createdBy: schema.users.displayName,
 			docCompanionId: schema.documents.companionId,

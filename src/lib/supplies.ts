@@ -206,4 +206,6 @@ export type SupplyEventView = {
 	companionName: string | null;
 	createdBy: string | null;
 	receipt: { url: string; title: string } | null;
+	/** A duration purchase that stacked onto the stock still left. */
+	addsToStock: boolean;
 };
