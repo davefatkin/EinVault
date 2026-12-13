@@ -5,6 +5,7 @@ import {
 	type RecurrenceUnit
 } from '#lib/reminderRecurrence.js';
 import { t, type Locale } from '#lib/i18n/index.js';
+import type { TimeFormat } from '#lib/timeFormat.js';
 import { formatLocalTime } from '#lib/components/localTime.js';
 
 /** Active while `endedOn` is null or on/after `today` (both local YYYY-MM-DD). */
@@ -191,8 +192,9 @@ function minutesOfDay(d: Date, timeZone?: string): number {
 export function formatMedicationSchedule(
 	schedule: MedicationScheduleItem[],
 	locale: Locale,
-	timeZone?: string
+	opts: { timeZone?: string; timeFormat?: TimeFormat | null } = {}
 ): string {
+	const { timeZone, timeFormat } = opts;
 	const groups = new Map<string, Map<number, string>>();
 	for (const item of schedule) {
 		const recurrence = formatRecurrence(
@@ -207,7 +209,7 @@ export function formatMedicationSchedule(
 		);
 		if (!recurrence) continue;
 		const due = new Date(item.dueAt);
-		const time = formatLocalTime(due, { format: 'time', locale, timeZone })?.display;
+		const time = formatLocalTime(due, { format: 'time', locale, timeZone, timeFormat })?.display;
 		if (!time) continue;
 		const times = groups.get(recurrence) ?? new Map<number, string>();
 		times.set(minutesOfDay(due, timeZone), time);

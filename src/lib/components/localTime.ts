@@ -1,5 +1,6 @@
 import { formatYmd } from '#lib/date.js';
 import { t, type Locale } from '#lib/i18n/index.js';
+import { intlLocale, type TimeFormat } from '#lib/timeFormat.js';
 
 /** Ignored for date-only `YYYY-MM-DD` input, which always renders as a date. */
 export type LocalTimeFormat = 'date' | 'datetime' | 'time' | 'relative';
@@ -12,6 +13,8 @@ export interface LocalTimeOptions {
 	locale: Locale;
 	/** Household (server) time zone. Undefined uses the runtime zone. */
 	timeZone?: string;
+	/** Clock style for the `time` and `datetime` formats. Null follows the locale. */
+	timeFormat?: TimeFormat | null;
 	now?: number;
 }
 
@@ -22,7 +25,7 @@ export interface LocalTimeOptions {
  */
 export function formatLocalTime(
 	raw: LocalTimeInput,
-	{ format = 'date', locale, timeZone, now = Date.now() }: LocalTimeOptions
+	{ format = 'date', locale, timeZone, timeFormat, now = Date.now() }: LocalTimeOptions
 ): { display: string; datetime: string } | null {
 	if (!raw) return null;
 
@@ -37,9 +40,13 @@ export function formatLocalTime(
 	const tz = timeZone ? { timeZone } : {};
 	let display: string;
 	if (format === 'time') {
-		display = d.toLocaleTimeString(locale, { hour: 'numeric', minute: '2-digit', ...tz });
+		display = d.toLocaleTimeString(intlLocale(locale, timeFormat), {
+			hour: 'numeric',
+			minute: '2-digit',
+			...tz
+		});
 	} else if (format === 'datetime') {
-		display = d.toLocaleString(locale, {
+		display = d.toLocaleString(intlLocale(locale, timeFormat), {
 			month: 'short',
 			day: 'numeric',
 			year: 'numeric',

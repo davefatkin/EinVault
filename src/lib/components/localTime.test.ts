@@ -109,3 +109,28 @@ describe('formatLocalTime: timestamps', () => {
 		expect(formatLocalTime(new Date(NaN), opts)).toBeNull();
 	});
 });
+
+describe('formatLocalTime: time format', () => {
+	const at = Date.UTC(2026, 2, 4, 14, 30);
+	const f = (
+		format: 'time' | 'datetime' | 'date',
+		locale: 'en' | 'de',
+		timeFormat: '12h' | '24h' | null
+	) => norm(formatLocalTime(at, { format, locale, timeZone: 'UTC', timeFormat })?.display);
+
+	it('formats time by setting', () => {
+		expect(f('time', 'en', null)).toBe('2:30 PM');
+		expect(f('time', 'en', '24h')).toBe('14:30');
+		expect(f('time', 'de', null)).toBe('14:30');
+		expect(f('time', 'de', '12h')).toBe('2:30 PM');
+	});
+
+	it('formats datetime by setting', () => {
+		expect(f('datetime', 'en', '24h')).toBe('Mar 4, 2026, 14:30');
+		expect(f('datetime', 'en', null)).toBe('Mar 4, 2026, 2:30 PM');
+	});
+
+	it('leaves dates alone', () => {
+		expect(f('date', 'en', '24h')).toBe(f('date', 'en', null));
+	});
+});

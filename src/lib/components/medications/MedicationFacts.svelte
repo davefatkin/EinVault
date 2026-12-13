@@ -3,7 +3,7 @@
 	import LocalTime from '#lib/components/LocalTime.svelte';
 	import { renderMarkdown } from '#lib/markdown.js';
 	import { formatDateOnly } from '#lib/date.js';
-	import { t, getLocale } from '#lib/i18n/index.js';
+	import { t, getLocale, getTimeFormat } from '#lib/i18n/index.js';
 	import { supplyStockLine } from '#lib/supplies.js';
 	import {
 		formatMedicationSchedule,
@@ -21,8 +21,11 @@
 	}: { medication: MedicationSummary; showStarted?: boolean } = $props();
 	const locale = getLocale();
 	const timeZone = getContext<string | undefined>('serverTimezone');
+	const timeFormat = getTimeFormat();
 
-	const schedule = $derived(formatMedicationSchedule(medication.schedule, locale, timeZone));
+	const schedule = $derived(
+		formatMedicationSchedule(medication.schedule, locale, { timeZone, timeFormat })
+	);
 	const doseLine = $derived([medication.dose, schedule].filter(Boolean).join(' · '));
 	const stockLine = $derived(
 		medication.supply ? supplyStockLine(locale, { ...medication.supply, kind: 'counted' }) : null

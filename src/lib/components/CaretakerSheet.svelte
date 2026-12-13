@@ -22,7 +22,7 @@
 	import { noteMediaUrl } from '#lib/media.js';
 	import { formatAge, formatFullAge } from '#lib/age.js';
 	import { homeSinceLabel, sexLabel, speciesLabel, speciesLabels } from '#lib/i18n/labels.js';
-	import { t, getLocale } from '#lib/i18n/index.js';
+	import { t, getLocale, getTimeFormat } from '#lib/i18n/index.js';
 	import { formatMedicationSchedule } from '#lib/medications.js';
 	import {
 		photoSelection,
@@ -47,6 +47,7 @@
 	} = $props();
 	const locale = getLocale();
 	const timeZone = getContext<string | undefined>('serverTimezone');
+	const timeFormat = getTimeFormat();
 
 	let mounted = $state(false);
 	onMount(() => {
@@ -362,7 +363,10 @@
 						</h3>
 						<ul class="space-y-3">
 							{#each sheet.medications as medication (medication.id)}
-								{@const when = formatMedicationSchedule(medication.schedule, locale, timeZone)}
+								{@const when = formatMedicationSchedule(medication.schedule, locale, {
+									timeZone,
+									timeFormat
+								})}
 								{@const doseLine = [medication.dose, when].filter(Boolean).join(' · ')}
 								<li class="break-inside-avoid">
 									<p class="font-medium break-words text-foreground">{medication.name}</p>
