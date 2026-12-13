@@ -43,6 +43,7 @@ export const COMMON_CURRENCIES = [
 	'CHF',
 	'JPY',
 	'CNY',
+	'INR',
 	'NZD',
 	'SEK',
 	'NOK',
