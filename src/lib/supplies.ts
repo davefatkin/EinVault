@@ -140,8 +140,8 @@ export function formatAmount(locale: Locale, n: number, signed = false): string 
 	}).format(n);
 }
 
-/** formatRunOut after a count: "about N days", "about N weeks", "runs out today". */
-function formatRunOutAfterCount(locale: Locale, daysLeft: number): string {
+/** Short run-out phrase without "left": "about N days", "about N weeks", "runs out today". */
+export function formatRunOutAfterCount(locale: Locale, daysLeft: number): string {
 	if (daysLeft <= 0) return t(locale, 'supply.runOutShort.today');
 	if (daysLeft < 14)
 		return t(locale, daysLeft === 1 ? 'supply.runOutShort.day' : 'supply.runOutShort.days', {

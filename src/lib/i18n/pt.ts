@@ -1761,9 +1761,9 @@ const messages: Record<keyof Messages, string> = {
 	'page.supplies.labelUnits': 'Unidades',
 	'page.supplies.addToStock': 'Somar ao que sobrou',
 	'page.supplies.addToStockHint':
-		'Ainda sobra um pouco ({left}). Deixe desmarcado se o anterior acabou.',
+		'Ainda sobra um pouco ({left}). Deixa desmarcado se o anterior acabou.',
 	'page.supplies.unitsLeft': 'Cerca de {count} restantes',
-	'page.supplies.addedToStock': 'Somado ao estoque',
+	'page.supplies.addedToStock': 'Somado à provisão',
 	'page.supplies.lowStockAt': 'Aviso com {count}',
 	'page.supplies.badgeRunningLow': 'A acabar',
 	'page.supplies.badgeExpiring': 'A expirar',

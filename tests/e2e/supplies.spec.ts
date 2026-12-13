@@ -5,7 +5,6 @@ import { test, expect, type AppWorker } from '../lib/fixtures';
 import { SEED } from '../lib/seed';
 import { pngUpload } from '../lib/files';
 import { waitForHydration } from '../lib/hydration';
-import { formatDateOnly } from '../../src/lib/date';
 import { createCompanionViaUi, deleteCompanionByName } from '../lib/companions';
 
 const EIN = SEED.companions.ein.id;
@@ -202,18 +201,21 @@ test.describe('supplies (owner)', () => {
 			await first.fill(today);
 			await asMember.locator('#supply-firstPurchaseUnits').fill('2');
 			await save(asMember);
-			await expect(asMember.getByText('About 2 left')).toBeVisible();
+			await expect(asMember.getByText('About 2 left', { exact: true })).toBeVisible();
 			await expect(asMember.getByText('about 3 weeks left').first()).toBeVisible();
 
 			await asMember.getByRole('button', { name: 'Log purchase' }).click();
 			await expect(asMember.getByRole('checkbox', { name: "Add to what's left" })).toBeVisible();
 			await asMember.locator('#purchase-units').fill('1');
 			await asMember.getByRole('button', { name: 'Save purchase' }).click();
-			await expect(asMember.getByText('About 3 left')).toBeVisible();
+			await expect(asMember.getByText('About 3 left', { exact: true })).toBeVisible();
 
 			const history = asMember.getByRole('region', { name: 'History' });
 			await expect(history.getByText('×2')).toBeVisible();
-			const lastBought = formatDateOnly(today, 'en') ?? today;
+			const lastBought = new Intl.DateTimeFormat('en-US', {
+				dateStyle: 'medium',
+				timeZone: 'UTC'
+			}).format(new Date(`${today}T00:00:00Z`));
 			await expect(asMember.getByText(`Last bought ${lastBought}`)).toBeVisible();
 		} finally {
 			cleanup(app, name);

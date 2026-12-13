@@ -9,7 +9,7 @@
 	import { Select } from '#lib/components/ui/select/index.js';
 	import { Textarea } from '#lib/components/ui/textarea/index.js';
 	import { t, getLocale } from '#lib/i18n/index.js';
-	import { formatRunOut, MAX_PURCHASE_UNITS, type SupplyKind } from '#lib/supplies.js';
+	import { formatRunOutAfterCount, MAX_PURCHASE_UNITS, type SupplyKind } from '#lib/supplies.js';
 
 	// Log purchase: date, quantity (counted), cost, new expiry, note and an
 	// optional receipt, uploaded or picked from Paperless, filed under one of
@@ -147,7 +147,7 @@
 				</label>
 				<p id="purchase-addsToStock-hint" class={hint}>
 					{t(locale, 'page.supplies.addToStockHint', {
-						left: formatRunOut(locale, daysLeft ?? 0)
+						left: formatRunOutAfterCount(locale, daysLeft ?? 0)
 					})}
 				</p>
 			</div>
