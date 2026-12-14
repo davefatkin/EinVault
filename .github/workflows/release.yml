@@ -101,10 +101,10 @@ jobs:
       # trivy_<version>_checksums.txt on the release); Dependabot can't see it.
       - name: Install Trivy
         env:
-          TRIVY_VERSION: 0.76.2
+          TRIVY_VERSION: 0.77.0
           ARCH: ${{ matrix.arch }}
-          SHA_AMD64: bc0fc726e017b8927a62b2d3531d7a84ee01769daf5c99ed866dced54089fdbf
-          SHA_ARM64: ab9d51f86e6a5fb936f605faff6b593ac51bc378fff4d3e8b9d58358b9c367c3
+          SHA_AMD64: c9504e6ff8184b91e8e7266c84ad8538f76347f1e5488e07cb083855883cd9a6
+          SHA_ARM64: fd74c0251b136a68532f1cdbe38c3a52c2da1b4f11b0b81f643babfbc36ca595
         run: |
           case "$ARCH" in
             amd64) asset=Linux-64bit; sha=$SHA_AMD64 ;;
