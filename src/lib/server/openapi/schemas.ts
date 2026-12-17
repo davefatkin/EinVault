@@ -171,6 +171,20 @@ export const JournalReadResponse = z
 	.object({ entry: JournalEntry.nullable() })
 	.openapi('JournalReadResponse');
 
+export const JournalPhotoResponse = z
+	.object({
+		id: z.string(),
+		companionId: z.string(),
+		date: z.string().openapi({ description: 'YYYY-MM-DD.' }),
+		mediaType: z.enum(['photo', 'video']),
+		status: z.enum(['ready', 'processing', 'claimed', 'failed']).openapi({
+			description: 'processing while a video waits for transcoding.'
+		}),
+		caption: z.string().nullable(),
+		url: z.string().openapi({ description: 'Path to fetch the stored file (session auth).' })
+	})
+	.openapi('JournalPhotoResponse');
+
 export const JournalWriteResponse = z
 	.object({ id: z.string(), companionId: z.string(), date: z.string() })
 	.openapi('JournalWriteResponse');

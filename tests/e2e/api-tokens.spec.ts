@@ -1,4 +1,4 @@
-import { test as base } from '@playwright/test';
+import { test as base, request as pwRequest } from '@playwright/test';
 import Database from 'better-sqlite3';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -7,6 +7,7 @@ import { createSeededDbNoShift, SEED } from '../lib/seed';
 import { startAppServer, type AppServer } from '../lib/app-server';
 import { bearerCall, createToken } from '../lib/api-tokens';
 import { archiveCompanion, createCompanionViaUi, deleteCompanionByName } from '../lib/companions';
+import { PNG_BYTES } from '../lib/files';
 import { waitForHydration } from '../lib/hydration';
 import { insertMedication, deleteMedications, dosesFor } from '../lib/medications';
 
@@ -780,6 +781,79 @@ test.describe('api tokens', () => {
 		} finally {
 			deleteCompanionByName(app.dataDir, name);
 		}
+	});
+
+	test('journal photo upload takes a raw body from a client with no Origin', async ({
+		asMember,
+		asCaretaker,
+		app
+	}) => {
+		const raw = await createToken(asMember, 'Journal photo bot');
+		const date = '2020-03-04';
+		const upload = async (
+			token: string,
+			query: string,
+			body: Buffer = PNG_BYTES,
+			type = 'image/png'
+		) => {
+			// A cookie-less context sends no Origin, like curl or a device.
+			const ctx = await pwRequest.newContext();
+			try {
+				const res = await ctx.post(app.server.baseURL + `/api/journal/photos?${query}`, {
+					headers: { Authorization: `Bearer ${token}`, 'Content-Type': type },
+					data: body
+				});
+				return { status: res.status(), json: await res.json() };
+			} finally {
+				await ctx.dispose();
+			}
+		};
+
+		const ok = await upload(
+			raw,
+			`companionId=${EIN}&date=${date}&caption=${encodeURIComponent('Walk map')}&filename=map.png`
+		);
+		expect(ok.status).toBe(201);
+		expect(ok.json).toMatchObject({
+			companionId: EIN,
+			date,
+			mediaType: 'photo',
+			status: 'ready',
+			caption: 'Walk map'
+		});
+		expect(ok.json.url).toMatch(new RegExp(`^/api/photos/journal/${EIN}/${date}/.+\\.jpg$`));
+
+		const listed = await asMember.request.get(
+			app.server.baseURL + `/api/companions/${EIN}/journal/${date}/photos`
+		);
+		const { photos } = await listed.json();
+		expect(photos.some((p: { id: string }) => p.id === ok.json.id)).toBe(true);
+
+		const writeRaw = await createToken(asMember, 'Journal photo write bot', '/settings', 'write');
+		expect((await upload(writeRaw, `companionId=${EIN}&date=${date}`)).status).toBe(201);
+
+		const noCompanion = await upload(raw, `date=${date}`);
+		expect(noCompanion.status).toBe(400);
+		expect(noCompanion.json.code).toBe('noCompanions');
+
+		const badType = await upload(
+			raw,
+			`companionId=${EIN}&date=${date}`,
+			Buffer.from('hello'),
+			'application/pdf'
+		);
+		expect(badType.status).toBe(400);
+		expect(badType.json.code).toBe('invalidFileType');
+
+		const empty = await upload(raw, `companionId=${EIN}&date=${date}`, Buffer.alloc(0));
+		expect(empty.status).toBe(400);
+		expect(empty.json.code).toBe('noFileProvided');
+
+		// Caretakers may only add to today's entry, as on the care page.
+		const careRaw = await createToken(asCaretaker, 'Journal photo care bot', '/care/settings');
+		const careOld = await upload(careRaw, `companionId=${EIN}&date=${date}`);
+		expect(careOld.status).toBe(403);
+		expect(careOld.json.code).toBe('forbidden');
 	});
 
 	test('weight delete removes an entry; write-scope and caretaker tokens get 403', async ({
