@@ -1324,6 +1324,7 @@ const messages = {
 	'page.incident.continue': 'Continue',
 	'error.resolvedBeforeStart': "The resolved date can't be before the start.",
 	'error.invalidDuration': 'Duration must be a whole number of minutes, at most 480.',
+	'error.durationNotAllowed': 'This activity does not take a duration.',
 	'error.invalidLoggedAt': 'loggedAt must be a valid ISO 8601 date-time within the allowed range.',
 	'error.journalTooLong': 'Journal entry is too long (max {max} characters).',
 	'error.invalidMood': 'Mood must be one of: great, good, meh, off, sick.',

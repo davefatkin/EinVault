@@ -128,7 +128,7 @@ export function buildOpenApiDocument() {
 		tags: ['logs'],
 		summary: 'Update a logged daily event',
 		description:
-			'Partial update of notes, durationMinutes and loggedAt; fields left out are unchanged, null clears notes or durationMinutes. Type and subtypes cannot be changed here. Full-scope member or admin tokens only; caretaker tokens get 403. Safe to retry: the same body gives the same result.',
+			'Partial update of notes, durationMinutes and loggedAt; fields left out are unchanged, null clears notes or durationMinutes. A durationMinutes value on an activity that takes no duration (a meal, or a custom activity with hasDuration false) is rejected with invalidDuration. Type and subtypes cannot be changed here. Full-scope member or admin tokens only; caretaker tokens get 403. Safe to retry: the same body gives the same result.',
 		security: secured,
 		request: {
 			params: logIdParam,

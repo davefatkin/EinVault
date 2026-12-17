@@ -55,7 +55,8 @@ export const LogUpdate = z
 			description: 'New notes; null or an empty string clears them.'
 		}),
 		durationMinutes: z.number().int().positive().max(480).nullable().optional().openapi({
-			description: 'New duration in minutes; null clears it.'
+			description:
+				'New duration in minutes; null clears it. Rejected with invalidDuration on an activity that takes no duration.'
 		}),
 		loggedAt: z.string().optional().openapi({
 			format: 'date-time',

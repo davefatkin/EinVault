@@ -1356,6 +1356,7 @@ const messages = {
 	'page.incident.continue': 'Weiter',
 	'error.resolvedBeforeStart': 'Das Abschlussdatum darf nicht vor dem Beginn liegen.',
 	'error.invalidDuration': 'Die Dauer muss eine ganze Zahl von Minuten sein, höchstens 480.',
+	'error.durationNotAllowed': 'Diese Aktivität hat keine Dauer.',
 	'error.invalidLoggedAt':
 		'loggedAt muss ein gültiges ISO-8601-Datum/Uhrzeit im erlaubten Bereich sein.',
 	'error.journalTooLong': 'Tagebucheintrag ist zu lang (max. {max} Zeichen).',

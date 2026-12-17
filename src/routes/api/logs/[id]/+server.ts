@@ -7,6 +7,8 @@ import { listAllowedCompanions } from '#lib/server/companion-scope.js';
 import { requireNoteOwnerScope } from '#lib/server/notes-api.js';
 import { toApiDailyEvent } from '#lib/server/api-serializers.js';
 import { parseLoggedAt, type UserRole } from '#lib/server/validation.js';
+import { durationAllowed } from '#lib/customActivities.js';
+import { resolveCustomActivityChoice } from '#lib/server/custom-activities.js';
 import { LogUpdate } from '#lib/server/openapi/schemas.js';
 import { MAX_NOTE_LEN } from '#lib/server/env.js';
 
@@ -24,7 +26,9 @@ async function loadAllowedEvent(id: string, user: { id: string; role: UserRole }
 // PATCH: partial update of notes, durationMinutes and loggedAt. Fields left
 // out are unchanged; null clears notes or durationMinutes. Naturally
 // idempotent. Type and subtypes stay as logged: changing them needs the
-// species checks of the journal page and is out of scope here.
+// species checks of the journal page and is out of scope here. A duration on an
+// activity that doesn't take one is a 400, not dropped as on create: the client
+// asked to set that field.
 export const PATCH = apiRouteZod(
 	LogUpdate,
 	async ({ event, user, scope, locale, body }) => {
@@ -33,7 +37,15 @@ export const PATCH = apiRouteZod(
 
 		const set: Partial<typeof schema.dailyEvents.$inferInsert> = {};
 		if (body.notes !== undefined) set.notes = body.notes?.trim() || null;
-		if (body.durationMinutes !== undefined) set.durationMinutes = body.durationMinutes;
+		if (body.durationMinutes !== undefined) {
+			if (body.durationMinutes !== null) {
+				const choice = await resolveCustomActivityChoice(row);
+				if (!durationAllowed(row.type, choice.ok ? choice.custom : null)) {
+					error(400, t(locale, 'error.durationNotAllowed'), { code: 'invalidDuration' });
+				}
+			}
+			set.durationMinutes = body.durationMinutes;
+		}
 		if (body.loggedAt !== undefined) {
 			const parsed = parseLoggedAt(body.loggedAt);
 			if (!parsed) error(400, t(locale, 'error.invalidLoggedAt'), { code: 'invalidLoggedAt' });

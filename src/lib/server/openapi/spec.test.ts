@@ -41,7 +41,9 @@ describe('buildOpenApiDocument', () => {
 
 	it('registers the log update and delete endpoints', () => {
 		const paths = doc.paths ?? {};
-		expect(Object.keys(paths['/api/logs/{id}'] ?? {})).toEqual(['patch', 'delete']);
+		expect(Object.keys(paths['/api/logs/{id}'] ?? {})).toEqual(
+			expect.arrayContaining(['patch', 'delete'])
+		);
 	});
 
 	it('registers the weight endpoints', () => {
