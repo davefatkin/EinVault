@@ -5,6 +5,8 @@ import {
 	LogRequest,
 	LogResponse,
 	LogListResponse,
+	LogUpdate,
+	LoggedEvent,
 	ApiError,
 	JournalRequest,
 	JournalReadResponse,
@@ -114,6 +116,48 @@ export function buildOpenApiDocument() {
 			401: errorResponse('Missing or invalid token'),
 			403: errorResponse('writeScopeReadOnly / notAssigned'),
 			404: errorResponse('API disabled'),
+			429: errorResponse('Rate limited')
+		}
+	});
+
+	const logIdParam = z.object({ id: z.string().openapi({ description: 'Daily event id.' }) });
+
+	registry.registerPath({
+		method: 'patch',
+		path: '/api/logs/{id}',
+		tags: ['logs'],
+		summary: 'Update a logged daily event',
+		description:
+			'Partial update of notes, durationMinutes and loggedAt; fields left out are unchanged, null clears notes or durationMinutes. Type and subtypes cannot be changed here. Full-scope member or admin tokens only; caretaker tokens get 403. Safe to retry: the same body gives the same result.',
+		security: secured,
+		request: {
+			params: logIdParam,
+			body: { content: { 'application/json': { schema: LogUpdate } }, required: true }
+		},
+		responses: {
+			200: { description: 'OK', content: { 'application/json': { schema: LoggedEvent } } },
+			400: errorResponse('noteTooLong / invalidDuration / invalidLoggedAt / invalidBody'),
+			401: errorResponse('Missing or invalid token'),
+			403: errorResponse('writeScopeReadOnly / forbidden'),
+			404: errorResponse('notFound (also for events on companions the token cannot access)'),
+			429: errorResponse('Rate limited')
+		}
+	});
+
+	registry.registerPath({
+		method: 'delete',
+		path: '/api/logs/{id}',
+		tags: ['logs'],
+		summary: 'Delete a logged daily event',
+		description:
+			'Full-scope member or admin tokens only; caretaker tokens get 403. Not idempotent: retrying after a lost response returns 404.',
+		security: secured,
+		request: { params: logIdParam },
+		responses: {
+			204: { description: 'Deleted' },
+			401: errorResponse('Missing or invalid token'),
+			403: errorResponse('writeScopeReadOnly / forbidden'),
+			404: errorResponse('notFound (also for events on companions the token cannot access)'),
 			429: errorResponse('Rate limited')
 		}
 	});
