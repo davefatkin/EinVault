@@ -177,10 +177,9 @@ export function buildOpenApiDocument() {
 				companionId: z.string().openapi({ description: 'Required target companion.' }),
 				date: z.string().optional().openapi({ description: 'YYYY-MM-DD; defaults to today.' }),
 				caption: z.string().optional().openapi({ description: 'Optional caption.' }),
-				filename: z
-					.string()
-					.optional()
-					.openapi({ description: 'Optional original file name, kept for display.' })
+				filename: z.string().optional().openapi({
+					description: 'Optional original file name, kept for display; cut to 255 characters.'
+				})
 			}),
 			body: {
 				content: {
@@ -201,11 +200,12 @@ export function buildOpenApiDocument() {
 				content: { 'application/json': { schema: JournalPhotoResponse } }
 			},
 			400: errorResponse(
-				'noCompanions / invalidDate / captionTooLong / noFileProvided / invalidFileType / fileTooLarge / maxMediaExceeded'
+				'noCompanions / noTargets (unknown or archived companion) / invalidDate / captionTooLong / noFileProvided / invalidFileType / fileTooLarge / maxMediaExceeded'
 			),
 			401: errorResponse('Missing or invalid token'),
 			403: errorResponse('noActiveShift / notAssigned / forbidden (caretaker, not today)'),
 			404: errorResponse('API disabled'),
+			413: { description: 'Body larger than the server’s BODY_SIZE_LIMIT; no stable code' },
 			429: errorResponse('Rate limited')
 		}
 	});

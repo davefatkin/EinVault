@@ -64,14 +64,11 @@ export const POST: RequestHandler = async ({ request, params, locals }) => {
 	// on shift, matching the care journal save.
 	await assertCanWriteJournalMedia(locals, companionId, date);
 
-	const formData = await request.formData();
-	const file = formData.get('photo') as File | null;
-
 	const { media, url } = await addJournalMedia({
 		userId: locals.user.id,
 		companionId,
 		date,
-		file,
+		readFile: async () => (await request.formData()).get('photo') as File | null,
 		locale: locals.locale
 	});
 

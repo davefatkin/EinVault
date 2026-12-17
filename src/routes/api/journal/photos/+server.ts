@@ -8,12 +8,16 @@ import { addJournalMedia } from '#lib/server/journal-media-upload.js';
 import { exceedsLen, isValidDate } from '#lib/server/validation.js';
 import { MAX_NOTE_LEN } from '#lib/server/env.js';
 
+// Same cap as document uploads.
+const MAX_FILENAME_LEN = 255;
+
 // Bearer-token endpoint: add a photo or video to a companion's journal day.
 // The raw file is the request body, its Content-Type the media type
 // (image/jpeg, video/mp4, ...); companionId, date (YYYY-MM-DD, default today)
-// caption and filename (stored as the original name) go in the query string. A raw body rather than multipart because
-// Kit's CSRF check rejects form content types from clients that send no Origin,
-// which is every script and device. Same rules as the journal page upload:
+// caption and filename (stored as the original name) go in the query string. A
+// raw body rather than multipart because Kit's CSRF check rejects form content
+// types from clients that send no Origin, which is every script and device.
+// Same rules as the journal page upload:
 // the daily cap applies, and caretakers may only add to today's entry of an
 // assigned companion while on shift. Write-scope tokens may upload, like
 // POST /api/journal. Not idempotent: a retry adds a second copy.
@@ -40,20 +44,15 @@ export const POST = apiRoute(async ({ event, user, locale }) => {
 	const resolved = await authorizeCompanions({ id: user.id, role: user.role }, [companionId]);
 	if (!resolved.ok) throwCareError(resolved.code, locale);
 
-	// Read the body only after the cheap checks, so a rejected call never
-	// buffers an upload. prepareMediaUpload checks type, size and content.
-	const type = (event.request.headers.get('content-type') ?? '').split(';')[0].trim();
-	const bytes = await event.request.arrayBuffer().catch(() => null);
-	const file =
-		bytes && bytes.byteLength > 0
-			? new File([bytes], query.get('filename') || 'upload', { type })
-			: null;
+	const type = (event.request.headers.get('content-type') ?? '').split(';')[0].trim().toLowerCase();
+	const filename = (query.get('filename') ?? '').trim().slice(0, MAX_FILENAME_LEN);
 
 	const { media, url } = await addJournalMedia({
 		userId: user.id,
 		companionId,
 		date,
-		file,
+		// A body over BODY_SIZE_LIMIT throws Kit's 413 here; let it through.
+		readFile: async () => new File([await event.request.arrayBuffer()], filename, { type }),
 		caption,
 		locale
 	});
