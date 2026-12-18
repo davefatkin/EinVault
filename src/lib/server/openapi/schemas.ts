@@ -49,6 +49,23 @@ export const LogRequest = z
 
 export type LogRequestBody = z.infer<typeof LogRequest>;
 
+export const LogUpdate = z
+	.object({
+		notes: z.string().max(MAX_NOTE_LEN).nullable().optional().openapi({
+			description: 'New notes; null or an empty string clears them.'
+		}),
+		durationMinutes: z.number().int().positive().max(480).nullable().optional().openapi({
+			description:
+				'New duration in minutes; null clears it. Rejected with invalidDuration on an activity that takes no duration.'
+		}),
+		loggedAt: z.string().optional().openapi({
+			format: 'date-time',
+			description: 'ISO 8601; bounded to now-5y..now+1d.'
+		})
+	})
+	.strict()
+	.openapi('LogUpdate', { example: { notes: 'Evening walk', durationMinutes: 30 } });
+
 export const LogResponse = z
 	.object({
 		ids: z.array(z.string()),

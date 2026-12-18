@@ -1355,6 +1355,7 @@ const messages = {
 	'page.incident.continue': 'Continuer',
 	'error.resolvedBeforeStart': 'La date de résolution ne peut pas précéder le début.',
 	'error.invalidDuration': 'La durée doit être un nombre entier de minutes, au maximum 480.',
+	'error.durationNotAllowed': 'Cette activité n’accepte pas de durée.',
 	'error.invalidLoggedAt':
 		'loggedAt doit être une date-heure ISO 8601 valide dans la plage autorisée.',
 	'error.journalTooLong': 'L’entrée du journal est trop longue (max {max} caractères).',

@@ -6,6 +6,7 @@ import { test, expect } from '../lib/fixtures';
 import { createSeededDbNoShift, SEED } from '../lib/seed';
 import { startAppServer, type AppServer } from '../lib/app-server';
 import { bearerCall, createToken } from '../lib/api-tokens';
+import { archiveCompanion, createCompanionViaUi, deleteCompanionByName } from '../lib/companions';
 import { waitForHydration } from '../lib/hydration';
 import { insertMedication, deleteMedications, dosesFor } from '../lib/medications';
 
@@ -639,6 +640,146 @@ test.describe('api tokens', () => {
 		);
 		expect(writeGet.status()).toBe(403);
 		expect((await writeGet.json()).code).toBe('writeScopeReadOnly');
+	});
+
+	test('log update and delete; write-scope and caretaker tokens get 403', async ({
+		asMember,
+		asCaretaker,
+		app
+	}) => {
+		const raw = await createToken(asMember, 'Log edit bot');
+		const auth = { Authorization: `Bearer ${raw}` };
+		const created = await asMember.request.post(app.server.baseURL + '/api/logs', {
+			headers: auth,
+			data: { companionId: EIN, type: 'walk', notes: 'Morning walk', durationMinutes: 30 }
+		});
+		expect(created.status()).toBe(201);
+		const [id] = (await created.json()).ids;
+		const url = app.server.baseURL + `/api/logs/${id}`;
+
+		const patch = (headers: Record<string, string>, data: Record<string, unknown>) =>
+			asMember.request.patch(url, { headers, data });
+
+		const patched = await patch(auth, { notes: '  Evening walk  ', durationMinutes: null });
+		expect(patched.status()).toBe(200);
+		const body = await patched.json();
+		expect(body.id).toBe(id);
+		expect(body.type).toBe('walk');
+		expect(body.notes).toBe('Evening walk');
+		expect(body.durationMinutes).toBeNull();
+
+		const badDuration = await patch(auth, { durationMinutes: 481 });
+		expect(badDuration.status()).toBe(400);
+		expect((await badDuration.json()).code).toBe('invalidDuration');
+
+		const badField = await patch(auth, { type: 'meal' });
+		expect(badField.status()).toBe(400);
+
+		const writeRaw = await createToken(asMember, 'Log edit write bot', '/settings', 'write');
+		const writeAuth = { Authorization: `Bearer ${writeRaw}` };
+		const writePatch = await patch(writeAuth, { notes: 'x' });
+		expect(writePatch.status()).toBe(403);
+		expect((await writePatch.json()).code).toBe('writeScopeReadOnly');
+		const writeDel = await bearerCall('DELETE', url, { headers: writeAuth });
+		expect(writeDel.status()).toBe(403);
+		expect((await writeDel.json()).code).toBe('writeScopeReadOnly');
+
+		const careRaw = await createToken(asCaretaker, 'Log edit care bot', '/care/settings');
+		const careAuth = { Authorization: `Bearer ${careRaw}` };
+		const carePatch = await patch(careAuth, { notes: 'x' });
+		expect(carePatch.status()).toBe(403);
+		expect((await carePatch.json()).code).toBe('forbidden');
+		const careDel = await bearerCall('DELETE', url, { headers: careAuth });
+		expect(careDel.status()).toBe(403);
+		expect((await careDel.json()).code).toBe('forbidden');
+
+		const del = await bearerCall('DELETE', url, { headers: auth });
+		expect(del.status()).toBe(204);
+
+		const readBack = await asMember.request.get(
+			app.server.baseURL + `/api/logs?companionId=${EIN}`,
+			{ headers: auth }
+		);
+		const { events } = await readBack.json();
+		expect(events.some((e: { id: string }) => e.id === id)).toBe(false);
+
+		// Not idempotent: a retry after a lost response gets 404.
+		const again = await bearerCall('DELETE', url, { headers: auth });
+		expect(again.status()).toBe(404);
+		expect((await again.json()).code).toBe('notFound');
+		const patchGone = await patch(auth, { notes: 'x' });
+		expect(patchGone.status()).toBe(404);
+	});
+
+	test('log update rejects a duration on an activity that takes none', async ({
+		asMember,
+		app
+	}) => {
+		const raw = await createToken(asMember, 'Log duration bot');
+		const headers = { Authorization: `Bearer ${raw}` };
+		const create = async (data: Record<string, unknown>) => {
+			const res = await asMember.request.post(app.server.baseURL + '/api/logs', {
+				headers,
+				data: { companionId: EIN, ...data }
+			});
+			expect(res.status()).toBe(201);
+			return (await res.json()).ids[0] as string;
+		};
+		const patch = (id: string, data: Record<string, unknown>) =>
+			asMember.request.patch(app.server.baseURL + `/api/logs/${id}`, { headers, data });
+
+		// ca-brush has hasDuration: false, ca-scent has it on.
+		const mealId = await create({ type: 'meal' });
+		const brushId = await create({ type: 'other', customActivityId: 'ca-brush' });
+		for (const id of [mealId, brushId]) {
+			const rejected = await patch(id, { notes: 'not saved', durationMinutes: 30 });
+			expect(rejected.status()).toBe(400);
+			expect((await rejected.json()).code).toBe('invalidDuration');
+
+			// Clearing is fine, and the rejected call above wrote nothing.
+			const cleared = await patch(id, { durationMinutes: null });
+			expect(cleared.status()).toBe(200);
+			expect(await cleared.json()).toMatchObject({ notes: null, durationMinutes: null });
+		}
+
+		const scentId = await create({ type: 'other', customActivityId: 'ca-scent' });
+		const allowed = await patch(scentId, { durationMinutes: 25 });
+		expect(allowed.status()).toBe(200);
+		expect((await allowed.json()).durationMinutes).toBe(25);
+	});
+
+	test('log update and delete read as 404 for an event on an archived companion', async ({
+		asMember,
+		app
+	}) => {
+		const name = 'Archived Log Dog';
+		const companionId = await createCompanionViaUi(asMember, name);
+		try {
+			const raw = await createToken(asMember, 'Archived log bot');
+			const headers = { Authorization: `Bearer ${raw}` };
+			const created = await asMember.request.post(app.server.baseURL + '/api/logs', {
+				headers,
+				data: { companionId, type: 'walk' }
+			});
+			expect(created.status()).toBe(201);
+			const [id] = (await created.json()).ids;
+			archiveCompanion(app.dataDir, companionId);
+
+			// Same answer as an id that doesn't exist, so ids can't be probed.
+			const bodies: unknown[] = [];
+			for (const eventId of [id, 'no-such-event']) {
+				const url = app.server.baseURL + `/api/logs/${eventId}`;
+				const patched = await asMember.request.patch(url, { headers, data: { notes: 'x' } });
+				expect(patched.status()).toBe(404);
+				const deleted = await bearerCall('DELETE', url, { headers });
+				expect(deleted.status()).toBe(404);
+				bodies.push(await patched.json(), await deleted.json());
+			}
+			expect(bodies[0]).toMatchObject({ code: 'notFound' });
+			for (const body of bodies) expect(body).toEqual(bodies[0]);
+		} finally {
+			deleteCompanionByName(app.dataDir, name);
+		}
 	});
 
 	test('weight delete removes an entry; write-scope and caretaker tokens get 403', async ({
