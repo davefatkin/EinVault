@@ -49,6 +49,23 @@ export const LogRequest = z
 
 export type LogRequestBody = z.infer<typeof LogRequest>;
 
+export const LogUpdate = z
+	.object({
+		notes: z.string().max(MAX_NOTE_LEN).nullable().optional().openapi({
+			description: 'New notes; null or an empty string clears them.'
+		}),
+		durationMinutes: z.number().int().positive().max(480).nullable().optional().openapi({
+			description:
+				'New duration in minutes; null clears it. Rejected with invalidDuration on an activity that takes no duration.'
+		}),
+		loggedAt: z.string().optional().openapi({
+			format: 'date-time',
+			description: 'ISO 8601; bounded to now-5y..now+1d.'
+		})
+	})
+	.strict()
+	.openapi('LogUpdate', { example: { notes: 'Evening walk', durationMinutes: 30 } });
+
 export const LogResponse = z
 	.object({
 		ids: z.array(z.string()),
@@ -153,6 +170,20 @@ export const JournalEntry = z
 export const JournalReadResponse = z
 	.object({ entry: JournalEntry.nullable() })
 	.openapi('JournalReadResponse');
+
+export const JournalPhotoResponse = z
+	.object({
+		id: z.string(),
+		companionId: z.string(),
+		date: z.string().openapi({ description: 'YYYY-MM-DD.' }),
+		mediaType: z.enum(['photo', 'video']),
+		status: z.enum(['ready', 'processing', 'claimed', 'failed']).openapi({
+			description: 'processing while a video waits for transcoding.'
+		}),
+		caption: z.string().nullable(),
+		url: z.string().openapi({ description: 'Path to fetch the stored file (session auth).' })
+	})
+	.openapi('JournalPhotoResponse');
 
 export const JournalWriteResponse = z
 	.object({ id: z.string(), companionId: z.string(), date: z.string() })

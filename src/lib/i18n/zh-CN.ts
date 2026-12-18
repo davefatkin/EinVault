@@ -1296,6 +1296,7 @@ const messages = {
 	'page.incident.continue': '继续',
 	'error.resolvedBeforeStart': '解决日期不能早于开始日期。',
 	'error.invalidDuration': '时长必须为整数分钟，最多 480 分钟。',
+	'error.durationNotAllowed': '此活动不支持时长。',
 	'error.invalidLoggedAt': 'loggedAt 必须为允许范围内的有效 ISO 8601 日期时间。',
 	'error.journalTooLong': '日记过长（最多 {max} 个字符）。',
 	'error.invalidMood': 'mood 必须为 great、good、meh、off 或 sick 之一。',

@@ -28,6 +28,9 @@ vi.mock('#lib/server/storage/media-upload.js', () => ({
 vi.mock('#lib/server/storage/media-blobs.js', () => ({ deleteMediaBlobs: vi.fn(async () => {}) }));
 vi.mock('#lib/server/video/worker.js', () => ({ kickWorker: vi.fn() }));
 
+const { prepareMediaUpload } = await import('#lib/server/storage/media-upload.js');
+const { MAX_DAILY_MEDIA } = await import('#lib/server/env.js');
+const { addJournalMedia } = await import('#lib/server/journal-media-upload.js');
 const { POST, PATCH, DELETE } = await import('./+server');
 const { POST: POST_IMMICH } = await import('./from-immich/+server');
 
@@ -87,6 +90,65 @@ describe('journal photos endpoint on the media table', () => {
 		const row = await db.query.media.findFirst({ where: eq(schema.media.id, body.id) });
 		expect(row?.entryId).not.toBeNull();
 		expect(row?.noteId).toBeNull();
+	});
+
+	const entriesOn = (date: string) =>
+		db.query.journalEntries.findMany({
+			where: and(eq(schema.journalEntries.companionId, C), eq(schema.journalEntries.date, date))
+		});
+	const upload = (date: string) => {
+		const fd = new FormData();
+		fd.set('photo', new File([new Uint8Array([1])], 'a.jpg', { type: 'image/jpeg' }));
+		const e = event('POST', { body: fd }) as unknown as {
+			params: { date: string };
+			request: Request;
+		};
+		e.params.date = date;
+		return e;
+	};
+
+	it('POST leaves no entry behind when the file is rejected', async () => {
+		vi.mocked(prepareMediaUpload).mockRejectedValueOnce({ status: 400 });
+		expect(await statusOf(POST(upload('2026-05-10') as never))).toBe(400);
+		expect(await entriesOn('2026-05-10')).toHaveLength(0);
+	});
+
+	it('parallel uploads on a new day share one entry', async () => {
+		// Called directly so both run in lockstep; reading a form body would stagger them.
+		const add = () =>
+			addJournalMedia({
+				userId: USER.id,
+				companionId: C,
+				date: '2026-05-11',
+				readFile: async () => new File([new Uint8Array([1])], 'a.jpg', { type: 'image/jpeg' }),
+				locale: 'en'
+			});
+		const added = await Promise.all([add(), add()]);
+		const entries = await entriesOn('2026-05-11');
+		expect(entries).toHaveLength(1);
+		const media = await db.query.media.findMany({
+			where: eq(schema.media.entryId, entries[0].id)
+		});
+		expect(media.map((m) => m.id).sort()).toEqual(added.map((r) => r.media.id).sort());
+	});
+
+	it('POST over the daily cap is rejected before the body is read', async () => {
+		await db
+			.insert(schema.journalEntries)
+			.values({ id: 'je-cap', companionId: C, date: '2026-05-12' });
+		await db.insert(schema.media).values(
+			Array.from({ length: MAX_DAILY_MEDIA }, (_, i) => ({
+				id: `jm-cap-${i}`,
+				entryId: 'je-cap',
+				filename: `jm-cap-${i}.jpg`,
+				mimeType: 'image/jpeg',
+				sizeBytes: 1,
+				loggedBy: USER.id
+			}))
+		);
+		const e = upload('2026-05-12');
+		expect(await statusOf(POST(e as never))).toBe(400);
+		expect(e.request.bodyUsed).toBe(false);
 	});
 
 	it('PATCH and DELETE 404 for a note media id', async () => {

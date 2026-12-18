@@ -1366,6 +1366,7 @@ const messages = {
 	'page.incident.continue': 'Pokračovat',
 	'error.resolvedBeforeStart': 'Datum vyřešení nemůže být před začátkem.',
 	'error.invalidDuration': 'Doba trvání musí být celé číslo v minutách, maximálně 480.',
+	'error.durationNotAllowed': 'Tato aktivita nemá dobu trvání.',
 	'error.invalidLoggedAt':
 		'loggedAt musí být platné datum a čas ve formátu ISO 8601 v povoleném rozsahu.',
 	'error.journalTooLong': 'Záznam v deníku je příliš dlouhý (max. {max} znaků).',

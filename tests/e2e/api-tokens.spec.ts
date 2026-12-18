@@ -1,11 +1,14 @@
-import { test as base } from '@playwright/test';
+import { test as base, request as pwRequest } from '@playwright/test';
 import Database from 'better-sqlite3';
 import fs from 'node:fs';
+import http from 'node:http';
 import path from 'node:path';
 import { test, expect } from '../lib/fixtures';
 import { createSeededDbNoShift, SEED } from '../lib/seed';
 import { startAppServer, type AppServer } from '../lib/app-server';
 import { bearerCall, createToken } from '../lib/api-tokens';
+import { archiveCompanion, createCompanionViaUi, deleteCompanionByName } from '../lib/companions';
+import { PNG_BYTES } from '../lib/files';
 import { waitForHydration } from '../lib/hydration';
 import { insertMedication, deleteMedications, dosesFor } from '../lib/medications';
 
@@ -639,6 +642,269 @@ test.describe('api tokens', () => {
 		);
 		expect(writeGet.status()).toBe(403);
 		expect((await writeGet.json()).code).toBe('writeScopeReadOnly');
+	});
+
+	test('log update and delete; write-scope and caretaker tokens get 403', async ({
+		asMember,
+		asCaretaker,
+		app
+	}) => {
+		const raw = await createToken(asMember, 'Log edit bot');
+		const auth = { Authorization: `Bearer ${raw}` };
+		const created = await asMember.request.post(app.server.baseURL + '/api/logs', {
+			headers: auth,
+			data: { companionId: EIN, type: 'walk', notes: 'Morning walk', durationMinutes: 30 }
+		});
+		expect(created.status()).toBe(201);
+		const [id] = (await created.json()).ids;
+		const url = app.server.baseURL + `/api/logs/${id}`;
+
+		const patch = (headers: Record<string, string>, data: Record<string, unknown>) =>
+			asMember.request.patch(url, { headers, data });
+
+		const patched = await patch(auth, { notes: '  Evening walk  ', durationMinutes: null });
+		expect(patched.status()).toBe(200);
+		const body = await patched.json();
+		expect(body.id).toBe(id);
+		expect(body.type).toBe('walk');
+		expect(body.notes).toBe('Evening walk');
+		expect(body.durationMinutes).toBeNull();
+
+		const badDuration = await patch(auth, { durationMinutes: 481 });
+		expect(badDuration.status()).toBe(400);
+		expect((await badDuration.json()).code).toBe('invalidDuration');
+
+		const badField = await patch(auth, { type: 'meal' });
+		expect(badField.status()).toBe(400);
+
+		const writeRaw = await createToken(asMember, 'Log edit write bot', '/settings', 'write');
+		const writeAuth = { Authorization: `Bearer ${writeRaw}` };
+		const writePatch = await patch(writeAuth, { notes: 'x' });
+		expect(writePatch.status()).toBe(403);
+		expect((await writePatch.json()).code).toBe('writeScopeReadOnly');
+		const writeDel = await bearerCall('DELETE', url, { headers: writeAuth });
+		expect(writeDel.status()).toBe(403);
+		expect((await writeDel.json()).code).toBe('writeScopeReadOnly');
+
+		const careRaw = await createToken(asCaretaker, 'Log edit care bot', '/care/settings');
+		const careAuth = { Authorization: `Bearer ${careRaw}` };
+		const carePatch = await patch(careAuth, { notes: 'x' });
+		expect(carePatch.status()).toBe(403);
+		expect((await carePatch.json()).code).toBe('forbidden');
+		const careDel = await bearerCall('DELETE', url, { headers: careAuth });
+		expect(careDel.status()).toBe(403);
+		expect((await careDel.json()).code).toBe('forbidden');
+
+		const del = await bearerCall('DELETE', url, { headers: auth });
+		expect(del.status()).toBe(204);
+
+		const readBack = await asMember.request.get(
+			app.server.baseURL + `/api/logs?companionId=${EIN}`,
+			{ headers: auth }
+		);
+		const { events } = await readBack.json();
+		expect(events.some((e: { id: string }) => e.id === id)).toBe(false);
+
+		// Not idempotent: a retry after a lost response gets 404.
+		const again = await bearerCall('DELETE', url, { headers: auth });
+		expect(again.status()).toBe(404);
+		expect((await again.json()).code).toBe('notFound');
+		const patchGone = await patch(auth, { notes: 'x' });
+		expect(patchGone.status()).toBe(404);
+	});
+
+	test('log update rejects a duration on an activity that takes none', async ({
+		asMember,
+		app
+	}) => {
+		const raw = await createToken(asMember, 'Log duration bot');
+		const headers = { Authorization: `Bearer ${raw}` };
+		const create = async (data: Record<string, unknown>) => {
+			const res = await asMember.request.post(app.server.baseURL + '/api/logs', {
+				headers,
+				data: { companionId: EIN, ...data }
+			});
+			expect(res.status()).toBe(201);
+			return (await res.json()).ids[0] as string;
+		};
+		const patch = (id: string, data: Record<string, unknown>) =>
+			asMember.request.patch(app.server.baseURL + `/api/logs/${id}`, { headers, data });
+
+		// ca-brush has hasDuration: false, ca-scent has it on.
+		const mealId = await create({ type: 'meal' });
+		const brushId = await create({ type: 'other', customActivityId: 'ca-brush' });
+		for (const id of [mealId, brushId]) {
+			const rejected = await patch(id, { notes: 'not saved', durationMinutes: 30 });
+			expect(rejected.status()).toBe(400);
+			expect((await rejected.json()).code).toBe('invalidDuration');
+
+			// Clearing is fine, and the rejected call above wrote nothing.
+			const cleared = await patch(id, { durationMinutes: null });
+			expect(cleared.status()).toBe(200);
+			expect(await cleared.json()).toMatchObject({ notes: null, durationMinutes: null });
+		}
+
+		const scentId = await create({ type: 'other', customActivityId: 'ca-scent' });
+		const allowed = await patch(scentId, { durationMinutes: 25 });
+		expect(allowed.status()).toBe(200);
+		expect((await allowed.json()).durationMinutes).toBe(25);
+	});
+
+	test('log update and delete read as 404 for an event on an archived companion', async ({
+		asMember,
+		app
+	}) => {
+		const name = 'Archived Log Dog';
+		const companionId = await createCompanionViaUi(asMember, name);
+		try {
+			const raw = await createToken(asMember, 'Archived log bot');
+			const headers = { Authorization: `Bearer ${raw}` };
+			const created = await asMember.request.post(app.server.baseURL + '/api/logs', {
+				headers,
+				data: { companionId, type: 'walk' }
+			});
+			expect(created.status()).toBe(201);
+			const [id] = (await created.json()).ids;
+			archiveCompanion(app.dataDir, companionId);
+
+			// Same answer as an id that doesn't exist, so ids can't be probed.
+			const bodies: unknown[] = [];
+			for (const eventId of [id, 'no-such-event']) {
+				const url = app.server.baseURL + `/api/logs/${eventId}`;
+				const patched = await asMember.request.patch(url, { headers, data: { notes: 'x' } });
+				expect(patched.status()).toBe(404);
+				const deleted = await bearerCall('DELETE', url, { headers });
+				expect(deleted.status()).toBe(404);
+				bodies.push(await patched.json(), await deleted.json());
+			}
+			expect(bodies[0]).toMatchObject({ code: 'notFound' });
+			for (const body of bodies) expect(body).toEqual(bodies[0]);
+		} finally {
+			deleteCompanionByName(app.dataDir, name);
+		}
+	});
+
+	test('journal photo upload takes a raw body from a client with no Origin', async ({
+		asMember,
+		asCaretaker,
+		app
+	}) => {
+		const raw = await createToken(asMember, 'Journal photo bot');
+		const date = '2020-03-04';
+		const upload = async (
+			token: string,
+			query: string,
+			body: Buffer = PNG_BYTES,
+			type = 'image/png'
+		) => {
+			// A cookie-less context sends no Origin, like curl or a device.
+			const ctx = await pwRequest.newContext();
+			try {
+				const res = await ctx.post(app.server.baseURL + `/api/journal/photos?${query}`, {
+					headers: { Authorization: `Bearer ${token}`, 'Content-Type': type },
+					data: body
+				});
+				return { status: res.status(), json: await res.json() };
+			} finally {
+				await ctx.dispose();
+			}
+		};
+
+		const ok = await upload(
+			raw,
+			`companionId=${EIN}&date=${date}&caption=${encodeURIComponent('Walk map')}&filename=map.png`
+		);
+		expect(ok.status).toBe(201);
+		expect(ok.json).toMatchObject({
+			companionId: EIN,
+			date,
+			mediaType: 'photo',
+			status: 'ready',
+			caption: 'Walk map'
+		});
+		expect(ok.json.url).toMatch(new RegExp(`^/api/photos/journal/${EIN}/${date}/.+\\.jpg$`));
+
+		const listed = await asMember.request.get(
+			app.server.baseURL + `/api/companions/${EIN}/journal/${date}/photos`
+		);
+		const { photos } = await listed.json();
+		expect(photos.some((p: { id: string }) => p.id === ok.json.id)).toBe(true);
+
+		const writeRaw = await createToken(asMember, 'Journal photo write bot', '/settings', 'write');
+		expect((await upload(writeRaw, `companionId=${EIN}&date=${date}`)).status).toBe(201);
+
+		const noCompanion = await upload(raw, `date=${date}`);
+		expect(noCompanion.status).toBe(400);
+		expect(noCompanion.json.code).toBe('noCompanions');
+
+		const badType = await upload(
+			raw,
+			`companionId=${EIN}&date=${date}`,
+			Buffer.from('hello'),
+			'application/pdf'
+		);
+		expect(badType.status).toBe(400);
+		expect(badType.json.code).toBe('invalidFileType');
+
+		const empty = await upload(raw, `companionId=${EIN}&date=${date}`, Buffer.alloc(0));
+		expect(empty.status).toBe(400);
+		expect(empty.json.code).toBe('noFileProvided');
+
+		// A rejected file must not leave an empty entry for the day.
+		const rejectedDate = '2020-03-05';
+		for (const [body, type] of [
+			[Buffer.from('hello'), 'application/pdf'],
+			[Buffer.alloc(0), 'image/png']
+		] as const) {
+			const rejected = await upload(raw, `companionId=${EIN}&date=${rejectedDate}`, body, type);
+			expect(rejected.status).toBe(400);
+		}
+		const entry = await asMember.request.get(
+			app.server.baseURL + `/api/journal?companionId=${EIN}&date=${rejectedDate}`,
+			{ headers: { Authorization: `Bearer ${raw}` } }
+		);
+		expect((await entry.json()).entry).toBeNull();
+
+		// The Content-Type is case-insensitive, a missing filename stays null and
+		// a long one is cut.
+		const nameDate = '2020-03-06';
+		const query = `companionId=${EIN}&date=${nameDate}`;
+		const unnamed = await upload(raw, query, PNG_BYTES, 'Image/PNG');
+		expect(unnamed.status).toBe(201);
+		const named = await upload(raw, `${query}&filename=${'a'.repeat(300)}`);
+		expect(named.status).toBe(201);
+		const sqlite = new Database(path.join(app.dataDir, 'einvault.db'));
+		try {
+			const originalName = (id: string) =>
+				sqlite.prepare('SELECT original_name FROM media WHERE id = ?').pluck().get(id);
+			expect(originalName(unnamed.json.id)).toBeNull();
+			expect(originalName(named.json.id)).toBe('a'.repeat(255));
+		} finally {
+			sqlite.close();
+		}
+
+		// Caretakers may only add to today's entry, as on the care page.
+		const careRaw = await createToken(asCaretaker, 'Journal photo care bot', '/care/settings');
+		const careOld = await upload(careRaw, `companionId=${EIN}&date=${date}`);
+		expect(careOld.status).toBe(403);
+		expect(careOld.json.code).toBe('forbidden');
+
+		// An unknown companion and an archived one read the same.
+		const name = 'Archived Photo Dog';
+		const archivedId = await createCompanionViaUi(asMember, name);
+		try {
+			archiveCompanion(app.dataDir, archivedId);
+			for (const id of [archivedId, 'no-such-companion']) {
+				const member = await upload(raw, `companionId=${id}&date=${date}`);
+				expect(member.status).toBe(400);
+				expect(member.json.code).toBe('noTargets');
+				const caretaker = await upload(careRaw, `companionId=${id}`);
+				expect(caretaker.status).toBe(403);
+				expect(caretaker.json.code).toBe('notAssigned');
+			}
+		} finally {
+			deleteCompanionByName(app.dataDir, name);
+		}
 	});
 
 	test('weight delete removes an entry; write-scope and caretaker tokens get 403', async ({
@@ -1678,3 +1944,48 @@ offShiftTest(
 		}
 	}
 );
+
+test('journal photo upload over BODY_SIZE_LIMIT is 413, not noFileProvided', async ({
+	browser
+}, testInfo) => {
+	const dir = path.join(REPO_ROOT, '.test-data', `api-tokens-body-limit-${testInfo.testId}`);
+	const dbPath = createSeededDbNoShift(dir);
+	let server: AppServer | undefined;
+	try {
+		server = await startAppServer({ dbPath, env: { BODY_SIZE_LIMIT: '1M' } });
+		const { baseURL } = server;
+		const ctx = await browser.newContext({ baseURL });
+		const page = await ctx.newPage();
+		await page.goto('/auth/login');
+		await page.getByLabel('Username').fill(SEED.member.username);
+		await page.getByLabel('Password').fill(SEED.password);
+		await page.getByRole('button', { name: 'Sign in' }).click();
+		await expect(page.getByLabel('Username')).toHaveCount(0, { timeout: 10_000 });
+		const raw = await createToken(page, 'Body limit bot');
+		await ctx.close();
+
+		const body = Buffer.concat([PNG_BYTES, Buffer.alloc(2 * 1024 * 1024)]);
+		// node:http, since the server may answer before the body is fully sent.
+		const post = (headers: Record<string, string | number>) =>
+			new Promise<number | undefined>((resolve, reject) => {
+				const req = http.request(
+					`${baseURL}/api/journal/photos?companionId=${EIN}&date=2020-03-04`,
+					{
+						method: 'POST',
+						headers: { Authorization: `Bearer ${raw}`, 'Content-Type': 'image/png', ...headers }
+					},
+					(res) => {
+						res.resume();
+						resolve(res.statusCode);
+					}
+				);
+				req.on('error', reject);
+				req.end(body);
+			});
+		expect(await post({ 'Content-Length': body.length })).toBe(413);
+		expect(await post({ 'Transfer-Encoding': 'chunked' })).toBe(413);
+	} finally {
+		await server?.stop();
+		fs.rmSync(dir, { recursive: true, force: true });
+	}
+});

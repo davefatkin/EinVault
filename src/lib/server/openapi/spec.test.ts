@@ -39,12 +39,28 @@ describe('buildOpenApiDocument', () => {
 		);
 	});
 
+	it('registers the log update and delete endpoints', () => {
+		const paths = doc.paths ?? {};
+		expect(Object.keys(paths['/api/logs/{id}'] ?? {})).toEqual(
+			expect.arrayContaining(['patch', 'delete'])
+		);
+	});
+
 	it('registers the weight endpoints', () => {
 		const paths = doc.paths ?? {};
 		expect(Object.keys(paths['/api/weight'] ?? {})).toEqual(
 			expect.arrayContaining(['get', 'post'])
 		);
 		expect(Object.keys(paths['/api/weight/{id}'] ?? {})).toEqual(['delete']);
+	});
+
+	it('registers the journal photo upload as a raw-body endpoint', () => {
+		const paths = doc.paths ?? {};
+		const post = paths['/api/journal/photos']?.post;
+		expect(post).toBeDefined();
+		const types = Object.keys((post?.requestBody as { content: Record<string, unknown> }).content);
+		expect(types).toEqual(expect.arrayContaining(['image/jpeg', 'video/mp4']));
+		expect(types).not.toContain('multipart/form-data');
 	});
 
 	it('documents invalidBody on the note write endpoints', () => {
