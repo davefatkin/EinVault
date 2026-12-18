@@ -27,17 +27,18 @@ export async function prepareMediaUpload(
 	mediaId: string,
 	locale: Locale
 ): Promise<PreparedMedia> {
-	if (!file || file.size === 0) error(400, t(locale, 'error.noFileProvided'));
+	if (!file || file.size === 0)
+		error(400, t(locale, 'error.noFileProvided'), { code: 'noFileProvided' });
 
 	const isVideo = isAllowedVideoMime(file.type);
 	if (!isVideo && !ALLOWED_IMAGE_TYPES.includes(file.type))
-		error(400, t(locale, 'error.invalidFileType'));
+		error(400, t(locale, 'error.invalidFileType'), { code: 'invalidFileType' });
 
 	if (isVideo) {
 		if (file.size > MAX_VIDEO_SIZE)
-			error(400, t(locale, 'error.fileTooLarge', { max: VIDEO_MAX_MB }));
+			error(400, t(locale, 'error.fileTooLarge', { max: VIDEO_MAX_MB }), { code: 'fileTooLarge' });
 	} else if (file.size > MAX_IMAGE_SIZE) {
-		error(400, t(locale, 'error.fileTooLarge', { max: UPLOAD_MAX_MB }));
+		error(400, t(locale, 'error.fileTooLarge', { max: UPLOAD_MAX_MB }), { code: 'fileTooLarge' });
 	}
 
 	const raw = Buffer.from(await file.arrayBuffer());
@@ -48,13 +49,15 @@ export async function prepareMediaUpload(
 	if (isVideo) {
 		// Confirm the bytes match the declared container before trusting the
 		// client mime type (we store videos as-is, with no re-encode to sanitize).
-		if (!looksLikeVideo(raw, file.type)) error(400, t(locale, 'error.invalidFileType'));
+		if (!looksLikeVideo(raw, file.type))
+			error(400, t(locale, 'error.invalidFileType'), { code: 'invalidFileType' });
 		processed = raw;
 		ext = videoExtFromMime(file.type);
 		mimeType = file.type;
 	} else if (file.type === 'image/gif') {
 		const sig = raw.slice(0, 6).toString('ascii');
-		if (sig !== 'GIF87a' && sig !== 'GIF89a') error(400, t(locale, 'error.invalidGifFile'));
+		if (sig !== 'GIF87a' && sig !== 'GIF89a')
+			error(400, t(locale, 'error.invalidGifFile'), { code: 'invalidFileType' });
 		// Truncate at the GIF terminator byte (0x3B) to strip trailing data
 		const termIdx = raw.lastIndexOf(0x3b);
 		processed = termIdx !== -1 ? raw.slice(0, termIdx + 1) : raw;

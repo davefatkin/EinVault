@@ -11,6 +11,7 @@ import {
 	JournalRequest,
 	JournalReadResponse,
 	JournalWriteResponse,
+	JournalPhotoResponse,
 	QuickLogList,
 	CustomActivityList,
 	ExecuteResponse,
@@ -158,6 +159,53 @@ export function buildOpenApiDocument() {
 			401: errorResponse('Missing or invalid token'),
 			403: errorResponse('writeScopeReadOnly / forbidden'),
 			404: errorResponse('notFound (also for events on companions the token cannot access)'),
+			429: errorResponse('Rate limited')
+		}
+	});
+
+	const binaryFile = z.string().openapi({ format: 'binary' });
+	registry.registerPath({
+		method: 'post',
+		path: '/api/journal/photos',
+		tags: ['journal'],
+		summary: "Add a photo or video to a companion's journal day",
+		description:
+			"The raw file is the request body and its Content-Type the media type; this is not a multipart upload. Images are resized and re-encoded as JPEG (GIFs are kept). Creates the day's journal entry if there is none. Counts toward the daily media cap. Caretaker tokens may only add to today's entry of an assigned companion while on shift. Not idempotent: a retry adds a second copy.",
+		security: secured,
+		request: {
+			query: z.object({
+				companionId: z.string().openapi({ description: 'Required target companion.' }),
+				date: z.string().optional().openapi({ description: 'YYYY-MM-DD; defaults to today.' }),
+				caption: z.string().optional().openapi({ description: 'Optional caption.' }),
+				filename: z.string().optional().openapi({
+					description: 'Optional original file name, kept for display; cut to 255 characters.'
+				})
+			}),
+			body: {
+				content: {
+					'image/jpeg': { schema: binaryFile },
+					'image/png': { schema: binaryFile },
+					'image/webp': { schema: binaryFile },
+					'image/gif': { schema: binaryFile },
+					'video/mp4': { schema: binaryFile },
+					'video/webm': { schema: binaryFile },
+					'video/quicktime': { schema: binaryFile }
+				},
+				required: true
+			}
+		},
+		responses: {
+			201: {
+				description: 'Created',
+				content: { 'application/json': { schema: JournalPhotoResponse } }
+			},
+			400: errorResponse(
+				'noCompanions / noTargets (unknown or archived companion) / invalidDate / captionTooLong / noFileProvided / invalidFileType / fileTooLarge / maxMediaExceeded'
+			),
+			401: errorResponse('Missing or invalid token'),
+			403: errorResponse('noActiveShift / notAssigned / forbidden (caretaker, not today)'),
+			404: errorResponse('API disabled'),
+			413: { description: 'Body larger than the server’s BODY_SIZE_LIMIT; no stable code' },
 			429: errorResponse('Rate limited')
 		}
 	});

@@ -1,12 +1,14 @@
-import { test as base } from '@playwright/test';
+import { test as base, request as pwRequest } from '@playwright/test';
 import Database from 'better-sqlite3';
 import fs from 'node:fs';
+import http from 'node:http';
 import path from 'node:path';
 import { test, expect } from '../lib/fixtures';
 import { createSeededDbNoShift, SEED } from '../lib/seed';
 import { startAppServer, type AppServer } from '../lib/app-server';
 import { bearerCall, createToken } from '../lib/api-tokens';
 import { archiveCompanion, createCompanionViaUi, deleteCompanionByName } from '../lib/companions';
+import { PNG_BYTES } from '../lib/files';
 import { waitForHydration } from '../lib/hydration';
 import { insertMedication, deleteMedications, dosesFor } from '../lib/medications';
 
@@ -777,6 +779,129 @@ test.describe('api tokens', () => {
 			}
 			expect(bodies[0]).toMatchObject({ code: 'notFound' });
 			for (const body of bodies) expect(body).toEqual(bodies[0]);
+		} finally {
+			deleteCompanionByName(app.dataDir, name);
+		}
+	});
+
+	test('journal photo upload takes a raw body from a client with no Origin', async ({
+		asMember,
+		asCaretaker,
+		app
+	}) => {
+		const raw = await createToken(asMember, 'Journal photo bot');
+		const date = '2020-03-04';
+		const upload = async (
+			token: string,
+			query: string,
+			body: Buffer = PNG_BYTES,
+			type = 'image/png'
+		) => {
+			// A cookie-less context sends no Origin, like curl or a device.
+			const ctx = await pwRequest.newContext();
+			try {
+				const res = await ctx.post(app.server.baseURL + `/api/journal/photos?${query}`, {
+					headers: { Authorization: `Bearer ${token}`, 'Content-Type': type },
+					data: body
+				});
+				return { status: res.status(), json: await res.json() };
+			} finally {
+				await ctx.dispose();
+			}
+		};
+
+		const ok = await upload(
+			raw,
+			`companionId=${EIN}&date=${date}&caption=${encodeURIComponent('Walk map')}&filename=map.png`
+		);
+		expect(ok.status).toBe(201);
+		expect(ok.json).toMatchObject({
+			companionId: EIN,
+			date,
+			mediaType: 'photo',
+			status: 'ready',
+			caption: 'Walk map'
+		});
+		expect(ok.json.url).toMatch(new RegExp(`^/api/photos/journal/${EIN}/${date}/.+\\.jpg$`));
+
+		const listed = await asMember.request.get(
+			app.server.baseURL + `/api/companions/${EIN}/journal/${date}/photos`
+		);
+		const { photos } = await listed.json();
+		expect(photos.some((p: { id: string }) => p.id === ok.json.id)).toBe(true);
+
+		const writeRaw = await createToken(asMember, 'Journal photo write bot', '/settings', 'write');
+		expect((await upload(writeRaw, `companionId=${EIN}&date=${date}`)).status).toBe(201);
+
+		const noCompanion = await upload(raw, `date=${date}`);
+		expect(noCompanion.status).toBe(400);
+		expect(noCompanion.json.code).toBe('noCompanions');
+
+		const badType = await upload(
+			raw,
+			`companionId=${EIN}&date=${date}`,
+			Buffer.from('hello'),
+			'application/pdf'
+		);
+		expect(badType.status).toBe(400);
+		expect(badType.json.code).toBe('invalidFileType');
+
+		const empty = await upload(raw, `companionId=${EIN}&date=${date}`, Buffer.alloc(0));
+		expect(empty.status).toBe(400);
+		expect(empty.json.code).toBe('noFileProvided');
+
+		// A rejected file must not leave an empty entry for the day.
+		const rejectedDate = '2020-03-05';
+		for (const [body, type] of [
+			[Buffer.from('hello'), 'application/pdf'],
+			[Buffer.alloc(0), 'image/png']
+		] as const) {
+			const rejected = await upload(raw, `companionId=${EIN}&date=${rejectedDate}`, body, type);
+			expect(rejected.status).toBe(400);
+		}
+		const entry = await asMember.request.get(
+			app.server.baseURL + `/api/journal?companionId=${EIN}&date=${rejectedDate}`,
+			{ headers: { Authorization: `Bearer ${raw}` } }
+		);
+		expect((await entry.json()).entry).toBeNull();
+
+		// The Content-Type is case-insensitive, a missing filename stays null and
+		// a long one is cut.
+		const nameDate = '2020-03-06';
+		const query = `companionId=${EIN}&date=${nameDate}`;
+		const unnamed = await upload(raw, query, PNG_BYTES, 'Image/PNG');
+		expect(unnamed.status).toBe(201);
+		const named = await upload(raw, `${query}&filename=${'a'.repeat(300)}`);
+		expect(named.status).toBe(201);
+		const sqlite = new Database(path.join(app.dataDir, 'einvault.db'));
+		try {
+			const originalName = (id: string) =>
+				sqlite.prepare('SELECT original_name FROM media WHERE id = ?').pluck().get(id);
+			expect(originalName(unnamed.json.id)).toBeNull();
+			expect(originalName(named.json.id)).toBe('a'.repeat(255));
+		} finally {
+			sqlite.close();
+		}
+
+		// Caretakers may only add to today's entry, as on the care page.
+		const careRaw = await createToken(asCaretaker, 'Journal photo care bot', '/care/settings');
+		const careOld = await upload(careRaw, `companionId=${EIN}&date=${date}`);
+		expect(careOld.status).toBe(403);
+		expect(careOld.json.code).toBe('forbidden');
+
+		// An unknown companion and an archived one read the same.
+		const name = 'Archived Photo Dog';
+		const archivedId = await createCompanionViaUi(asMember, name);
+		try {
+			archiveCompanion(app.dataDir, archivedId);
+			for (const id of [archivedId, 'no-such-companion']) {
+				const member = await upload(raw, `companionId=${id}&date=${date}`);
+				expect(member.status).toBe(400);
+				expect(member.json.code).toBe('noTargets');
+				const caretaker = await upload(careRaw, `companionId=${id}`);
+				expect(caretaker.status).toBe(403);
+				expect(caretaker.json.code).toBe('notAssigned');
+			}
 		} finally {
 			deleteCompanionByName(app.dataDir, name);
 		}
@@ -1819,3 +1944,48 @@ offShiftTest(
 		}
 	}
 );
+
+test('journal photo upload over BODY_SIZE_LIMIT is 413, not noFileProvided', async ({
+	browser
+}, testInfo) => {
+	const dir = path.join(REPO_ROOT, '.test-data', `api-tokens-body-limit-${testInfo.testId}`);
+	const dbPath = createSeededDbNoShift(dir);
+	let server: AppServer | undefined;
+	try {
+		server = await startAppServer({ dbPath, env: { BODY_SIZE_LIMIT: '1M' } });
+		const { baseURL } = server;
+		const ctx = await browser.newContext({ baseURL });
+		const page = await ctx.newPage();
+		await page.goto('/auth/login');
+		await page.getByLabel('Username').fill(SEED.member.username);
+		await page.getByLabel('Password').fill(SEED.password);
+		await page.getByRole('button', { name: 'Sign in' }).click();
+		await expect(page.getByLabel('Username')).toHaveCount(0, { timeout: 10_000 });
+		const raw = await createToken(page, 'Body limit bot');
+		await ctx.close();
+
+		const body = Buffer.concat([PNG_BYTES, Buffer.alloc(2 * 1024 * 1024)]);
+		// node:http, since the server may answer before the body is fully sent.
+		const post = (headers: Record<string, string | number>) =>
+			new Promise<number | undefined>((resolve, reject) => {
+				const req = http.request(
+					`${baseURL}/api/journal/photos?companionId=${EIN}&date=2020-03-04`,
+					{
+						method: 'POST',
+						headers: { Authorization: `Bearer ${raw}`, 'Content-Type': 'image/png', ...headers }
+					},
+					(res) => {
+						res.resume();
+						resolve(res.statusCode);
+					}
+				);
+				req.on('error', reject);
+				req.end(body);
+			});
+		expect(await post({ 'Content-Length': body.length })).toBe(413);
+		expect(await post({ 'Transfer-Encoding': 'chunked' })).toBe(413);
+	} finally {
+		await server?.stop();
+		fs.rmSync(dir, { recursive: true, force: true });
+	}
+});

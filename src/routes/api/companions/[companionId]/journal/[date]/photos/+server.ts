@@ -2,22 +2,13 @@ import { error } from '@sveltejs/kit';
 import type { RequestHandler } from './$types';
 import { t } from '#lib/i18n/index.js';
 import { db, schema } from '#lib/server/db/index.js';
-import { eq, and, count } from 'drizzle-orm';
-import { generateId } from '#lib/server/utils.js';
-import { getStorage, STORAGE_BACKEND } from '#lib/server/storage/index.js';
-import { MAX_DAILY_MEDIA } from '#lib/server/env.js';
-import { prepareMediaUpload } from '#lib/server/storage/media-upload.js';
+import { eq, and } from 'drizzle-orm';
 import { deleteMediaBlobs } from '#lib/server/storage/media-blobs.js';
-import { kickWorker } from '#lib/server/video/worker.js';
 import { canModifyMedia } from '#lib/permissions.js';
 import { getJournalMediaItem } from '#lib/server/journal.js';
-import { MEDIA_ITEM_COLUMNS, WITH_LOGGER } from '#lib/server/media-columns.js';
 import { assertCanWriteJournalMedia } from '#lib/server/permissions.js';
+import { addJournalMedia, journalMediaKey } from '#lib/server/journal-media-upload.js';
 import { isValidDate } from '#lib/server/validation.js';
-
-function journalKey(companionId: string, date: string, filename: string): string {
-	return `journal/${companionId}/${date}/${filename}`;
-}
 
 // Lightweight status poll for the journal UI. Returns just the transcode-relevant
 // fields so the client can update a 'processing' video to its transcoded MP4
@@ -73,87 +64,15 @@ export const POST: RequestHandler = async ({ request, params, locals }) => {
 	// on shift, matching the care journal save.
 	await assertCanWriteJournalMedia(locals, companionId, date);
 
-	// Verify companion exists
-	const companion = await db.query.companions.findFirst({
-		where: eq(schema.companions.id, companionId)
-	});
-	if (!companion) error(404, t(locals.locale, 'error.companionNotFound'));
-
-	let entry = await db.query.journalEntries.findFirst({
-		where: and(
-			eq(schema.journalEntries.companionId, companionId),
-			eq(schema.journalEntries.date, date)
-		)
+	const { media, url } = await addJournalMedia({
+		userId: locals.user.id,
+		companionId,
+		date,
+		readFile: async () => (await request.formData()).get('photo') as File | null,
+		locale: locals.locale
 	});
 
-	if (!entry) {
-		const [created] = await db
-			.insert(schema.journalEntries)
-			.values({
-				id: generateId(15),
-				companionId,
-				date,
-				body: '',
-				loggedBy: locals.user?.id ?? null
-			})
-			.returning();
-		entry = created;
-	}
-
-	// Check current media count for this entry
-	const [{ value: mediaCount }] = await db
-		.select({ value: count() })
-		.from(schema.media)
-		.where(eq(schema.media.entryId, entry.id));
-
-	if (mediaCount >= MAX_DAILY_MEDIA) {
-		error(400, t(locals.locale, 'error.maxMediaExceeded', { max: MAX_DAILY_MEDIA }));
-	}
-
-	const formData = await request.formData();
-	const file = formData.get('photo') as File | null;
-
-	const mediaId = generateId(15);
-	const prepared = await prepareMediaUpload(file, mediaId, locals.locale);
-	const { filename } = prepared;
-	const key = journalKey(companionId, date, filename);
-	try {
-		await getStorage().put({
-			key,
-			body: prepared.body,
-			contentType: prepared.contentType
-		});
-	} catch (err) {
-		console.error('[journal-media] storage put failed:', err);
-		error(502, t(locals.locale, 'error.fileNotFound'));
-	}
-
-	await db.insert(schema.media).values({
-		id: mediaId,
-		entryId: entry.id,
-		filename,
-		provider: STORAGE_BACKEND,
-		storageKey: key,
-		originalName: file?.name ?? null,
-		mediaType: prepared.mediaType,
-		mimeType: prepared.contentType,
-		sizeBytes: prepared.sizeBytes,
-		status: prepared.willTranscode ? 'processing' : 'ready',
-		loggedBy: locals.user.id
-	});
-
-	if (prepared.willTranscode) kickWorker();
-
-	const created = await db.query.media.findFirst({
-		where: eq(schema.media.id, mediaId),
-		columns: MEDIA_ITEM_COLUMNS,
-		with: WITH_LOGGER
-	});
-
-	return Response.json({
-		...created,
-		url: `/api/photos/journal/${companionId}/${date}/${filename}`
-	});
+	return Response.json({ ...media, url });
 };
 
 export const PATCH: RequestHandler = async ({ url, request, params, locals }) => {
@@ -211,7 +130,8 @@ export const DELETE: RequestHandler = async ({ url, params, locals }) => {
 		[
 			{
 				...item,
-				storageKey: item.storageKey ?? journalKey(params.companionId, params.date, item.filename)
+				storageKey:
+					item.storageKey ?? journalMediaKey(params.companionId, params.date, item.filename)
 			}
 		],
 		'journal-media'
