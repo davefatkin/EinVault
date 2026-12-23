@@ -80,7 +80,7 @@
 	"overrides": {
 		"deepmerge-ts": "^8.0.1",
 		"esbuild": "^0.28.1",
-		"postcss-selector-parser": "^7.1.6",
+		"postcss-selector-parser": "^7.2.1",
 		"minimatch": "^11.0.1"
 	},
 	"imports": {
