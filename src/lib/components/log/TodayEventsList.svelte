@@ -90,7 +90,9 @@
 								{eventLabel(locale, event)}
 							</Badge>
 							{#if event.durationMinutes}
-								<span class="text-xs text-muted-foreground">{event.durationMinutes} min</span>
+								<span class="text-xs text-muted-foreground">
+									{t(locale, 'quickLog.minutes', { minutes: event.durationMinutes })}
+								</span>
 							{/if}
 						</div>
 						{#if event.notes}

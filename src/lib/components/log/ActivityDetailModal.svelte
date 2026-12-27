@@ -149,7 +149,9 @@
 					<span class="w-20 shrink-0 text-xs font-medium text-muted-foreground">
 						{t(locale, 'page.dashboard.modalLabelDuration')}
 					</span>
-					<span class="text-foreground">{event.durationMinutes} min</span>
+					<span class="text-foreground">
+						{t(locale, 'quickLog.minutes', { minutes: event.durationMinutes })}
+					</span>
 				</div>
 			{/if}
 			{#if event.notes}

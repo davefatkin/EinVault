@@ -127,7 +127,7 @@ test.describe('caretaker', () => {
 		await walkPill.click();
 
 		// Pick 30-minute quick button
-		await asCaretaker.getByRole('button', { name: '30m' }).click();
+		await asCaretaker.getByRole('button', { name: '30 min', exact: true }).click();
 
 		// Fill notes
 		const notesField = asCaretaker.locator('textarea[name="notes"]');

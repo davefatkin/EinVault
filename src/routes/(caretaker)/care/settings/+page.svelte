@@ -17,6 +17,7 @@
 	import SecurityCard from '#lib/components/settings/SecurityCard.svelte';
 	import PageHeader from '#lib/components/PageHeader.svelte';
 	import { t, getLocale, type MessageKey } from '#lib/i18n/index.js';
+	import { formatMinutes } from '#lib/customActivities.js';
 	import type { Theme } from '#lib/theme.js';
 
 	let { data, form }: { data: PageData; form: ActionData } = $props();
@@ -46,10 +47,7 @@
 		const ms = shift.endAt.getTime() - shift.startAt.getTime();
 		const days = ms / 86_400_000;
 		if (days >= 1) return `${Math.round(days)}d`;
-		const h = Math.floor(ms / 3_600_000);
-		const m = Math.round((ms % 3_600_000) / 60_000);
-		if (m === 0) return `${h}h`;
-		return `${h}h ${m}m`;
+		return formatMinutes(locale, ms / 60_000);
 	}
 
 	const GROUP_LABEL_KEYS: Record<string, MessageKey> = {
