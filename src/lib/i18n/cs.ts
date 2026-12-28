@@ -250,6 +250,7 @@ const messages = {
 	'nav.notes': 'Poznámky',
 	'nav.medications': 'Léky',
 	'nav.supplies': 'Zásoby',
+	'nav.spending': 'Výdaje',
 	'nav.home': 'Domů',
 	'nav.group.care': 'Péče',
 	'nav.group.records': 'Záznamy',
@@ -1895,6 +1896,27 @@ const messages = {
 	'page.supplies.correctHint': 'Spočítejte skutečný stav. Rozdíl se zapíše do historie.',
 	'page.supplies.labelActual': 'Skutečný počet',
 	'page.supplies.saveCount': 'Uložit počet',
+
+	// Page: spending
+	'page.spending.title': 'Výdaje',
+	'page.spending.periodMonth': 'Měsíc',
+	'page.spending.periodYear': 'Rok',
+	'page.spending.periodAll': 'Vše',
+	'page.spending.previous': 'Předchozí období',
+	'page.spending.next': 'Další období',
+	'page.spending.byCategory': 'Podle kategorie',
+	'page.spending.entries': 'Položky',
+	'page.spending.clearFilter': 'Zobrazit všechny kategorie',
+	'page.spending.shareOf': '{share} z {total}',
+	'page.spending.fromSupplies': 'ze Zásob',
+	'page.spending.moreCategories': '+{count}',
+	'page.spending.empty': 'Zatím žádné výdaje',
+	'page.spending.emptyBody':
+		'Zapisujte, kolik vás {name} stojí, a uvidíte, za co utrácíte. Zobrazí se tu i náklady na nákupy zásob.',
+	'page.spending.emptyPeriod': 'V tomto období není nic zapsáno.',
+	'page.spending.archivedNotice': '{name} je v archivu. Zobrazeno v režimu pouze pro čtení.',
+	'page.spending.showMore': 'Zobrazit více',
+
 	'gettingStarted.title': 'Začínáme',
 	'gettingStarted.subtitle':
 		'Podívejte se, jak vše funguje dohromady. Kroky se odškrtávají při používání EinVault.',

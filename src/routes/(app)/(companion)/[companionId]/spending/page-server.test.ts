@@ -1,0 +1,92 @@
+import { beforeAll, describe, expect, it } from 'vitest';
+import { db, schema } from '#lib/server/db/index.js';
+import { localDateISO } from '#lib/date.js';
+import { load } from './+page.server';
+
+const today = localDateISO();
+const thisYear = Number(today.slice(0, 4));
+
+async function pet(id: string) {
+	await db
+		.insert(schema.companions)
+		.values({ id, name: id } as typeof schema.companions.$inferInsert);
+}
+
+let count = 0;
+async function expense(companionId: string, spentOn: string, category: 'food' | 'toys' = 'food') {
+	const id = `sp-${++count}`;
+	await db.insert(schema.expenses).values({ id, spentOn, currency: 'USD' });
+	await db
+		.insert(schema.expenseLines)
+		.values({ id, expenseId: id, category, amountMinor: 100, position: 0 });
+	await db.insert(schema.expenseCompanions).values({ expenseId: id, companionId });
+}
+
+type Data = Exclude<Awaited<ReturnType<typeof load>>, void>;
+function open(companionId: string, query = '', role = 'member') {
+	return load({
+		params: { companionId },
+		locals: { user: { id: 'sp-user', role }, locale: 'en' },
+		parent: async () => ({ companion: { id: companionId } }),
+		url: new URL(`http://localhost/${companionId}/spending${query}`)
+	} as never) as Promise<Data>;
+}
+
+describe('spending page load', () => {
+	beforeAll(async () => {
+		for (const id of ['sp-pet', 'sp-many', 'sp-none']) await pet(id);
+		await expense('sp-pet', today);
+		await expense('sp-pet', `${thisYear - 2}-06-15`, 'toys');
+		for (let i = 0; i < 101; i++) await expense('sp-many', today);
+	});
+
+	it('sends a caretaker to /care', async () => {
+		await expect(open('sp-pet', '', 'caretaker')).rejects.toMatchObject({
+			status: 302,
+			location: '/care'
+		});
+	});
+
+	it('steps between the oldest entry and today', async () => {
+		const now = await open('sp-pet');
+		expect(now.period).toEqual({ kind: 'year', year: thisYear });
+		expect(now.previous).toEqual({ kind: 'year', year: thisYear - 1 });
+		expect(now.next).toBeNull();
+
+		const oldest = await open('sp-pet', `?period=year&at=${thisYear - 2}`);
+		expect(oldest.previous).toBeNull();
+		expect(oldest.next).toEqual({ kind: 'year', year: thisYear - 1 });
+
+		const all = await open('sp-pet', '?period=all');
+		expect([all.previous, all.next]).toEqual([null, null]);
+	});
+
+	it('tells an empty period from a pet with no costs', async () => {
+		const gap = await open('sp-pet', `?period=year&at=${thisYear - 1}`);
+		expect(gap).toMatchObject({ hasCosts: true, currencies: [], rows: [] });
+		expect((await open('sp-none')).hasCosts).toBe(false);
+	});
+
+	it('filters the entries by a known category and ignores any other', async () => {
+		const toys = await open('sp-pet', '?period=all&category=toys');
+		expect(toys.category).toBe('toys');
+		expect(toys.rows).toHaveLength(1);
+		expect(toys.currencies[0].totalMinor).toBe(200);
+
+		const junk = await open('sp-pet', '?period=all&category=junk');
+		expect(junk.category).toBeNull();
+		expect(junk.rows).toHaveLength(2);
+	});
+
+	it('shows 50 more entries at a time while totals cover all of them', async () => {
+		const first = await open('sp-many');
+		expect(first.rows).toHaveLength(50);
+		expect(first.moreRows).toBe(2);
+		expect(first.currencies[0].totalMinor).toBe(10_100);
+
+		const last = await open('sp-many', '?show=3');
+		expect(last.rows).toHaveLength(101);
+		expect(last.moreRows).toBeNull();
+		expect((await open('sp-many', '?show=junk')).rows).toHaveLength(50);
+	});
+});

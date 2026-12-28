@@ -260,6 +260,7 @@ const messages = {
 	'nav.notes': 'Notes',
 	'nav.medications': 'Médicaments',
 	'nav.supplies': 'Fournitures',
+	'nav.spending': 'Dépenses',
 	'nav.home': 'Accueil',
 	'nav.group.care': 'Soins',
 	'nav.group.records': 'Dossiers',
@@ -1874,6 +1875,27 @@ const messages = {
 		"Comptez ce qu'il reste vraiment. La différence est notée dans l'historique.",
 	'page.supplies.labelActual': 'Quantité réelle',
 	'page.supplies.saveCount': 'Enregistrer le stock',
+
+	// Page: spending
+	'page.spending.title': 'Dépenses',
+	'page.spending.periodMonth': 'Mois',
+	'page.spending.periodYear': 'Année',
+	'page.spending.periodAll': 'Tout',
+	'page.spending.previous': 'Période précédente',
+	'page.spending.next': 'Période suivante',
+	'page.spending.byCategory': 'Par catégorie',
+	'page.spending.entries': 'Entrées',
+	'page.spending.clearFilter': 'Afficher toutes les catégories',
+	'page.spending.shareOf': '{share} sur {total}',
+	'page.spending.fromSupplies': 'depuis Fournitures',
+	'page.spending.moreCategories': '+{count}',
+	'page.spending.empty': 'Aucune dépense pour le moment',
+	'page.spending.emptyBody':
+		"Ajoutez ce que vous dépensez pour {name} et voyez où va l'argent. Les coûts des achats de fournitures apparaissent aussi ici.",
+	'page.spending.emptyPeriod': "Rien n'est enregistré pour cette période.",
+	'page.spending.archivedNotice': '{name} est archivé. Mode lecture seule.',
+	'page.spending.showMore': 'Afficher plus',
+
 	'gettingStarted.title': 'Prise en main',
 	'gettingStarted.subtitle':
 		'Voyez comment les éléments se relient. Les étapes se cochent à mesure que vous utilisez EinVault.',

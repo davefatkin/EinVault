@@ -4,6 +4,10 @@ import {
 	periodQuery,
 	shiftPeriod,
 	hasNextPeriod,
+	hasPreviousPeriod,
+	switchPeriod,
+	monthScale,
+	formatPercent,
 	splitShares,
 	buildReport,
 	type Period,
@@ -91,6 +95,49 @@ describe('period navigation', () => {
 		expect(hasNextPeriod({ kind: 'year', year: 2025 }, today)).toBe(true);
 		expect(hasNextPeriod({ kind: 'month', ym: '2026-11' }, today)).toBe(true);
 		expect(hasNextPeriod(all, today)).toBe(false);
+	});
+
+	it('goes back no further than the oldest entry', () => {
+		const oldest = '2025-11-30';
+		expect(hasPreviousPeriod(year, oldest)).toBe(true);
+		expect(hasPreviousPeriod({ kind: 'year', year: 2025 }, oldest)).toBe(false);
+		expect(hasPreviousPeriod({ kind: 'year', year: 1999 }, oldest)).toBe(false);
+		expect(hasPreviousPeriod({ kind: 'month', ym: '2025-12' }, oldest)).toBe(true);
+		expect(hasPreviousPeriod({ kind: 'month', ym: '2025-11' }, oldest)).toBe(false);
+		expect(hasPreviousPeriod(all, oldest)).toBe(false);
+	});
+
+	it('stays near the same dates when the kind changes', () => {
+		expect(switchPeriod({ kind: 'month', ym: '2025-03' }, 'year', today)).toEqual({
+			kind: 'year',
+			year: 2025
+		});
+		expect(switchPeriod({ kind: 'year', year: 2025 }, 'month', today)).toEqual({
+			kind: 'month',
+			ym: '2025-12'
+		});
+		expect(switchPeriod(year, 'month', '2026-05-09')).toEqual({ kind: 'month', ym: '2026-05' });
+		expect(switchPeriod(all, 'month', today)).toEqual(month);
+		expect(switchPeriod(all, 'year', today)).toEqual(year);
+		expect(switchPeriod(month, 'all', today)).toEqual(all);
+		expect(switchPeriod(month, 'month', today)).toEqual(month);
+	});
+});
+
+describe('bars', () => {
+	it('scales months to the largest one', () => {
+		expect(monthScale([0, 50, 200])).toEqual({ largest: 200, heights: [0, 25, 100] });
+	});
+
+	it('has no bars when every month is 0', () => {
+		expect(monthScale([0, 0])).toEqual({ largest: 0, heights: [0, 0] });
+	});
+
+	it('writes whole percentages, and says so when a share is under one', () => {
+		expect(formatPercent(43.4, 'en')).toBe('43%');
+		expect(formatPercent(0.5, 'en')).toBe('1%');
+		expect(formatPercent(0.49, 'en')).toBe('<1%');
+		expect(formatPercent(43.4, 'de')).toBe('43\u00a0%');
 	});
 });
 

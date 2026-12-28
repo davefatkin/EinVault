@@ -261,6 +261,7 @@ const messages = {
 	'nav.notes': 'Notas',
 	'nav.medications': 'Medicamentos',
 	'nav.supplies': 'Suministros',
+	'nav.spending': 'Gastos',
 	'nav.home': 'Inicio',
 	'nav.group.care': 'Cuidados',
 	'nav.group.records': 'Registros',
@@ -1866,6 +1867,27 @@ const messages = {
 	'page.supplies.correctHint': 'Cuenta lo que hay de verdad. La diferencia queda en el historial.',
 	'page.supplies.labelActual': 'Cantidad real',
 	'page.supplies.saveCount': 'Guardar cantidad',
+
+	// Page: spending
+	'page.spending.title': 'Gastos',
+	'page.spending.periodMonth': 'Mes',
+	'page.spending.periodYear': 'Año',
+	'page.spending.periodAll': 'Todo',
+	'page.spending.previous': 'Período anterior',
+	'page.spending.next': 'Período siguiente',
+	'page.spending.byCategory': 'Por categoría',
+	'page.spending.entries': 'Entradas',
+	'page.spending.clearFilter': 'Mostrar todas las categorías',
+	'page.spending.shareOf': '{share} de {total}',
+	'page.spending.fromSupplies': 'de Suministros',
+	'page.spending.moreCategories': '+{count}',
+	'page.spending.empty': 'Aún no hay gastos',
+	'page.spending.emptyBody':
+		'Añade lo que gastas en {name} y mira en qué se va. Los costos de las compras de suministros también aparecen aquí.',
+	'page.spending.emptyPeriod': 'No hay nada registrado en este período.',
+	'page.spending.archivedNotice': '{name} está archivado. Modo de solo lectura.',
+	'page.spending.showMore': 'Mostrar más',
+
 	'gettingStarted.title': 'Primeros pasos',
 	'gettingStarted.subtitle':
 		'Mira cómo se conectan las piezas. Los pasos se marcan solos mientras usas EinVault.',

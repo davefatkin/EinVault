@@ -257,6 +257,7 @@ const messages = {
 	'nav.notes': 'Note',
 	'nav.medications': 'Farmaci',
 	'nav.supplies': 'Scorte',
+	'nav.spending': 'Spese',
 	'nav.home': 'Home',
 	'nav.group.care': 'Cura',
 	'nav.group.records': 'Archivio',
@@ -1861,6 +1862,27 @@ const messages = {
 	'page.supplies.correctHint': "Conta quello che c'è davvero. La differenza finisce nello storico.",
 	'page.supplies.labelActual': 'Quantità reale',
 	'page.supplies.saveCount': 'Salva quantità',
+
+	// Page: spending
+	'page.spending.title': 'Spese',
+	'page.spending.periodMonth': 'Mese',
+	'page.spending.periodYear': 'Anno',
+	'page.spending.periodAll': 'Sempre',
+	'page.spending.previous': 'Periodo precedente',
+	'page.spending.next': 'Periodo successivo',
+	'page.spending.byCategory': 'Per categoria',
+	'page.spending.entries': 'Voci',
+	'page.spending.clearFilter': 'Mostra tutte le categorie',
+	'page.spending.shareOf': '{share} di {total}',
+	'page.spending.fromSupplies': 'da Scorte',
+	'page.spending.moreCategories': '+{count}',
+	'page.spending.empty': 'Ancora nessuna spesa',
+	'page.spending.emptyBody':
+		'Aggiungi quanto spendi per {name} e guarda dove vanno i soldi. Qui compaiono anche i costi degli acquisti di scorte.',
+	'page.spending.emptyPeriod': 'Nessuna spesa registrata in questo periodo.',
+	'page.spending.archivedNotice': '{name} è archiviato. Visualizzazione in sola lettura.',
+	'page.spending.showMore': 'Mostra altro',
+
 	'gettingStarted.title': 'Per iniziare',
 	'gettingStarted.subtitle':
 		'Scopri come si collegano le parti. I passi si spuntano da soli mentre usi EinVault.',

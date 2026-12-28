@@ -55,6 +55,41 @@ export function hasNextPeriod(p: Period, today: string): boolean {
 	return p.ym < today.slice(0, 7);
 }
 
+/** Whether to offer going back: not past the period of the oldest entry. */
+export function hasPreviousPeriod(p: Period, oldest: string): boolean {
+	if (p.kind === 'all') return false;
+	if (p.kind === 'year') return p.year > Number(oldest.slice(0, 4));
+	return p.ym > oldest.slice(0, 7);
+}
+
+/** The same dates seen as another kind: a year opens its last month so far. */
+export function switchPeriod(p: Period, kind: Period['kind'], today: string): Period {
+	if (kind === p.kind) return p;
+	if (kind === 'all') return { kind };
+	const current = today.slice(0, 7);
+	if (kind === 'year') {
+		return { kind, year: Number((p.kind === 'month' ? p.ym : current).slice(0, 4)) };
+	}
+	const december = p.kind === 'year' ? `${p.year}-12` : current;
+	return { kind, ym: december < current ? december : current };
+}
+
+/** The largest month, and each month's bar as a percentage of it. */
+export function monthScale(months: number[]): { largest: number; heights: number[] } {
+	const largest = Math.max(...months);
+	return {
+		largest,
+		heights: months.map((amount) => (largest > 0 ? (amount / largest) * 100 : 0))
+	};
+}
+
+/** A whole percentage; a share too small for 1% says so instead of "0%". */
+export function formatPercent(percent: number, locale: string): string {
+	const whole = Math.round(percent);
+	const text = new Intl.NumberFormat(locale, { style: 'percent' }).format(Math.max(whole, 1) / 100);
+	return whole === 0 ? `<${text}` : text;
+}
+
 /**
  * Splits an amount evenly. Leftover minor units go one each to the ids in
  * plain string order, so the shares always add up to the amount.

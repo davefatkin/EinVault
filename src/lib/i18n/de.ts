@@ -262,6 +262,7 @@ const messages = {
 	'nav.notes': 'Notizen',
 	'nav.medications': 'Medikamente',
 	'nav.supplies': 'Vorräte',
+	'nav.spending': 'Ausgaben',
 	'nav.home': 'Start',
 	'nav.group.care': 'Pflege',
 	'nav.group.records': 'Unterlagen',
@@ -1876,6 +1877,27 @@ const messages = {
 		'Zähl nach, was wirklich da ist. Der Unterschied kommt in den Verlauf.',
 	'page.supplies.labelActual': 'Tatsächliche Menge',
 	'page.supplies.saveCount': 'Menge speichern',
+
+	// Page: spending
+	'page.spending.title': 'Ausgaben',
+	'page.spending.periodMonth': 'Monat',
+	'page.spending.periodYear': 'Jahr',
+	'page.spending.periodAll': 'Gesamt',
+	'page.spending.previous': 'Vorheriger Zeitraum',
+	'page.spending.next': 'Nächster Zeitraum',
+	'page.spending.byCategory': 'Nach Kategorie',
+	'page.spending.entries': 'Einträge',
+	'page.spending.clearFilter': 'Alle Kategorien anzeigen',
+	'page.spending.shareOf': '{share} von {total}',
+	'page.spending.fromSupplies': 'aus Vorräten',
+	'page.spending.moreCategories': '+{count}',
+	'page.spending.empty': 'Noch keine Ausgaben',
+	'page.spending.emptyBody':
+		'Trage ein, was du für {name} ausgibst, und sieh, wohin das Geld geht. Kosten aus Vorratskäufen erscheinen hier ebenfalls.',
+	'page.spending.emptyPeriod': 'In diesem Zeitraum ist nichts eingetragen.',
+	'page.spending.archivedNotice': '{name} ist archiviert. Nur-Lese-Modus.',
+	'page.spending.showMore': 'Mehr anzeigen',
+
 	'gettingStarted.title': 'Erste Schritte',
 	'gettingStarted.subtitle':
 		'So hängen die Teile zusammen. Schritte haken sich ab, während du EinVault nutzt.',

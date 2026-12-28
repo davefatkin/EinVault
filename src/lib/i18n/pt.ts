@@ -258,6 +258,7 @@ const messages = {
 	'nav.notes': 'Notas',
 	'nav.medications': 'Medicamentos',
 	'nav.supplies': 'Provisões',
+	'nav.spending': 'Despesas',
 	'nav.home': 'Início',
 	'nav.group.care': 'Cuidados',
 	'nav.group.records': 'Registos',
@@ -1867,6 +1868,27 @@ const messages = {
 	'page.supplies.correctHint': 'Conte o que existe de facto. A diferença fica no histórico.',
 	'page.supplies.labelActual': 'Quantidade real',
 	'page.supplies.saveCount': 'Guardar quantidade',
+
+	// Page: spending
+	'page.spending.title': 'Despesas',
+	'page.spending.periodMonth': 'Mês',
+	'page.spending.periodYear': 'Ano',
+	'page.spending.periodAll': 'Tudo',
+	'page.spending.previous': 'Período anterior',
+	'page.spending.next': 'Período seguinte',
+	'page.spending.byCategory': 'Por categoria',
+	'page.spending.entries': 'Registos',
+	'page.spending.clearFilter': 'Mostrar todas as categorias',
+	'page.spending.shareOf': '{share} de {total}',
+	'page.spending.fromSupplies': 'de Provisões',
+	'page.spending.moreCategories': '+{count}',
+	'page.spending.empty': 'Ainda sem despesas',
+	'page.spending.emptyBody':
+		'Adicione o que gasta com {name} e veja para onde vai o dinheiro. Os custos das compras de provisões também aparecem aqui.',
+	'page.spending.emptyPeriod': 'Nada registado neste período.',
+	'page.spending.archivedNotice': '{name} está arquivado. Modo de leitura.',
+	'page.spending.showMore': 'Mostrar mais',
+
 	'gettingStarted.title': 'Primeiros passos',
 	'gettingStarted.subtitle':
 		'Vê como as peças se ligam. Os passos ficam marcados à medida que usas o EinVault.',
