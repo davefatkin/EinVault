@@ -108,6 +108,18 @@ const messages = {
 	'enum.sex.female': 'Female',
 	'enum.sex.unknown': 'Unknown',
 
+	// Enum: Expense categories
+	'enum.expenseCategory.food': 'Food',
+	'enum.expenseCategory.treats': 'Treats',
+	'enum.expenseCategory.toys': 'Toys',
+	'enum.expenseCategory.medical': 'Medical',
+	'enum.expenseCategory.insurance': 'Insurance',
+	'enum.expenseCategory.grooming': 'Grooming',
+	'enum.expenseCategory.boarding': 'Boarding',
+	'enum.expenseCategory.daycare': 'Daycare',
+	'enum.expenseCategory.supplies': 'Supplies',
+	'enum.expenseCategory.other': 'Other',
+
 	// Errors: Auth & setup
 	'error.unauthorized': 'Unauthorized.',
 	'error.forbidden': 'Forbidden',
@@ -1684,6 +1696,7 @@ const messages = {
 	'error.supplyUnitTooLong': 'Unit must be 50 characters or fewer.',
 	'error.supplyNotesTooLong': 'Notes must be 5000 characters or fewer.',
 	'error.invalidSupplyKind': 'Choose how to track this supply.',
+	'error.invalidCategory': 'Choose a valid category.',
 	'error.invalidQuantity': 'Enter a number of 0 or more.',
 	'error.quantityTooLarge': 'Enter a number up to {max}.',
 	'error.invalidLastsDays': 'Enter how many days one lasts, from 1 to 365.',
@@ -1751,7 +1764,7 @@ const messages = {
 	'page.supplies.logPurchase': 'Log purchase',
 	'page.supplies.correctCount': 'Correct count',
 	'page.supplies.deleteConfirm':
-		'Delete {name} and its history? Receipts stay on the Documents page, and medications that use it keep going without it. This cannot be undone.',
+		'Delete {name} and its history? What you paid stays on the Spending page, receipts stay on the Documents page, and medications that use it keep going without it. This cannot be undone.',
 	'page.supplies.history': 'History',
 	'page.supplies.noHistory': 'Nothing logged yet.',
 	'page.supplies.showMore': 'Show more',
@@ -1770,6 +1783,8 @@ const messages = {
 	'page.supplies.deleteCorrectionConfirm':
 		'Delete this correction from the history? The count goes back by the same amount.',
 	'page.supplies.labelName': 'Name',
+	'page.supplies.labelCategory': 'Spending category',
+	'page.supplies.categoryHint': 'Where its costs show up on the Spending page.',
 	'page.supplies.placeholderName': 'e.g. Poop bags',
 	'page.supplies.labelKind': 'How to track it',
 	'page.supplies.kindCounted': 'Count them',

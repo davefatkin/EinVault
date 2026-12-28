@@ -110,6 +110,18 @@ const messages = {
 	'enum.sex.female': 'Femelle',
 	'enum.sex.unknown': 'Inconnu',
 
+	// Enum: Expense categories
+	'enum.expenseCategory.food': 'Alimentation',
+	'enum.expenseCategory.treats': 'Friandises',
+	'enum.expenseCategory.toys': 'Jouets',
+	'enum.expenseCategory.medical': 'Santé',
+	'enum.expenseCategory.insurance': 'Assurance',
+	'enum.expenseCategory.grooming': 'Toilettage',
+	'enum.expenseCategory.boarding': 'Pension',
+	'enum.expenseCategory.daycare': 'Garderie',
+	'enum.expenseCategory.supplies': 'Accessoires',
+	'enum.expenseCategory.other': 'Autre',
+
 	// Errors: Auth & setup
 	'error.unauthorized': 'Non autorisé.',
 	'error.forbidden': 'Accès refusé',
@@ -1719,6 +1731,7 @@ const messages = {
 	'error.supplyUnitTooLong': "L'unité ne doit pas dépasser 50 caractères.",
 	'error.supplyNotesTooLong': 'Les notes ne doivent pas dépasser 5000 caractères.',
 	'error.invalidSupplyKind': 'Choisissez comment suivre cette fourniture.',
+	'error.invalidCategory': 'Choisissez une catégorie valide.',
 	'error.invalidQuantity': 'Saisissez un nombre supérieur ou égal à 0.',
 	'error.quantityTooLarge': 'Saisissez un nombre inférieur ou égal à {max}.',
 	'error.invalidLastsDays': 'Indiquez combien de jours dure une unité, de 1 à 365.',
@@ -1788,7 +1801,7 @@ const messages = {
 	'page.supplies.logPurchase': 'Noter un achat',
 	'page.supplies.correctCount': 'Corriger le stock',
 	'page.supplies.deleteConfirm':
-		"Supprimer {name} et son historique ? Les reçus restent sur la page Documents, et les médicaments qui l'utilisent continuent sans. Cette action est irréversible.",
+		"Supprimer {name} et son historique ? Ce que vous avez payé reste sur la page Dépenses, les reçus restent sur la page Documents, et les médicaments qui l'utilisent continuent sans. Cette action est irréversible.",
 	'page.supplies.history': 'Historique',
 	'page.supplies.noHistory': "Rien n'a encore été noté.",
 	'page.supplies.showMore': 'Afficher plus',
@@ -1807,6 +1820,8 @@ const messages = {
 	'page.supplies.deleteCorrectionConfirm':
 		"Supprimer cette correction de l'historique ? Le stock revient en arrière d'autant.",
 	'page.supplies.labelName': 'Nom',
+	'page.supplies.labelCategory': 'Catégorie de dépense',
+	'page.supplies.categoryHint': 'Là où ses coûts apparaissent sur la page Dépenses.',
 	'page.supplies.placeholderName': 'p. ex. Sacs à crottes',
 	'page.supplies.labelKind': 'Comment le suivre',
 	'page.supplies.kindCounted': 'Compter',

@@ -5,6 +5,7 @@ import {
 	eq,
 	exists,
 	getTableColumns,
+	gt,
 	inArray,
 	isNull,
 	notInArray,
@@ -15,6 +16,8 @@ import { generateId } from '#lib/server/utils.js';
 import { getAppSettings } from '#lib/server/app-settings.js';
 import { exceedsLen, isValidDate, parseIdArray } from '#lib/server/validation.js';
 import { medicationActiveSql } from '#lib/server/medication-sql.js';
+import { insertExpense } from '#lib/server/expenses.js';
+import { EXPENSE_CATEGORIES, type ExpenseCategory } from '#lib/activityTypes.js';
 import type { Tx } from '#lib/server/db/tx.js';
 import type { MessageKey } from '#lib/i18n/index.js';
 import { addDaysYmd, localDateISO, parseYmd } from '#lib/date.js';
@@ -38,6 +41,8 @@ import {
 export interface SupplyInput {
 	name: string;
 	kind: SupplyKind;
+	/** Where its costs are counted on the Spending page. */
+	category: ExpenseCategory;
 	/** Counted only. */
 	unit: string | null;
 	/** Counted, create only: written as the first purchase when above 0. */
@@ -239,6 +244,39 @@ function purchaseAt(date: string, now: Date): Date {
 	return new Date(p.y, p.m - 1, p.d, 12, 0, 0);
 }
 
+function linkedIds(tx: Tx, supplyId: string): string[] {
+	return tx
+		.select({ id: schema.supplyCompanions.companionId })
+		.from(schema.supplyCompanions)
+		.where(eq(schema.supplyCompanions.supplyId, supplyId))
+		.all()
+		.map((r) => r.id);
+}
+
+/**
+ * The pets a purchase made on `date` was for: the linked ones that are active
+ * or were archived no earlier than that day, or every linked pet when that
+ * leaves nobody. The archive form stores the chosen date as UTC midnight, so
+ * the archive day is read in UTC; the local day is the one before west of
+ * Greenwich.
+ */
+function purchasePetIds(tx: Tx, supplyId: string, date: string): string[] {
+	const linked = tx
+		.select({
+			id: schema.companions.id,
+			isActive: schema.companions.isActive,
+			archivedAt: schema.companions.archivedAt
+		})
+		.from(schema.supplyCompanions)
+		.innerJoin(schema.companions, eq(schema.companions.id, schema.supplyCompanions.companionId))
+		.where(eq(schema.supplyCompanions.supplyId, supplyId))
+		.all();
+	const present = linked.filter(
+		(c) => c.isActive || (c.archivedAt !== null && c.archivedAt.toISOString().slice(0, 10) >= date)
+	);
+	return (present.length > 0 ? present : linked).map((c) => c.id);
+}
+
 /**
  * Log a purchase in the caller's transaction (so a receipt row can share it)
  * and return the event id. Counted: quantity += p.quantity. Duration:
@@ -246,7 +284,8 @@ function purchaseAt(date: string, now: Date): Date {
  * replayed from the purchases, so a backfilled older purchase leaves it;
  * `p.addsToStock` stacks it on stock still left. Both: a given expiry
  * replaces `expires_on`, and the stock version changes. The currency is
- * stored only alongside a cost. Callers validate the fields (date not in the
+ * stored only alongside a cost. The pets it was for are recorded, so linking
+ * another pet later leaves it alone. Callers validate the fields (date not in the
  * future, quantity > 0).
  */
 export function logPurchase(
@@ -293,6 +332,11 @@ export function logPurchase(
 			createdBy: actorId
 		})
 		.run();
+	const petIds = purchasePetIds(tx, supplyId, p.date);
+	if (petIds.length > 0)
+		tx.insert(schema.supplyPurchaseCompanions)
+			.values(petIds.map((companionId) => ({ eventId: id, companionId })))
+			.run();
 	tx.update(schema.supplies)
 		.set({
 			...(stock ? { quantity: stock.after } : {}),
@@ -309,6 +353,7 @@ function editableFields(input: SupplyInput, kind: SupplyKind) {
 	const counted = kind === 'counted';
 	return {
 		name: input.name,
+		category: input.category,
 		unit: counted ? input.unit : null,
 		lowStockAt: counted ? input.lowStockAt : null,
 		lastsDays: counted ? null : input.lastsDays,
@@ -479,13 +524,76 @@ export async function updateSupply(
 	);
 }
 
-/** Delete a supply with its links and history; linked medications keep going without one. */
+/**
+ * Turn each of a supply's purchases that cost something into an expense, so
+ * what was paid outlives the supply.
+ */
+function keepPurchaseCosts(
+	tx: Tx,
+	supply: { id: string; name: string; category: ExpenseCategory }
+) {
+	const purchases = tx
+		.select()
+		.from(schema.supplyEvents)
+		.where(
+			and(
+				eq(schema.supplyEvents.supplyId, supply.id),
+				eq(schema.supplyEvents.type, 'purchase'),
+				gt(schema.supplyEvents.costMinor, 0)
+			)
+		)
+		.all();
+	for (const p of purchases) {
+		const recorded = tx
+			.select({ id: schema.supplyPurchaseCompanions.companionId })
+			.from(schema.supplyPurchaseCompanions)
+			.where(eq(schema.supplyPurchaseCompanions.eventId, p.id))
+			.all()
+			.map((r) => r.id);
+		insertExpense(
+			tx,
+			{
+				title: supply.name,
+				merchant: null,
+				spentOn: localDateISO(p.at),
+				lines: [{ category: supply.category, amountMinor: p.costMinor! }],
+				companionIds: recorded.length > 0 ? recorded : linkedIds(tx, supply.id),
+				note: p.note
+			},
+			{
+				// logPurchase stores a currency with every cost.
+				currency: p.currency!,
+				createdBy: p.createdBy,
+				documentId: p.documentId,
+				healthEventId: null
+			}
+		);
+	}
+}
+
+/**
+ * Delete a supply with its links and history, keeping what was paid as
+ * expenses. Linked medications keep going without one.
+ */
 export async function deleteSupply(id: string): Promise<boolean> {
-	const rows = await db
-		.delete(schema.supplies)
-		.where(eq(schema.supplies.id, id))
-		.returning({ id: schema.supplies.id });
-	return rows.length > 0;
+	return db.transaction(
+		(tx) => {
+			const supply = tx
+				.select({
+					id: schema.supplies.id,
+					name: schema.supplies.name,
+					category: schema.supplies.category
+				})
+				.from(schema.supplies)
+				.where(eq(schema.supplies.id, id))
+				.get();
+			if (!supply) return false;
+			keepPurchaseCosts(tx, supply);
+			tx.delete(schema.supplies).where(eq(schema.supplies.id, id)).run();
+			return true;
+		},
+		{ behavior: 'immediate' }
+	);
 }
 
 /**
@@ -871,7 +979,8 @@ export function parseUnits(raw: unknown): number | 'invalid' {
  * Parse the add/edit supply form. Fields:
  * - `name` (required, max 200), `kind` (`counted` | `duration`; edit forms
  *   post the existing kind as a hidden field, since `updateSupply` refuses a
- *   different one), `notes`, `expiresOn` (YYYY-MM-DD, optional).
+ *   different one), `category` (an expense category, blank means `other`),
+ *   `notes`, `expiresOn` (YYYY-MM-DD, optional).
  * - Counted: `unit` (max 50), `startingQuantity` (create only), `lowStockAt`;
  *   both decimals from 0 to MAX_SUPPLY_QUANTITY with `.` or `,`, blank for none.
  * - Duration: `lastsDays` (1-365, required); `firstPurchaseUnits` (create
@@ -902,6 +1011,8 @@ export function parseSupplyForm(
 	if (exceedsLen(name, MAX_SUPPLY_NAME_LEN)) return { ok: false, error: 'error.supplyNameTooLong' };
 	if (kind !== 'counted' && kind !== 'duration')
 		return { ok: false, error: 'error.invalidSupplyKind' };
+	const category = EXPENSE_CATEGORIES.find((c) => c === (text('category') || 'other'));
+	if (!category) return { ok: false, error: 'error.invalidCategory' };
 	if (exceedsLen(notes, MAX_NOTE_LEN)) return { ok: false, error: 'error.supplyNotesTooLong' };
 	if (expiresOn && !isValidDate(expiresOn)) return { ok: false, error: 'error.invalidDate' };
 
@@ -948,6 +1059,7 @@ export function parseSupplyForm(
 		value: {
 			name,
 			kind,
+			category,
 			unit: kind === 'counted' ? unit || null : null,
 			startingQuantity,
 			firstPurchaseDate,

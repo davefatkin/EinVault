@@ -168,6 +168,7 @@ export type SupplyCompanionOption = CompanionOption;
 export type SupplyFormValues = {
 	name: string;
 	kind: string;
+	category: string;
 	unit: string;
 	startingQuantity: string;
 	/** Create only: units in the first purchase of a duration supply. */

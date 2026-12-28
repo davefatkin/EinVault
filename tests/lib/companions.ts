@@ -31,7 +31,7 @@ export function archiveCompanion(dataDir: string, id: string) {
 	const sqlite = new Database(path.join(dataDir, 'einvault.db'));
 	try {
 		sqlite
-			.prepare("UPDATE companions SET is_active = 0, archived_at = datetime('now') WHERE id = ?")
+			.prepare('UPDATE companions SET is_active = 0, archived_at = unixepoch() WHERE id = ?')
 			.run(id);
 	} finally {
 		sqlite.close();

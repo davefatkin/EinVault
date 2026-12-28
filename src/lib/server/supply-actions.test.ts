@@ -71,6 +71,7 @@ function input(p: Partial<SupplyInput> = {}): SupplyInput {
 	return {
 		name: 'Carprofen',
 		kind: 'counted',
+		category: 'other',
 		unit: 'tablets',
 		startingQuantity: 10,
 		firstPurchaseDate: null,
@@ -98,6 +99,7 @@ const linksOf = async (id: string) =>
 const counted = {
 	name: 'Flea tablets',
 	kind: 'counted',
+	category: 'other',
 	unit: 'tablets',
 	startingQuantity: '6',
 	runOutLeadDays: '7',
@@ -130,6 +132,27 @@ describe('supply actions', () => {
 		expect((await supplyOwnerOnly(locals('caretaker'), EIN, mine))?.status).toBe(403);
 		expect((await supplyOwnerOnly(locals(), EIN, theirs))?.status).toBe(404);
 		expect((await supplyOwnerOnly(locals(), GONE, archived))?.status).toBe(403);
+	});
+
+	it('create and edit save the category, and a failed create echoes it', async () => {
+		const failed = await call(newActions.create, {
+			...counted,
+			name: '',
+			category: 'food',
+			companionIds: EIN
+		});
+		expect(failed.data?.values).toMatchObject({ category: 'food' });
+
+		const made = await call(newActions.create, {
+			...counted,
+			category: 'food',
+			companionIds: EIN
+		});
+		const id = made.location!.split('/').pop()!;
+		expect((await supplyRow(id))?.category).toBe('food');
+
+		await call(editActions.update, { ...counted, category: 'medical', companionIds: EIN }, { id });
+		expect((await supplyRow(id))?.category).toBe('medical');
 	});
 
 	it('purchase adds to the count and stores the cost in minor units', async () => {

@@ -5,6 +5,7 @@ import {
 	DAILY_EVENT_TYPES,
 	SPECIES,
 	type DailyEventType,
+	type ExpenseCategory,
 	type Species
 } from '#lib/activityTypes.js';
 import { SPECIES_ICON, speciesIcon, subtypesFor } from '#lib/species.js';
@@ -95,6 +96,10 @@ export function severityLabel(locale: Locale, severity: Severity): string {
 
 export function documentCategoryLabel(locale: Locale, category: string): string {
 	return t(locale, `documents.category.${category}` as MessageKey);
+}
+
+export function expenseCategoryLabel(locale: Locale, category: ExpenseCategory): string {
+	return t(locale, `enum.expenseCategory.${category}` as MessageKey);
 }
 
 export function activityLabel(locale: Locale, type: string): string {

@@ -110,6 +110,18 @@ const messages = {
 	'enum.sex.female': 'Weiblich',
 	'enum.sex.unknown': 'Unbekannt',
 
+	// Enum: Expense categories
+	'enum.expenseCategory.food': 'Futter',
+	'enum.expenseCategory.treats': 'Leckerlis',
+	'enum.expenseCategory.toys': 'Spielzeug',
+	'enum.expenseCategory.medical': 'Medizinisches',
+	'enum.expenseCategory.insurance': 'Versicherung',
+	'enum.expenseCategory.grooming': 'Fellpflege',
+	'enum.expenseCategory.boarding': 'Tierpension',
+	'enum.expenseCategory.daycare': 'Tagesbetreuung',
+	'enum.expenseCategory.supplies': 'Zubehör',
+	'enum.expenseCategory.other': 'Sonstiges',
+
 	// Errors: Auth & setup
 	'error.unauthorized': 'Nicht autorisiert.',
 	'error.forbidden': 'Zugriff verweigert',
@@ -1719,6 +1731,7 @@ const messages = {
 	'error.supplyUnitTooLong': 'Die Einheit darf höchstens 50 Zeichen lang sein.',
 	'error.supplyNotesTooLong': 'Notizen dürfen höchstens 5000 Zeichen lang sein.',
 	'error.invalidSupplyKind': 'Wähle aus, wie dieser Vorrat erfasst wird.',
+	'error.invalidCategory': 'Wähle eine gültige Kategorie.',
 	'error.invalidQuantity': 'Gib eine Zahl von 0 oder mehr ein.',
 	'error.quantityTooLarge': 'Gib eine Zahl bis höchstens {max} ein.',
 	'error.invalidLastsDays': 'Gib an, wie viele Tage eine Packung reicht (1 bis 365).',
@@ -1789,7 +1802,7 @@ const messages = {
 	'page.supplies.logPurchase': 'Kauf erfassen',
 	'page.supplies.correctCount': 'Bestand korrigieren',
 	'page.supplies.deleteConfirm':
-		'{name} und den Verlauf löschen? Belege bleiben auf der Dokumente-Seite, und Medikamente, die ihn nutzen, laufen ohne ihn weiter. Das kann nicht rückgängig gemacht werden.',
+		'{name} und den Verlauf löschen? Was du bezahlt hast, bleibt auf der Ausgaben-Seite, Belege bleiben auf der Dokumente-Seite, und Medikamente, die ihn nutzen, laufen ohne ihn weiter. Das kann nicht rückgängig gemacht werden.',
 	'page.supplies.history': 'Verlauf',
 	'page.supplies.noHistory': 'Noch nichts erfasst.',
 	'page.supplies.showMore': 'Mehr anzeigen',
@@ -1808,6 +1821,9 @@ const messages = {
 	'page.supplies.deleteCorrectionConfirm':
 		'Diese Korrektur aus dem Verlauf löschen? Der Bestand ändert sich um denselben Wert zurück.',
 	'page.supplies.labelName': 'Name',
+	'page.supplies.labelCategory': 'Ausgabenkategorie',
+	'page.supplies.categoryHint':
+		'Unter dieser Kategorie erscheinen die Kosten auf der Ausgaben-Seite.',
 	'page.supplies.placeholderName': 'z. B. Kotbeutel',
 	'page.supplies.labelKind': 'Art der Erfassung',
 	'page.supplies.kindCounted': 'Stückzahl',

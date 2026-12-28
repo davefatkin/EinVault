@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeAll } from 'vitest';
+import { describe, it, expect, beforeAll, vi } from 'vitest';
 import { eq } from 'drizzle-orm';
 import { db, schema } from '#lib/server/db/index.js';
 import { addDaysYmd, localDateISO } from '#lib/date.js';
@@ -24,6 +24,19 @@ import {
 	type SupplyInput
 } from './supplies';
 
+// Lets one test break the Nth expense copy, to see the whole delete roll back.
+const copy = vi.hoisted(() => ({ failOn: 0, calls: 0 }));
+vi.mock('#lib/server/expenses.js', async (importOriginal) => {
+	const actual = await importOriginal<typeof import('#lib/server/expenses.js')>();
+	return {
+		...actual,
+		insertExpense: (...args: Parameters<typeof actual.insertExpense>) => {
+			if (copy.failOn && ++copy.calls === copy.failOn) throw new Error('copy failed');
+			return actual.insertExpense(...args);
+		}
+	};
+});
+
 const C1 = 'c-sup-1';
 const C2 = 'c-sup-2';
 const U1 = 'u-sup-1';
@@ -33,6 +46,7 @@ function input(p: Partial<SupplyInput> = {}): SupplyInput {
 	return {
 		name: 'Carprofen',
 		kind: 'counted',
+		category: 'other',
 		unit: 'tablets',
 		startingQuantity: null,
 		firstPurchaseDate: null,
@@ -659,6 +673,159 @@ describe('updateSupply / deleteSupply / getSupplyForCompanion', () => {
 	});
 });
 
+describe('purchase pets', () => {
+	const ACTIVE = 'c-pets-active';
+	const ARCHIVED = 'c-pets-archived';
+	const UNDATED = 'c-pets-undated';
+
+	beforeAll(async () => {
+		await db.insert(schema.companions).values([
+			{ id: ACTIVE, name: 'Active' },
+			{
+				id: ARCHIVED,
+				name: 'Archived',
+				isActive: false,
+				// What the archive form stores for 2026-06-10.
+				archivedAt: new Date(Date.UTC(2026, 5, 10))
+			},
+			{ id: UNDATED, name: 'Undated', isActive: false }
+		]);
+	});
+
+	async function petsOf(eventId: string) {
+		const rows = await db
+			.select({ id: schema.supplyPurchaseCompanions.companionId })
+			.from(schema.supplyPurchaseCompanions)
+			.where(eq(schema.supplyPurchaseCompanions.eventId, eventId));
+		return rows.map((r) => r.id).sort();
+	}
+
+	it('records the linked pets not archived before the purchase date', async () => {
+		const s = await createSupply(input(), [ACTIVE, ARCHIVED, UNDATED], U1);
+		expect(await petsOf(purchase(s, { date: '2026-06-09', quantity: 1 }))).toEqual([
+			ACTIVE,
+			ARCHIVED
+		]);
+		expect(await petsOf(purchase(s, { date: '2026-06-10', quantity: 1 }))).toEqual([
+			ACTIVE,
+			ARCHIVED
+		]);
+		expect(await petsOf(purchase(s, { date: '2026-06-11', quantity: 1 }))).toEqual([ACTIVE]);
+	});
+
+	it('records every linked pet when nobody would be left', async () => {
+		const s = await createSupply(input(), [ARCHIVED, UNDATED], U1);
+		const ev = purchase(s, { date: '2026-06-11', quantity: 1 });
+		expect(await petsOf(ev)).toEqual([ARCHIVED, UNDATED]);
+	});
+
+	it('gives a new supply’s first purchase its pets', async () => {
+		const s = await createSupply(input({ startingQuantity: 3 }), [C1, C2], U1);
+		const [first] = await eventsOf(s);
+		expect(await petsOf(first.id)).toEqual([C1, C2]);
+	});
+
+	it('linking a new pet leaves earlier purchases alone', async () => {
+		const s = await createSupply(input(), [C1], U1);
+		const ev = purchase(s, { quantity: 1 });
+		expect(await updateSupply(s, input(), [C1, C2])).toBe(true);
+		expect(await petsOf(ev)).toEqual([C1]);
+	});
+});
+
+describe('supply category', () => {
+	it('is saved and can change without touching the stock version', async () => {
+		const s = await createSupply(durationInput({ category: 'food' }), [C1], U1);
+		purchase(s);
+		const before = await supplyRow(s);
+		expect(before.category).toBe('food');
+		expect(await updateSupply(s, durationInput({ category: 'treats' }), [C1])).toBe(true);
+		const after = await supplyRow(s);
+		expect(after.category).toBe('treats');
+		expect(after.stockVersion).toBe(before.stockVersion);
+	});
+});
+
+describe('deleteSupply keeps what was paid', () => {
+	const expensesTitled = (title: string) =>
+		db.query.expenses.findMany({
+			where: eq(schema.expenses.title, title),
+			with: { lines: true, companions: true }
+		});
+
+	it('copies each purchase with a cost above 0 into an expense', async () => {
+		await db.insert(schema.documents).values({
+			id: 'doc-kept',
+			companionId: C1,
+			filename: 'kept.pdf',
+			storageKey: 'kept',
+			title: 'Receipt',
+			mimeType: 'application/pdf'
+		});
+		const s = await createSupply(input({ name: 'Kept food', category: 'food' }), [C1, C2], U1);
+		purchase(s, {
+			date: '2026-11-03',
+			quantity: 1,
+			costMinor: 2400,
+			currency: 'EUR',
+			documentId: 'doc-kept',
+			companionId: C1,
+			note: 'Chewy'
+		});
+		purchase(s, { quantity: 1, costMinor: 0 });
+		purchase(s, { quantity: 1 });
+		// The pets on the purchase win over the supply's links at delete time.
+		await updateSupply(s, input({ name: 'Kept food', category: 'food' }), [C1]);
+
+		expect(await deleteSupply(s)).toBe(true);
+		const kept = await expensesTitled('Kept food');
+		expect(kept).toHaveLength(1);
+		expect(kept[0]).toMatchObject({
+			title: 'Kept food',
+			merchant: null,
+			spentOn: '2026-11-03',
+			currency: 'EUR',
+			documentId: 'doc-kept',
+			healthEventId: null,
+			note: 'Chewy',
+			createdBy: U1
+		});
+		expect(kept[0].lines).toMatchObject([{ category: 'food', amountMinor: 2400 }]);
+		expect(kept[0].companions.map((c) => c.companionId).sort()).toEqual([C1, C2]);
+	});
+
+	it('uses the supply’s links for a purchase with no pets recorded', async () => {
+		const s = await createSupply(input({ name: 'Unrecorded' }), [C2], U1);
+		await db.insert(schema.supplyEvents).values({
+			id: 'ev-unrecorded',
+			supplyId: s,
+			type: 'purchase',
+			at: NOW,
+			costMinor: 500,
+			currency: 'USD'
+		});
+		expect(await deleteSupply(s)).toBe(true);
+		const [kept] = await expensesTitled('Unrecorded');
+		expect(kept.companions.map((c) => c.companionId)).toEqual([C2]);
+	});
+
+	it('keeps the supply and copies nothing when a copy fails', async () => {
+		const s = await createSupply(input({ name: 'Stays' }), [C1], U1);
+		purchase(s, { quantity: 1, costMinor: 100 });
+		purchase(s, { quantity: 1, costMinor: 200 });
+		copy.failOn = 2;
+		copy.calls = 0;
+		try {
+			await expect(deleteSupply(s)).rejects.toThrow('copy failed');
+		} finally {
+			copy.failOn = 0;
+		}
+		expect((await supplyRow(s))?.name).toBe('Stays');
+		expect(await eventsOf(s)).toHaveLength(2);
+		expect(await expensesTitled('Stays')).toEqual([]);
+	});
+});
+
 describe('parseUnits', () => {
 	it('defaults blank to 1 and accepts whole numbers up to the cap', () => {
 		expect(parseUnits('')).toBe(1);
@@ -703,6 +870,7 @@ describe('parseSupplyForm', () => {
 			value: {
 				name: 'Carprofen',
 				kind: 'counted',
+				category: 'other',
 				unit: 'tablets',
 				startingQuantity: 30,
 				firstPurchaseDate: null,
@@ -716,6 +884,20 @@ describe('parseSupplyForm', () => {
 				notes: null
 			},
 			companionIds: [C1, C2]
+		});
+	});
+
+	it('reads the category, taking a missing or blank one as other', () => {
+		expect(parseSupplyForm(counted({ category: 'food' }), TODAY)).toMatchObject({
+			value: { category: 'food' }
+		});
+		expect(parseSupplyForm(counted(), TODAY)).toMatchObject({ value: { category: 'other' } });
+		expect(parseSupplyForm(counted({ category: '' }), TODAY)).toMatchObject({
+			value: { category: 'other' }
+		});
+		expect(parseSupplyForm(counted({ category: 'rent' }), TODAY)).toEqual({
+			ok: false,
+			error: 'error.invalidCategory'
 		});
 	});
 

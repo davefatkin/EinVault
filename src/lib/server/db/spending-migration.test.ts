@@ -13,6 +13,8 @@ function open() {
 	return sqlite;
 }
 
+const local = (day: number, hour: number) => new Date(2026, 5, day, hour, 30).getTime() / 1000;
+
 const count = (sqlite: Database.Database, table: string) =>
 	(sqlite.prepare(`SELECT count(*) n FROM ${table}`).get() as { n: number }).n;
 
@@ -35,6 +37,8 @@ describe('spending migration', () => {
 				('e2', 's1', 'purchase', ${noon(6, 10)}),
 				('e3', 's1', 'purchase', ${noon(6, 11)}),
 				('e4', 's2', 'purchase', ${noon(7, 1)}),
+				('e5', 's1', 'purchase', ${local(10, 23)}),
+				('e6', 's1', 'purchase', ${local(11, 0)}),
 				('u1', 's1', 'use', ${noon(6, 9)});
 		`);
 
@@ -56,6 +60,9 @@ describe('spending migration', () => {
 		expect(pets('e2')).toEqual(['c1', 'c2']); // archived that same day still counts
 		expect(pets('e3')).toEqual(['c1']);
 		expect(pets('e4')).toEqual(['c2']); // nobody left, so all linked pets
+		// Either side of local midnight: the purchase day is the local one.
+		expect(pets('e5')).toEqual(['c1', 'c2']);
+		expect(pets('e6')).toEqual(['c1']);
 		expect(pets('u1')).toEqual([]);
 		sqlite.close();
 	});

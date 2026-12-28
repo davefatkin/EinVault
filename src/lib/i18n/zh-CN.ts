@@ -110,6 +110,18 @@ const messages = {
 	'enum.sex.female': '雌性',
 	'enum.sex.unknown': '未知',
 
+	// Enum: Expense categories
+	'enum.expenseCategory.food': '食品',
+	'enum.expenseCategory.treats': '零食',
+	'enum.expenseCategory.toys': '玩具',
+	'enum.expenseCategory.medical': '医疗',
+	'enum.expenseCategory.insurance': '保险',
+	'enum.expenseCategory.grooming': '美容护理',
+	'enum.expenseCategory.boarding': '寄养',
+	'enum.expenseCategory.daycare': '日托',
+	'enum.expenseCategory.supplies': '用品',
+	'enum.expenseCategory.other': '其他',
+
 	// Errors: Auth & setup
 	'error.unauthorized': '未登录或无有效授权。',
 	'error.forbidden': '无权访问',
@@ -1641,6 +1653,7 @@ const messages = {
 	'error.supplyUnitTooLong': '单位不得超过 50 个字符。',
 	'error.supplyNotesTooLong': '备注不得超过 5000 个字符。',
 	'error.invalidSupplyKind': '请选择此用品的库存记录方式。',
+	'error.invalidCategory': '请选择有效的类别。',
 	'error.invalidQuantity': '请输入大于或等于 0 的数字。',
 	'error.quantityTooLarge': '请输入不超过 {max} 的数字。',
 	'error.invalidLastsDays': '请输入单件用品可使用的天数（1 至 365 天）。',
@@ -1703,7 +1716,7 @@ const messages = {
 	'page.supplies.logPurchase': '记录购买',
 	'page.supplies.correctCount': '调整库存',
 	'page.supplies.deleteConfirm':
-		'确定删除 {name} 及其历史记录？收据仍保留在文档页面，使用此用品的用药计划将继续执行，但不再关联此用品。此操作无法撤销。',
+		'确定删除 {name} 及其历史记录？已支付的费用仍保留在支出页面，收据仍保留在文档页面，使用此用品的用药计划将继续执行，但不再关联此用品。此操作无法撤销。',
 	'page.supplies.history': '历史记录',
 	'page.supplies.noHistory': '暂无记录。',
 	'page.supplies.showMore': '显示更多',
@@ -1721,6 +1734,8 @@ const messages = {
 		'确定删除这条购买记录？预计用完日期将按上一次购买记录重新计算，收据仍保留在文档页面。',
 	'page.supplies.deleteCorrectionConfirm': '确定删除这条库存调整记录？库存数量将撤销对应的调整。',
 	'page.supplies.labelName': '名称',
+	'page.supplies.labelCategory': '支出类别',
+	'page.supplies.categoryHint': '费用在支出页面中归入的类别。',
 	'page.supplies.placeholderName': '例如：拾便袋',
 	'page.supplies.labelKind': '库存记录方式',
 	'page.supplies.kindCounted': '按数量记录',

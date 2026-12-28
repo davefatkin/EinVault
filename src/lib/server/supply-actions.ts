@@ -62,6 +62,7 @@ export function supplyFormValues(data: FormData): SupplyFormValues {
 	return {
 		name: field('name'),
 		kind: field('kind'),
+		category: field('category'),
 		unit: field('unit'),
 		startingQuantity: field('startingQuantity'),
 		firstPurchaseUnits: field('firstPurchaseUnits'),

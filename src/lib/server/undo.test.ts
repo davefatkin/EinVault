@@ -82,6 +82,7 @@ describe('undoQuickLogRun', () => {
 			{
 				name: 'Tablets',
 				kind: 'counted',
+				category: 'other',
 				unit: 'tablets',
 				startingQuantity: 10,
 				firstPurchaseDate: null,

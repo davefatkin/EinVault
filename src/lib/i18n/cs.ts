@@ -110,6 +110,18 @@ const messages = {
 	'enum.sex.female': 'Samice',
 	'enum.sex.unknown': 'Neznámé',
 
+	// Enum: Expense categories
+	'enum.expenseCategory.food': 'Krmivo',
+	'enum.expenseCategory.treats': 'Pamlsky',
+	'enum.expenseCategory.toys': 'Hračky',
+	'enum.expenseCategory.medical': 'Zdravotní péče',
+	'enum.expenseCategory.insurance': 'Pojištění',
+	'enum.expenseCategory.grooming': 'Péče o srst',
+	'enum.expenseCategory.boarding': 'Hlídání s ubytováním',
+	'enum.expenseCategory.daycare': 'Denní hlídání',
+	'enum.expenseCategory.supplies': 'Potřeby',
+	'enum.expenseCategory.other': 'Ostatní',
+
 	// Errors: Auth & setup
 	'error.unauthorized': 'Neoprávněný přístup.',
 	'error.forbidden': 'Přístup odepřen',
@@ -1743,6 +1755,7 @@ const messages = {
 	'error.supplyUnitTooLong': 'Jednotka může mít maximálně 50 znaků.',
 	'error.supplyNotesTooLong': 'Poznámky mohou mít maximálně 5000 znaků.',
 	'error.invalidSupplyKind': 'Vyberte způsob sledování této zásoby.',
+	'error.invalidCategory': 'Vyberte platnou kategorii.',
 	'error.invalidQuantity': 'Zadejte číslo 0 nebo větší.',
 	'error.quantityTooLarge': 'Zadejte číslo nejvýše {max}.',
 	'error.invalidLastsDays': 'Zadejte, kolik dnů jedno balení vydrží (od 1 do 365).',
@@ -1813,7 +1826,7 @@ const messages = {
 	'page.supplies.logPurchase': 'Zapsat nákup',
 	'page.supplies.correctCount': 'Upravit stav',
 	'page.supplies.deleteConfirm':
-		'Smazat zásobu {name} a její historii? Účtenky zůstanou na stránce Dokumenty a léky, které ji využívají, budou pokračovat bez ní. Tuto akci nelze vrátit zpět.',
+		'Smazat zásobu {name} a její historii? Zaplacené částky zůstanou na stránce Výdaje, účtenky na stránce Dokumenty a léky, které ji využívají, budou pokračovat bez ní. Tuto akci nelze vrátit zpět.',
 	'page.supplies.history': 'Historie',
 	'page.supplies.noHistory': 'Zatím nebylo nic zapsáno.',
 	'page.supplies.showMore': 'Zobrazit více',
@@ -1832,6 +1845,8 @@ const messages = {
 	'page.supplies.deleteCorrectionConfirm':
 		'Smazat tuto úpravu stavu z historie? Stav se vrátí o stejnou hodnotu zpět.',
 	'page.supplies.labelName': 'Název',
+	'page.supplies.labelCategory': 'Kategorie výdajů',
+	'page.supplies.categoryHint': 'Pod touto kategorií se její náklady zobrazí na stránce Výdaje.',
 	'page.supplies.placeholderName': 'např. Sáčky na exkrementy',
 	'page.supplies.labelKind': 'Způsob sledování',
 	'page.supplies.kindCounted': 'Počítat kusy',

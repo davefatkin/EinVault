@@ -25,6 +25,7 @@ export const load: PageServerLoad = async ({ params, locals, parent }) => {
 	const values: SupplyFormValues = {
 		name: supply.name,
 		kind: supply.kind,
+		category: supply.category,
 		unit: supply.unit ?? '',
 		startingQuantity: '',
 		firstPurchaseUnits: '',

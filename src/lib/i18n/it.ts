@@ -110,6 +110,18 @@ const messages = {
 	'enum.sex.female': 'Femmina',
 	'enum.sex.unknown': 'Sconosciuto',
 
+	// Enum: Expense categories
+	'enum.expenseCategory.food': 'Cibo',
+	'enum.expenseCategory.treats': 'Snack',
+	'enum.expenseCategory.toys': 'Giochi',
+	'enum.expenseCategory.medical': 'Salute',
+	'enum.expenseCategory.insurance': 'Assicurazione',
+	'enum.expenseCategory.grooming': 'Toelettatura',
+	'enum.expenseCategory.boarding': 'Pensione',
+	'enum.expenseCategory.daycare': 'Asilo diurno',
+	'enum.expenseCategory.supplies': 'Accessori',
+	'enum.expenseCategory.other': 'Altro',
+
 	// Errors: Auth & setup
 	'error.unauthorized': 'Non autorizzato.',
 	'error.forbidden': 'Accesso negato',
@@ -1708,6 +1720,7 @@ const messages = {
 	'error.supplyUnitTooLong': "L'unità deve contenere al massimo 50 caratteri.",
 	'error.supplyNotesTooLong': 'Le note devono contenere al massimo 5000 caratteri.',
 	'error.invalidSupplyKind': 'Scegli come tenere traccia di questa scorta.',
+	'error.invalidCategory': 'Scegli una categoria valida.',
 	'error.invalidQuantity': 'Inserisci un numero pari o superiore a 0.',
 	'error.quantityTooLarge': 'Inserisci un numero fino a {max}.',
 	'error.invalidLastsDays': 'Indica quanti giorni dura una confezione, da 1 a 365.',
@@ -1777,7 +1790,7 @@ const messages = {
 	'page.supplies.logPurchase': 'Registra acquisto',
 	'page.supplies.correctCount': 'Correggi quantità',
 	'page.supplies.deleteConfirm':
-		'Eliminare {name} e il suo storico? Le ricevute restano nella pagina Documenti e i farmaci che la usano continuano senza. Non si può annullare.',
+		'Eliminare {name} e il suo storico? Quanto hai pagato resta nella pagina Spese, le ricevute restano nella pagina Documenti e i farmaci che la usano continuano senza. Non si può annullare.',
 	'page.supplies.history': 'Storico',
 	'page.supplies.noHistory': 'Ancora niente di registrato.',
 	'page.supplies.showMore': 'Mostra altro',
@@ -1796,6 +1809,8 @@ const messages = {
 	'page.supplies.deleteCorrectionConfirm':
 		'Eliminare questa correzione dallo storico? La quantità torna indietro dello stesso valore.',
 	'page.supplies.labelName': 'Nome',
+	'page.supplies.labelCategory': 'Categoria di spesa',
+	'page.supplies.categoryHint': 'Dove compaiono i suoi costi nella pagina Spese.',
 	'page.supplies.placeholderName': 'es. Sacchetti igienici',
 	'page.supplies.labelKind': 'Come seguirla',
 	'page.supplies.kindCounted': 'Contare',

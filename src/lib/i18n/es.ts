@@ -110,6 +110,18 @@ const messages = {
 	'enum.sex.female': 'Hembra',
 	'enum.sex.unknown': 'Desconocido',
 
+	// Enum: Expense categories
+	'enum.expenseCategory.food': 'Comida',
+	'enum.expenseCategory.treats': 'Premios',
+	'enum.expenseCategory.toys': 'Juguetes',
+	'enum.expenseCategory.medical': 'Salud',
+	'enum.expenseCategory.insurance': 'Seguro',
+	'enum.expenseCategory.grooming': 'Peluquería',
+	'enum.expenseCategory.boarding': 'Residencia',
+	'enum.expenseCategory.daycare': 'Guardería',
+	'enum.expenseCategory.supplies': 'Accesorios',
+	'enum.expenseCategory.other': 'Otros',
+
 	// Errors: Auth & setup
 	'error.unauthorized': 'No autorizado.',
 	'error.forbidden': 'Acceso denegado',
@@ -1712,6 +1724,7 @@ const messages = {
 	'error.supplyUnitTooLong': 'La unidad debe tener 50 caracteres como máximo.',
 	'error.supplyNotesTooLong': 'Las notas deben tener 5000 caracteres como máximo.',
 	'error.invalidSupplyKind': 'Elige cómo registrar este suministro.',
+	'error.invalidCategory': 'Elige una categoría válida.',
 	'error.invalidQuantity': 'Introduce un número igual o mayor que 0.',
 	'error.quantityTooLarge': 'Introduce un número de hasta {max}.',
 	'error.invalidLastsDays': 'Indica cuántos días dura uno, de 1 a 365.',
@@ -1782,7 +1795,7 @@ const messages = {
 	'page.supplies.logPurchase': 'Registrar compra',
 	'page.supplies.correctCount': 'Corregir cantidad',
 	'page.supplies.deleteConfirm':
-		'¿Eliminar {name} y su historial? Los recibos se quedan en la página de Documentos y los medicamentos que lo usan siguen sin él. No se puede deshacer.',
+		'¿Eliminar {name} y su historial? Lo que pagaste se queda en la página de Gastos, los recibos en la página de Documentos y los medicamentos que lo usan siguen sin él. No se puede deshacer.',
 	'page.supplies.history': 'Historial',
 	'page.supplies.noHistory': 'Aún no hay nada registrado.',
 	'page.supplies.showMore': 'Mostrar más',
@@ -1801,6 +1814,8 @@ const messages = {
 	'page.supplies.deleteCorrectionConfirm':
 		'¿Eliminar esta corrección del historial? La cantidad vuelve atrás en la misma medida.',
 	'page.supplies.labelName': 'Nombre',
+	'page.supplies.labelCategory': 'Categoría de gasto',
+	'page.supplies.categoryHint': 'Dónde aparecen sus costos en la página de Gastos.',
 	'page.supplies.placeholderName': 'p. ej. Bolsas para excrementos',
 	'page.supplies.labelKind': 'Cómo controlarlo',
 	'page.supplies.kindCounted': 'Contar unidades',

@@ -3,12 +3,15 @@
 	import { Button } from '#lib/components/ui/button/index.js';
 	import { Input } from '#lib/components/ui/input/index.js';
 	import { Label } from '#lib/components/ui/label/index.js';
+	import { Select } from '#lib/components/ui/select/index.js';
 	import { Textarea } from '#lib/components/ui/textarea/index.js';
 	import CompanionChecks from '#lib/components/CompanionChecks.svelte';
 	import LeadDaysPicker from '#lib/components/reminders/LeadDaysPicker.svelte';
 	import PaperlessPicker from '#lib/components/PaperlessPicker.svelte';
 	import ReceiptField from '#lib/components/ReceiptField.svelte';
 	import { t, getLocale } from '#lib/i18n/index.js';
+	import { expenseCategoryLabel } from '#lib/i18n/labels.js';
+	import { EXPENSE_CATEGORIES } from '#lib/activityTypes.js';
 	import {
 		MAX_LASTS_DAYS,
 		MAX_PURCHASE_UNITS,
@@ -88,6 +91,22 @@
 			placeholder={t(locale, 'page.supplies.placeholderName')}
 			value={initial?.name ?? ''}
 		/>
+	</div>
+
+	<div class={field}>
+		<Label for="supply-category">{t(locale, 'page.supplies.labelCategory')}</Label>
+		<Select
+			id="supply-category"
+			name="category"
+			class="sm:max-w-xs"
+			aria-describedby="supply-category-hint"
+			value={initial?.category || 'other'}
+		>
+			{#each EXPENSE_CATEGORIES as category (category)}
+				<option value={category}>{expenseCategoryLabel(locale, category)}</option>
+			{/each}
+		</Select>
+		<p id="supply-category-hint" class={hint}>{t(locale, 'page.supplies.categoryHint')}</p>
 	</div>
 
 	{#if editing}

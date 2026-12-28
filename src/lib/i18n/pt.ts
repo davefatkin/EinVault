@@ -110,6 +110,18 @@ const messages = {
 	'enum.sex.female': 'Fêmea',
 	'enum.sex.unknown': 'Desconhecido',
 
+	// Enum: Expense categories
+	'enum.expenseCategory.food': 'Alimentação',
+	'enum.expenseCategory.treats': 'Petiscos',
+	'enum.expenseCategory.toys': 'Brinquedos',
+	'enum.expenseCategory.medical': 'Saúde',
+	'enum.expenseCategory.insurance': 'Seguro',
+	'enum.expenseCategory.grooming': 'Banho e tosquia',
+	'enum.expenseCategory.boarding': 'Hotel',
+	'enum.expenseCategory.daycare': 'Creche',
+	'enum.expenseCategory.supplies': 'Acessórios',
+	'enum.expenseCategory.other': 'Outros',
+
 	// Errors: Auth & setup
 	'error.unauthorized': 'Não autorizado.',
 	'error.forbidden': 'Acesso negado',
@@ -1713,6 +1725,7 @@ const messages = {
 	'error.supplyUnitTooLong': 'A unidade deve ter no máximo 50 caracteres.',
 	'error.supplyNotesTooLong': 'As notas devem ter no máximo 5000 caracteres.',
 	'error.invalidSupplyKind': 'Escolhe como acompanhar este artigo.',
+	'error.invalidCategory': 'Escolha uma categoria válida.',
 	'error.invalidQuantity': 'Introduz um número igual ou superior a 0.',
 	'error.quantityTooLarge': 'Introduza um número até {max}.',
 	'error.invalidLastsDays': 'Indica quantos dias dura um, de 1 a 365.',
@@ -1783,7 +1796,7 @@ const messages = {
 	'page.supplies.logPurchase': 'Registar compra',
 	'page.supplies.correctCount': 'Corrigir quantidade',
 	'page.supplies.deleteConfirm':
-		'Eliminar {name} e o histórico? Os recibos ficam na página de Documentos e os medicamentos que a usam continuam sem ela. Não é possível desfazer.',
+		'Eliminar {name} e o histórico? O que pagou fica na página Despesas, os recibos ficam na página de Documentos e os medicamentos que a usam continuam sem ela. Não é possível desfazer.',
 	'page.supplies.history': 'Histórico',
 	'page.supplies.noHistory': 'Ainda nada registado.',
 	'page.supplies.showMore': 'Mostrar mais',
@@ -1802,6 +1815,8 @@ const messages = {
 	'page.supplies.deleteCorrectionConfirm':
 		'Eliminar esta correção do histórico? A quantidade volta atrás no mesmo valor.',
 	'page.supplies.labelName': 'Nome',
+	'page.supplies.labelCategory': 'Categoria de despesa',
+	'page.supplies.categoryHint': 'Onde os custos aparecem na página Despesas.',
 	'page.supplies.placeholderName': 'ex. Sacos para dejetos',
 	'page.supplies.labelKind': 'Como acompanhar',
 	'page.supplies.kindCounted': 'Contar',
