@@ -74,16 +74,23 @@
 		if (!dialogEl || e.key !== 'Tab') return;
 		const focusable = Array.from(
 			dialogEl.querySelectorAll<HTMLElement>(
-				'button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])'
+				'button, [href], input:not([type="hidden"]), select, textarea, [tabindex]:not([tabindex="-1"])'
 			)
 		).filter((el) => !el.hasAttribute('disabled'));
 		if (!focusable.length) return;
 		const first = focusable[0];
 		const last = focusable[focusable.length - 1];
-		if (e.shiftKey && document.activeElement === first) {
+		const active = document.activeElement;
+		if (active && !focusable.some((el) => el === active)) {
+			// On the body or the dialog itself: go to the control beside it.
+			const side = e.shiftKey ? Node.DOCUMENT_POSITION_PRECEDING : Node.DOCUMENT_POSITION_FOLLOWING;
+			const beside = focusable.filter((el) => active.compareDocumentPosition(el) & side);
+			e.preventDefault();
+			(e.shiftKey ? (beside.at(-1) ?? last) : (beside[0] ?? first)).focus();
+		} else if (e.shiftKey && active === first) {
 			e.preventDefault();
 			last.focus();
-		} else if (!e.shiftKey && document.activeElement === last) {
+		} else if (!e.shiftKey && active === last) {
 			e.preventDefault();
 			first.focus();
 		}
