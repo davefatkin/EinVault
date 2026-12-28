@@ -9,6 +9,7 @@ import bcrypt from 'bcryptjs';
 // Vite, where `#lib` and `$env` do not resolve. The live `db` instance is
 // passed in by the boot caller instead, so this module pulls in no alias/$env.
 import * as schema from './schema';
+import type { ExpenseCategory } from '../../activityTypes';
 
 // Drizzle handle type accepted by the seed functions and the boot-only helpers.
 // The app's db (passed in) and per-test sqlite dbs both satisfy it.
@@ -285,6 +286,13 @@ function demoAssetSize(filename: string): number {
 		// fall back to placeholder
 	}
 	return 84000;
+}
+
+/** YYYY-MM-DD in server local time, as `localDateISO` in #lib/date.js. */
+function localDate(ms: number): string {
+	const d = new Date(ms);
+	const pad = (n: number) => String(n).padStart(2, '0');
+	return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
 }
 
 /** Inserts the 4 user rows. Date-independent; safe to call separately. */
@@ -1267,11 +1275,6 @@ export function seedDemoMedications(
 	const spike = SEED.admin.id;
 	const jet = SEED.member.id;
 	const faye = SEED.caretaker.id;
-	const localDate = (ms: number) => {
-		const d = new Date(ms);
-		const pad = (n: number) => String(n).padStart(2, '0');
-		return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
-	};
 	// Local 8:00 on the day `offset` days from now.
 	const at8 = (offset: number, minutes = 0) => {
 		const d = new Date(now + offset * day);
@@ -1524,7 +1527,8 @@ export function seedDemoIncidents(
  * running low) and heartworm chews (counted), dog food (duration, warnings
  * off), poop bags (duration, shared by Ein and Edward), and flea drops
  * (counted, expiring soon). Seeded doses bypass the stock hooks, so
- * quantities are set directly with matching purchase events. Called from
+ * quantities are set directly with matching purchase events, each recording the
+ * pets it was bought for. Called from
  * refreshDemoContent after seedDemoMedications; never from seedRows.
  */
 export function seedDemoSupplies(
@@ -1536,11 +1540,6 @@ export function seedDemoSupplies(
 	const ein = SEED.companions.ein.id;
 	const edward = SEED.companions.edward.id;
 	const spike = SEED.admin.id;
-	const localDate = (ms: number) => {
-		const d = new Date(ms);
-		const pad = (n: number) => String(n).padStart(2, '0');
-		return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
-	};
 	const carprofen = 'seed-supply-ein-carprofen';
 	const heartworm = 'seed-supply-ein-heartworm';
 	const dogFood = 'seed-supply-dog-food';
@@ -1552,6 +1551,7 @@ export function seedDemoSupplies(
 			{
 				id: carprofen,
 				name: 'Carprofen tablets',
+				category: 'medical',
 				kind: 'counted',
 				unit: 'tablets',
 				quantity: 4,
@@ -1561,6 +1561,7 @@ export function seedDemoSupplies(
 			{
 				id: heartworm,
 				name: 'Heartworm chews',
+				category: 'medical',
 				kind: 'counted',
 				unit: 'chews',
 				quantity: 5,
@@ -1570,6 +1571,7 @@ export function seedDemoSupplies(
 			{
 				id: dogFood,
 				name: 'Dog food',
+				category: 'food',
 				kind: 'duration',
 				lastsDays: 30,
 				stockedOn: localDate(now - 12 * day),
@@ -1578,6 +1580,7 @@ export function seedDemoSupplies(
 			{
 				id: poopBags,
 				name: 'Poop bags',
+				category: 'supplies',
 				kind: 'duration',
 				lastsDays: 60,
 				stockedOn: localDate(now - 20 * day)
@@ -1585,6 +1588,7 @@ export function seedDemoSupplies(
 			{
 				id: flea,
 				name: 'Flea and tick drops',
+				category: 'medical',
 				kind: 'counted',
 				unit: 'doses',
 				quantity: 3,
@@ -1593,16 +1597,15 @@ export function seedDemoSupplies(
 			}
 		])
 		.run();
-	db.insert(schema.supplyCompanions)
-		.values([
-			{ supplyId: carprofen, companionId: ein },
-			{ supplyId: heartworm, companionId: ein },
-			{ supplyId: dogFood, companionId: ein },
-			{ supplyId: poopBags, companionId: ein },
-			{ supplyId: poopBags, companionId: edward },
-			{ supplyId: flea, companionId: ein }
-		])
-		.run();
+	const supplyPets = [
+		{ supplyId: carprofen, companionId: ein },
+		{ supplyId: heartworm, companionId: ein },
+		{ supplyId: dogFood, companionId: ein },
+		{ supplyId: poopBags, companionId: ein },
+		{ supplyId: poopBags, companionId: edward },
+		{ supplyId: flea, companionId: ein }
+	];
+	db.insert(schema.supplyCompanions).values(supplyPets).run();
 	db.insert(schema.supplyEvents)
 		.values([
 			{
@@ -1647,6 +1650,17 @@ export function seedDemoSupplies(
 			}
 		])
 		.run();
+	// The seed's supply events are all purchases.
+	const purchases = db.select().from(schema.supplyEvents).all();
+	db.insert(schema.supplyPurchaseCompanions)
+		.values(
+			purchases.flatMap((p) =>
+				supplyPets
+					.filter((link) => link.supplyId === p.supplyId)
+					.map(({ companionId }) => ({ eventId: p.id, companionId }))
+			)
+		)
+		.run();
 	db.update(schema.medications)
 		.set({ supplyId: carprofen })
 		.where(eq(schema.medications.id, 'seed-med-ein-carprofen'))
@@ -1654,6 +1668,221 @@ export function seedDemoSupplies(
 	db.update(schema.medications)
 		.set({ supplyId: heartworm })
 		.where(eq(schema.medications.id, 'seed-med-ein-heartworm'))
+		.run();
+}
+
+type DemoExpense = {
+	id: string;
+	title: string;
+	merchant: string;
+	pets: string[];
+	lines: [ExpenseCategory, number][];
+	healthEventId?: string;
+} & ({ daysAgo: number } | { at: number });
+
+/**
+ * Demo-only expenses: about a year of costs for the three pets, in the demo's
+ * default currency. Nothing here repeats a supply purchase, which Spending
+ * already counts. Vet bills take their day from the health event they link to,
+ * so call this after seedContent and seedDemoIncidents. Called from
+ * refreshDemoContent only; never from seedRows.
+ */
+export function seedDemoSpending(
+	db: BetterSQLite3Database<typeof schema>,
+	opts: { now: number }
+): void {
+	const now = opts.now;
+	const day = 24 * 60 * 60 * 1000;
+	const ein = SEED.companions.ein.id;
+	const edward = SEED.companions.edward.id;
+	const julia = SEED.companions.julia.id;
+	const spike = SEED.admin.id;
+	const jet = SEED.member.id;
+
+	const eventTimes = new Map(
+		db
+			.select({ id: schema.healthEvents.id, at: schema.healthEvents.occurredAt })
+			.from(schema.healthEvents)
+			.all()
+			.map((h) => [h.id, h.at.getTime()])
+	);
+	const vetBill = (
+		id: string,
+		title: string,
+		pet: string,
+		amountMinor: number,
+		healthEventId: string
+	): DemoExpense => ({
+		id,
+		title,
+		merchant: 'Animal Treasure Veterinary',
+		pets: [pet],
+		lines: [['medical', amountMinor]],
+		healthEventId,
+		at: eventTimes.get(healthEventId)!
+	});
+
+	// The 1st of this month and of the 11 before it, so none is in the future and
+	// the current month always has an entry.
+	const today = new Date(now);
+	const insurance: DemoExpense[] = Array.from({ length: 12 }, (_, i) => ({
+		id: `seed-expense-insurance-${i + 1}`,
+		title: 'Pet insurance',
+		merchant: 'Europa Pet Insurance',
+		pets: [ein, edward, julia],
+		lines: [['insurance', 6800]],
+		at: new Date(today.getFullYear(), today.getMonth() - i, 1).getTime()
+	}));
+
+	const shop = 'Ganymede Pet Supply';
+	const bought = (
+		id: string,
+		daysAgo: number,
+		title: string,
+		pets: string[],
+		lines: DemoExpense['lines']
+	): DemoExpense => ({
+		id: `seed-expense-${id}`,
+		daysAgo,
+		title,
+		merchant: shop,
+		pets,
+		lines
+	});
+
+	const expenses: DemoExpense[] = [
+		...insurance,
+		bought('sardines', 0, 'Dried sardines', [ein], [['treats', 899]]),
+		bought('cat-food-1', 5, 'Wet and dry cat food', [julia], [['food', 3850]]),
+		bought('kibble-1', 27, 'Puppy kibble', [edward], [['food', 3299]]),
+		bought(
+			'toys-treats',
+			34,
+			'Toys and training treats',
+			[ein, edward],
+			[
+				['toys', 2449],
+				['treats', 1250]
+			]
+		),
+		bought('dog-food-1', 42, 'Dog food', [ein], [['food', 4699]]),
+		bought(
+			'cat-run-1',
+			55,
+			'Cat food and litter',
+			[julia],
+			[
+				['food', 3600],
+				['supplies', 1875]
+			]
+		),
+		bought('dog-food-2', 103, 'Dog food', [ein], [['food', 4699]]),
+		bought('catnip', 152, 'Feather wand and catnip', [julia], [['toys', 1425]]),
+		bought('kibble-2', 158, 'Puppy kibble', [edward], [['food', 3199]]),
+		bought(
+			'cat-run-2',
+			190,
+			'Cat food and litter',
+			[julia],
+			[
+				['food', 3600],
+				['supplies', 1795]
+			]
+		),
+		bought('cat-food-2', 262, 'Wet and dry cat food', [julia], [['food', 3725]]),
+		bought('dog-food-3', 79, 'Dog food', [ein], [['food', 4699]]),
+		bought('kibble-3', 130, 'Puppy kibble', [edward], [['food', 3199]]),
+		bought('dog-food-4', 226, 'Dog food', [ein], [['food', 4499]]),
+		bought('dog-food-5', 296, 'Dog food', [ein], [['food', 4499]]),
+		bought('cat-food-3', 330, 'Wet and dry cat food', [julia], [['food', 3725]]),
+		vetBill('seed-expense-recheck', 'Leg recheck', ein, 8500, SEED.incidents.einLimp.recheckId),
+		vetBill('seed-expense-checkup', 'Wellness checkup', ein, 12400, 'seed-health-1'),
+		vetBill('seed-expense-ear', 'Ear drops and exam', edward, 9650, 'seed-health-5'),
+		vetBill('seed-expense-dental', 'Dental cleaning', ein, 68500, 'seed-health-3'),
+		vetBill('seed-expense-rabies', 'Rabies vaccination', ein, 4500, 'seed-health-2'),
+		vetBill('seed-expense-spay', 'Spay surgery', edward, 42000, 'seed-health-4'),
+		{
+			id: 'seed-expense-bath-1',
+			daysAgo: 64,
+			title: 'Bath and trim',
+			merchant: 'Mars Gate Grooming',
+			pets: [ein],
+			lines: [['grooming', 5500]]
+		},
+		{
+			id: 'seed-expense-nails',
+			daysAgo: 345,
+			title: 'Nail trim',
+			merchant: 'Mars Gate Grooming',
+			pets: [edward],
+			lines: [['grooming', 1800]]
+		},
+		{
+			id: 'seed-expense-boarding-1',
+			daysAgo: 68,
+			title: 'Weekend boarding',
+			merchant: 'Alba City Kennels',
+			pets: [ein, edward],
+			lines: [['boarding', 19500]]
+		},
+		{
+			id: 'seed-expense-boarding-2',
+			daysAgo: 214,
+			title: 'Five nights boarding',
+			merchant: 'Alba City Kennels',
+			pets: [ein, edward],
+			lines: [['boarding', 46000]]
+		},
+		{
+			id: 'seed-expense-daycare-1',
+			daysAgo: 16,
+			title: 'Daycare day',
+			merchant: 'Tharsis Dog Daycare',
+			pets: [edward],
+			lines: [['daycare', 3800]]
+		},
+		{
+			id: 'seed-expense-daycare-2',
+			daysAgo: 117,
+			title: 'Daycare, three days',
+			merchant: 'Tharsis Dog Daycare',
+			pets: [edward],
+			lines: [['daycare', 10500]]
+		}
+	];
+
+	const dated = expenses.map((e) => ({ ...e, ms: 'at' in e ? e.at : now - e.daysAgo * day }));
+	db.insert(schema.expenses)
+		.values(
+			dated.map((e, i) => ({
+				id: e.id,
+				title: e.title,
+				merchant: e.merchant,
+				spentOn: localDate(e.ms),
+				currency: 'USD',
+				healthEventId: e.healthEventId,
+				createdAt: new Date(e.ms),
+				createdBy: i % 2 ? jet : spike
+			}))
+		)
+		.run();
+	db.insert(schema.expenseLines)
+		.values(
+			expenses.flatMap((e) =>
+				e.lines.map(([category, amountMinor], position) => ({
+					id: `${e.id}-line-${position}`,
+					expenseId: e.id,
+					category,
+					amountMinor,
+					position
+				}))
+			)
+		)
+		.run();
+	db.insert(schema.expenseCompanions)
+		.values(
+			expenses.flatMap((e) => e.pets.map((companionId) => ({ expenseId: e.id, companionId })))
+		)
 		.run();
 }
 
@@ -1687,6 +1916,9 @@ export function refreshDemoContent(db: SeedDb, demoMode: boolean, dataDir: strin
 		// Supplies don't hang off companions; deleting them cascades their links
 		// and events. medications.supply_id is cleared by the companion cascade.
 		tx.delete(schema.supplies).run();
+		// Expenses don't hang off companions either; deleting them cascades their
+		// lines and pet links.
+		tx.delete(schema.expenses).run();
 		// companions cascade to: journalEntries -> media, healthEvents -> media,
 		// healthEventUpdates (-> media) and healthEventLinks,
 		// weightEntries, dailyEvents, reminders, notes -> noteTags, media
@@ -1701,6 +1933,7 @@ export function refreshDemoContent(db: SeedDb, demoMode: boolean, dataDir: strin
 		seedDemoReminderHeadsUps(tx as never, { now });
 		seedDemoMedications(tx as never, { now });
 		seedDemoSupplies(tx as never, { now });
+		seedDemoSpending(tx as never, { now });
 	});
 	copyDemoPhotoFiles(join(dataDir, 'uploads'), now);
 }

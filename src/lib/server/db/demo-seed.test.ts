@@ -4,10 +4,15 @@ import { copyFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { db, schema } from '#lib/server/db/index.js';
 import { currentSeverity } from '#lib/incidents.js';
+import { localDateISO } from '#lib/date.js';
+import { EXPENSE_CATEGORIES } from '#lib/activityTypes.js';
 import {
 	seedRows,
 	seedDemoIncidents,
 	seedDemoReminderHeadsUps,
+	seedDemoSpending,
+	seedDemoSupplies,
+	seedDemoMedications,
 	SEED,
 	copyDemoPhotoFiles
 } from '#lib/server/db/demo-seed.js';
@@ -498,5 +503,136 @@ describe('seedDemoSupplies', () => {
 			where: (e, { isNotNull }) => isNotNull(e.costMinor)
 		});
 		expect(costed.map((e) => e.currency)).toEqual(['USD']);
+	});
+});
+
+describe('demo spending', () => {
+	const DATA_DIR = '/tmp/einvault-demo-test';
+
+	beforeEach(async () => {
+		await db.delete(schema.expenses);
+		await db.delete(schema.supplies);
+		await db.delete(schema.caretakerShifts);
+		await db.delete(schema.companionCaretakers);
+		await db.delete(schema.companions);
+		await db.delete(schema.customActivities);
+		await db.delete(schema.users);
+	});
+
+	const refresh = async (times: number) => {
+		const { ensureDemoUsers, refreshDemoContent } = await import('#lib/server/db/demo-seed.js');
+		await ensureDemoUsers(db);
+		for (let i = 0; i < times; i++) refreshDemoContent(db, true, DATA_DIR);
+	};
+	const rowCounts = async () => ({
+		expenses: (await db.select().from(schema.expenses)).length,
+		lines: (await db.select().from(schema.expenseLines)).length,
+		pets: (await db.select().from(schema.expenseCompanions)).length,
+		purchasePets: (await db.select().from(schema.supplyPurchaseCompanions)).length
+	});
+	const demoExpenses = async () => {
+		const lines = await db.select().from(schema.expenseLines);
+		const pets = await db.select().from(schema.expenseCompanions);
+		return (await db.select().from(schema.expenses)).map((e) => ({
+			...e,
+			lines: lines.filter((l) => l.expenseId === e.id),
+			pets: pets.filter((p) => p.expenseId === e.id).map((p) => p.companionId)
+		}));
+	};
+
+	it('seedRows alone records no spending', async () => {
+		seedRows(db as never, { now: Date.now() });
+		expect(await db.select().from(schema.expenses)).toEqual([]);
+	});
+
+	it('leaves one set of spending rows after a second refresh', async () => {
+		await refresh(1);
+		const first = await rowCounts();
+		await refresh(1);
+		for (const count of Object.values(first)) expect(count).toBeGreaterThan(0);
+		expect(await rowCounts()).toEqual(first);
+	});
+
+	it('gives every expense a line and a pet, and covers the categories', async () => {
+		await refresh(1);
+		const all = await demoExpenses();
+		expect(all.length).toBeGreaterThanOrEqual(25);
+		for (const e of all) {
+			expect(e.lines.length, e.id).toBeGreaterThan(0);
+			expect(e.pets.length, e.id).toBeGreaterThan(0);
+			expect(e.currency, e.id).toBe('USD');
+		}
+		expect(new Set(all.flatMap((e) => e.lines.map((l) => l.category)))).toEqual(
+			new Set(EXPENSE_CATEGORIES.filter((c) => c !== 'other'))
+		);
+		expect(all.some((e) => e.lines.length > 1)).toBe(true);
+		const { ein, edward } = SEED.companions;
+		expect(
+			all.some((e) => e.pets.length === 2 && e.pets.includes(ein.id) && e.pets.includes(edward.id))
+		).toBe(true);
+	});
+
+	it('links vet bills to health events of a pet on the bill, on the same day', async () => {
+		await refresh(1);
+		const events = new Map((await db.select().from(schema.healthEvents)).map((h) => [h.id, h]));
+		const linked = (await demoExpenses()).filter((e) => e.healthEventId);
+		expect(linked.some((e) => events.get(e.healthEventId!)?.type === 'vet_visit')).toBe(true);
+		for (const e of linked) {
+			const event = events.get(e.healthEventId!)!;
+			expect(e.pets, e.id).toContain(event.companionId);
+			expect(e.spentOn, e.id).toBe(localDateISO(event.occurredAt));
+		}
+	});
+
+	it('categorizes the demo supplies and records who each purchase was for', async () => {
+		await refresh(1);
+		const supplies = await db.select().from(schema.supplies);
+		expect(new Map(supplies.map((s) => [s.name, s.category]))).toEqual(
+			new Map([
+				['Carprofen tablets', 'medical'],
+				['Heartworm chews', 'medical'],
+				['Flea and tick drops', 'medical'],
+				['Dog food', 'food'],
+				['Poop bags', 'supplies']
+			])
+		);
+		const links = await db.select().from(schema.supplyCompanions);
+		const bought = await db.select().from(schema.supplyPurchaseCompanions);
+		for (const p of await db.select().from(schema.supplyEvents)) {
+			const petsOf = (ids: string[]) => ids.sort();
+			expect(petsOf(bought.filter((b) => b.eventId === p.id).map((b) => b.companionId))).toEqual(
+				petsOf(links.filter((l) => l.supplyId === p.supplyId).map((l) => l.companionId))
+			);
+		}
+	});
+
+	it('buys food every few weeks all year', async () => {
+		await refresh(1);
+		const day = 24 * 60 * 60 * 1000;
+		const bought = (await demoExpenses())
+			.filter((e) => e.lines.some((l) => l.category === 'food'))
+			.map((e) => Date.parse(e.spentOn))
+			.sort((a, b) => a - b);
+		const today = Date.parse(localDateISO(new Date()));
+		const gaps = [...bought.slice(1), today].map((t, i) => (t - bought[i]) / day);
+		expect(Math.max(...gaps)).toBeLessThanOrEqual(42);
+		expect((today - bought[0]) / day).toBeGreaterThanOrEqual(300);
+	});
+
+	it.each([
+		['just after midnight', new Date(2027, 0, 1, 0, 1)],
+		['just before midnight', new Date(2026, 11, 31, 23, 59)]
+	])('dates nothing in the future %s', async (_, at) => {
+		const now = at.getTime();
+		seedRows(db as never, { now });
+		seedDemoIncidents(db as never, { now });
+		seedDemoMedications(db as never, { now });
+		seedDemoSupplies(db as never, { now });
+		seedDemoSpending(db as never, { now });
+		const all = await db.select().from(schema.expenses);
+		const today = localDateISO(at);
+		expect(all.filter((e) => e.spentOn > today)).toEqual([]);
+		// The month view is never empty, whichever day the demo is visited.
+		expect(all.some((e) => e.spentOn.startsWith(today.slice(0, 7)))).toBe(true);
 	});
 });
