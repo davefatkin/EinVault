@@ -1885,7 +1885,21 @@ const messages = {
 	'gettingStarted.short.quickLog': 'registros rápidos',
 	'gettingStarted.short.journal': 'diario',
 	'gettingStarted.short.health': 'salud',
-	'gettingStarted.short.medication': 'medicamentos'
+	'gettingStarted.short.medication': 'medicamentos',
+	// Expenses
+	'error.expenseNotFound': 'Gasto no encontrado.',
+	'error.expenseAmount': 'Introduce un importe mayor que 0.',
+	'error.expenseAmountTooLarge': 'Ese importe es demasiado grande.',
+	'error.expenseCategory': 'Elige una categoría para cada importe.',
+	'error.expenseDuplicateCategory': 'Usa cada categoría una sola vez. Suma los importes.',
+	'error.expenseInFuture': 'La fecha no puede estar en el futuro.',
+	'error.expenseTitleTooLong': 'El título debe tener {max} caracteres como máximo.',
+	'error.expenseMerchantTooLong': 'El nombre de la tienda debe tener {max} caracteres como máximo.',
+	'error.expenseNeedsActivePet': 'Elige al menos una mascota que no esté archivada.',
+	'error.expenseLinkGone':
+		'El documento o evento de salud vinculado ya no existe. Quita el vínculo y vuelve a guardar.',
+	'error.expenseLinkPet':
+		'El documento o evento de salud vinculado pertenece a una mascota que no está marcada. Marca esa mascota o quita antes el vínculo.'
 } satisfies Catalog;
 
 export default messages;

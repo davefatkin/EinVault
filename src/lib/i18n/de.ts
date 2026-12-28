@@ -1894,7 +1894,22 @@ const messages = {
 	'gettingStarted.short.quickLog': 'Schnell-Logs',
 	'gettingStarted.short.journal': 'Tagebuch',
 	'gettingStarted.short.health': 'Gesundheit',
-	'gettingStarted.short.medication': 'Medikamente'
+	'gettingStarted.short.medication': 'Medikamente',
+	// Expenses
+	'error.expenseNotFound': 'Ausgabe nicht gefunden.',
+	'error.expenseAmount': 'Gib einen Betrag über 0 ein.',
+	'error.expenseAmountTooLarge': 'Dieser Betrag ist zu groß.',
+	'error.expenseCategory': 'Wähle für jeden Betrag eine Kategorie.',
+	'error.expenseDuplicateCategory':
+		'Verwende jede Kategorie nur einmal. Addiere stattdessen die Beträge.',
+	'error.expenseInFuture': 'Das Datum darf nicht in der Zukunft liegen.',
+	'error.expenseTitleTooLong': 'Der Titel darf höchstens {max} Zeichen lang sein.',
+	'error.expenseMerchantTooLong': 'Der Name des Geschäfts darf höchstens {max} Zeichen lang sein.',
+	'error.expenseNeedsActivePet': 'Wähle mindestens ein Tier, das nicht archiviert ist.',
+	'error.expenseLinkGone':
+		'Das verknüpfte Dokument oder Gesundheitsereignis gibt es nicht mehr. Entferne die Verknüpfung und speichere erneut.',
+	'error.expenseLinkPet':
+		'Das verknüpfte Dokument oder Gesundheitsereignis gehört zu einem Tier, das nicht ausgewählt ist. Wähle dieses Tier aus oder entferne zuerst die Verknüpfung.'
 } satisfies Catalog;
 
 export default messages;

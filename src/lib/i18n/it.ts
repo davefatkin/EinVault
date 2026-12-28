@@ -1880,7 +1880,21 @@ const messages = {
 	'gettingStarted.short.quickLog': 'registri rapidi',
 	'gettingStarted.short.journal': 'diario',
 	'gettingStarted.short.health': 'salute',
-	'gettingStarted.short.medication': 'farmaci'
+	'gettingStarted.short.medication': 'farmaci',
+	// Expenses
+	'error.expenseNotFound': 'Spesa non trovata.',
+	'error.expenseAmount': 'Inserisci un importo maggiore di 0.',
+	'error.expenseAmountTooLarge': 'Questo importo è troppo grande.',
+	'error.expenseCategory': 'Scegli una categoria per ogni importo.',
+	'error.expenseDuplicateCategory': 'Usa ogni categoria una sola volta. Somma invece gli importi.',
+	'error.expenseInFuture': 'La data non può essere nel futuro.',
+	'error.expenseTitleTooLong': 'Il titolo deve contenere al massimo {max} caratteri.',
+	'error.expenseMerchantTooLong': 'Il nome del negozio deve contenere al massimo {max} caratteri.',
+	'error.expenseNeedsActivePet': 'Scegli almeno un animale non archiviato.',
+	'error.expenseLinkGone':
+		"Il documento o l'evento di salute collegato non esiste più. Rimuovi il collegamento e salva di nuovo.",
+	'error.expenseLinkPet':
+		"Il documento o l'evento di salute collegato appartiene a un animale non selezionato. Seleziona quell'animale o rimuovi prima il collegamento."
 } satisfies Catalog;
 
 export default messages;

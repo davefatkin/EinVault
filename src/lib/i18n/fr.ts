@@ -1893,7 +1893,22 @@ const messages = {
 	'gettingStarted.short.quickLog': 'saisies rapides',
 	'gettingStarted.short.journal': 'journal',
 	'gettingStarted.short.health': 'santé',
-	'gettingStarted.short.medication': 'médicaments'
+	'gettingStarted.short.medication': 'médicaments',
+	// Expenses
+	'error.expenseNotFound': 'Dépense introuvable.',
+	'error.expenseAmount': 'Saisissez un montant supérieur à 0.',
+	'error.expenseAmountTooLarge': 'Ce montant est trop élevé.',
+	'error.expenseCategory': 'Choisissez une catégorie pour chaque montant.',
+	'error.expenseDuplicateCategory':
+		"N'utilisez chaque catégorie qu'une fois. Additionnez plutôt les montants.",
+	'error.expenseInFuture': 'La date ne peut pas être dans le futur.',
+	'error.expenseTitleTooLong': 'Le titre ne doit pas dépasser {max} caractères.',
+	'error.expenseMerchantTooLong': 'Le nom du magasin ne doit pas dépasser {max} caractères.',
+	'error.expenseNeedsActivePet': "Choisissez au moins un animal qui n'est pas archivé.",
+	'error.expenseLinkGone':
+		"Le document ou l'événement de santé lié n'existe plus. Retirez le lien et enregistrez à nouveau.",
+	'error.expenseLinkPet':
+		"Le document ou l'événement de santé lié appartient à un animal qui n'est pas coché. Cochez cet animal ou retirez d'abord le lien."
 } satisfies Catalog;
 
 export default messages;

@@ -1799,6 +1799,18 @@ const messages = {
 	'gettingStarted.short.quickLog': '快速记录',
 	'gettingStarted.short.journal': '日记',
 	'gettingStarted.short.health': '健康',
-	'gettingStarted.short.medication': '用药'
+	'gettingStarted.short.medication': '用药',
+	// Expenses
+	'error.expenseNotFound': '未找到支出记录。',
+	'error.expenseAmount': '请输入大于 0 的金额。',
+	'error.expenseAmountTooLarge': '金额过大。',
+	'error.expenseCategory': '请为每笔金额选择类别。',
+	'error.expenseDuplicateCategory': '每个类别只能使用一次，请将金额合并。',
+	'error.expenseInFuture': '日期不能晚于今天。',
+	'error.expenseTitleTooLong': '标题不得超过 {max} 个字符。',
+	'error.expenseMerchantTooLong': '商店名称不得超过 {max} 个字符。',
+	'error.expenseNeedsActivePet': '请至少选择一只未归档的宠物。',
+	'error.expenseLinkGone': '关联的文档或健康事件已不存在。请移除关联后重新保存。',
+	'error.expenseLinkPet': '关联的文档或健康事件属于未勾选的宠物。请勾选该宠物，或先移除关联。'
 } satisfies Catalog;
 export default messages;

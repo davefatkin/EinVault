@@ -1913,7 +1913,21 @@ const messages = {
 	'gettingStarted.short.quickLog': 'rychlé záznamy',
 	'gettingStarted.short.journal': 'deník',
 	'gettingStarted.short.health': 'zdraví',
-	'gettingStarted.short.medication': 'léky'
+	'gettingStarted.short.medication': 'léky',
+	// Expenses
+	'error.expenseNotFound': 'Výdaj nenalezen.',
+	'error.expenseAmount': 'Zadejte částku větší než 0.',
+	'error.expenseAmountTooLarge': 'Tato částka je příliš velká.',
+	'error.expenseCategory': 'Ke každé částce vyberte kategorii.',
+	'error.expenseDuplicateCategory': 'Každou kategorii použijte jen jednou. Částky raději sečtěte.',
+	'error.expenseInFuture': 'Datum nemůže být v budoucnosti.',
+	'error.expenseTitleTooLong': 'Název může mít maximálně {max} znaků.',
+	'error.expenseMerchantTooLong': 'Název obchodu může mít maximálně {max} znaků.',
+	'error.expenseNeedsActivePet': 'Vyberte alespoň jednoho mazlíčka, který není archivovaný.',
+	'error.expenseLinkGone':
+		'Propojený dokument nebo zdravotní událost už neexistuje. Odeberte propojení a uložte znovu.',
+	'error.expenseLinkPet':
+		'Propojený dokument nebo zdravotní událost patří mazlíčkovi, který není zaškrtnutý. Zaškrtněte ho, nebo nejprve odeberte propojení.'
 } satisfies Catalog;
 
 export default messages;

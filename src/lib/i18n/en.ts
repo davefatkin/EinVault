@@ -1850,7 +1850,21 @@ const messages = {
 	'gettingStarted.short.quickLog': 'quick logs',
 	'gettingStarted.short.journal': 'journal',
 	'gettingStarted.short.health': 'health',
-	'gettingStarted.short.medication': 'medications'
+	'gettingStarted.short.medication': 'medications',
+	// Expenses
+	'error.expenseNotFound': 'Expense not found.',
+	'error.expenseAmount': 'Enter an amount above 0.',
+	'error.expenseAmountTooLarge': 'That amount is too large.',
+	'error.expenseCategory': 'Choose a category for each amount.',
+	'error.expenseDuplicateCategory': 'Use each category once. Combine the amounts instead.',
+	'error.expenseInFuture': "The date can't be in the future.",
+	'error.expenseTitleTooLong': 'Keep the title under {max} characters.',
+	'error.expenseMerchantTooLong': 'Keep the store name under {max} characters.',
+	'error.expenseNeedsActivePet': "Choose at least one pet that isn't archived.",
+	'error.expenseLinkGone':
+		'The linked document or health event no longer exists. Remove the link and save again.',
+	'error.expenseLinkPet':
+		"The linked document or health event belongs to a pet that isn't checked. Check that pet, or remove the link first."
 } as const;
 
 export type Messages = typeof messages;
