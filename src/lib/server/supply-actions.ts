@@ -1,7 +1,5 @@
 import { fail, redirect, type Action, type ActionFailure, type RequestEvent } from '@sveltejs/kit';
-import { eq } from 'drizzle-orm';
 import { t, type MessageKey } from '#lib/i18n/index.js';
-import { db, schema } from '#lib/server/db/index.js';
 import { getAppSettings } from '#lib/server/app-settings.js';
 import { ownerOnly } from '#lib/server/medication-actions.js';
 import {
@@ -47,14 +45,6 @@ export async function supplyOwnerOnly(
 	if (!supplyId || !(await getSupplyForCompanion(companionId, supplyId)))
 		return fail(404, { error: t(locals.locale, 'error.supplyNotFound') });
 	return null;
-}
-
-export async function linkedCompanionIds(supplyId: string): Promise<string[]> {
-	const rows = await db
-		.select({ id: schema.supplyCompanions.companionId })
-		.from(schema.supplyCompanions)
-		.where(eq(schema.supplyCompanions.supplyId, supplyId));
-	return rows.map((r) => r.id);
 }
 
 /** What was typed, so a failed save re-renders the form with it. */

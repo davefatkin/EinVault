@@ -78,6 +78,7 @@ describe('entryHref', () => {
 
 describe('hasSeveralPets', () => {
 	it('counts archived pets', async () => {
+		await db.delete(schema.companions);
 		expect(await hasSeveralPets()).toBe(false);
 		await pet('only', 'Only');
 		expect(await hasSeveralPets()).toBe(false);

@@ -244,7 +244,7 @@ function purchaseAt(date: string, now: Date): Date {
 	return new Date(p.y, p.m - 1, p.d, 12, 0, 0);
 }
 
-function linkedIds(tx: Tx, supplyId: string): string[] {
+export function linkedCompanionIds(tx: Tx | typeof db, supplyId: string): string[] {
 	return tx
 		.select({ id: schema.supplyCompanions.companionId })
 		.from(schema.supplyCompanions)
@@ -557,7 +557,7 @@ function keepPurchaseCosts(
 				merchant: null,
 				spentOn: localDateISO(p.at),
 				lines: [{ category: supply.category, amountMinor: p.costMinor! }],
-				companionIds: recorded.length > 0 ? recorded : linkedIds(tx, supply.id),
+				companionIds: recorded.length > 0 ? recorded : linkedCompanionIds(tx, supply.id),
 				note: p.note
 			},
 			{

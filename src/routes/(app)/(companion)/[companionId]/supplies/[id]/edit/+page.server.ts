@@ -3,13 +3,15 @@ import type { Actions, PageServerLoad } from './$types';
 import { t } from '#lib/i18n/index.js';
 import { localDateISO } from '#lib/date.js';
 import { parseLeadDays } from '#lib/reminderLeadTimes.js';
-import { getSupplyForCompanion, parseSupplyForm, updateSupply } from '#lib/server/supplies.js';
-import { companionOptions, companionsError, homeCompanion } from '#lib/server/companion-options.js';
+import { db } from '#lib/server/db/index.js';
 import {
+	getSupplyForCompanion,
 	linkedCompanionIds,
-	supplyFormValues,
-	supplyOwnerOnly
-} from '#lib/server/supply-actions.js';
+	parseSupplyForm,
+	updateSupply
+} from '#lib/server/supplies.js';
+import { companionOptions, companionsError, homeCompanion } from '#lib/server/companion-options.js';
+import { supplyFormValues, supplyOwnerOnly } from '#lib/server/supply-actions.js';
 import type { SupplyFormValues } from '#lib/supplies.js';
 
 export const load: PageServerLoad = async ({ params, locals, parent }) => {
@@ -20,7 +22,7 @@ export const load: PageServerLoad = async ({ params, locals, parent }) => {
 	if (!supply) error(404, t(locals.locale, 'error.supplyNotFound'));
 	// An archived pet's supplies are read-only.
 	if (!companion.isActive) redirect(303, `/${params.companionId}/supplies/${params.id}`);
-	const linked = await linkedCompanionIds(supply.id);
+	const linked = linkedCompanionIds(db, supply.id);
 	const amount = (n: number | null) => (n === null ? '' : String(n));
 	const values: SupplyFormValues = {
 		name: supply.name,
@@ -58,7 +60,7 @@ export const actions: Actions = {
 		const parsed = parseSupplyForm(data);
 		if (!parsed.ok)
 			return fail(400, { error: t(locals.locale, parsed.error, parsed.vars), values });
-		const options = await companionOptions(await linkedCompanionIds(params.id));
+		const options = await companionOptions(linkedCompanionIds(db, params.id));
 		const refused = companionsError(parsed.companionIds, options, 'error.supplyNeedsActivePet');
 		if (refused) return fail(400, { error: t(locals.locale, refused), values });
 		// The form posts the stored kind; a different one is refused, not converted.

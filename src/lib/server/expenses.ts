@@ -5,6 +5,7 @@ import { exceedsLen, isValidDate, parseIdArray } from '#lib/server/validation.js
 import type { Tx } from '#lib/server/db/tx.js';
 import type { MessageKey } from '#lib/i18n/index.js';
 import { EXPENSE_CATEGORIES } from '#lib/activityTypes.js';
+import { documentUrl } from '#lib/dayItems.js';
 import { parseMoney } from '#lib/money.js';
 import { MAX_NOTE_LEN } from '#lib/textLimits.js';
 import {
@@ -293,7 +294,7 @@ export async function getExpense(companionId: string, id: string): Promise<Expen
 		document: document && {
 			id: document.id,
 			title: document.title,
-			url: `/api/documents/${document.companionId}/${document.filename}`,
+			url: documentUrl(document.companionId, document.filename),
 			companionId: document.companionId
 		},
 		healthEvent

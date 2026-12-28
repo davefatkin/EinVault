@@ -2,7 +2,6 @@ import { asc, eq, inArray, or } from 'drizzle-orm';
 import type { MessageKey } from '#lib/i18n/index.js';
 import { db, schema } from '#lib/server/db/index.js';
 
-/** A pet a form offers: active ones, plus archived ones already linked. */
 export type CompanionOption = { id: string; name: string; isActive: boolean };
 
 /** The pets the form offers: active ones, plus archived ones already linked, by name. */
