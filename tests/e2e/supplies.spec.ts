@@ -176,6 +176,30 @@ test.describe('supplies (owner)', () => {
 		}
 	});
 
+	test('a receipt for a purchase without a cost leads back to its supply', async ({
+		asMember,
+		app
+	}) => {
+		const name = `e2e-free-${Date.now()}`;
+		try {
+			await startSupply(asMember, name);
+			await asMember.locator('#supply-startingQuantity').fill('12');
+			await asMember.locator('#supply-receipt').setInputFiles(pngUpload('receipt.png'));
+			await save(asMember);
+			const detailUrl = asMember.url();
+			await asMember.goto(`/${EIN}/documents`);
+			await waitForHydration(asMember);
+			const row = asMember.getByRole('main').getByRole('listitem').filter({ hasText: name });
+			await expect(row).toContainText(`Receipt: ${name}`);
+			await expect(row.getByRole('list', { name: 'Costs' })).toHaveCount(0);
+			await row.getByRole('link', { name: `From the ${name} purchase` }).click();
+			await expect(asMember).toHaveURL(detailUrl);
+			await expect(asMember.getByRole('heading', { name })).toBeVisible();
+		} finally {
+			cleanup(app, name);
+		}
+	});
+
 	test('a spending category is chosen on create and changed on edit', async ({ asMember, app }) => {
 		const name = `e2e-category-${Date.now()}`;
 		try {
