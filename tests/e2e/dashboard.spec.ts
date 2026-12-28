@@ -8,7 +8,7 @@ import { startAppServer, type AppServer } from '../lib/app-server';
 import { noonZone } from '../lib/dates';
 import { waitForHydration } from '../lib/hydration';
 import { goViaMore } from '../lib/more';
-import { createIncidentViaUi, deleteIncidentViaUi } from '../lib/incidents';
+import { createIncidentViaUi, deleteIncidentViaUi, incidentUrl } from '../lib/incidents';
 import { createCompanionViaUi, deleteCompanionByName } from '../lib/companions';
 import { insertMedication, deleteMedications, dosesFor } from '../lib/medications';
 
@@ -384,19 +384,23 @@ test('open incident banner shows on the companion dashboard and disappears when 
 	}
 });
 
-test('a recent incident on the dashboard opens the incident page', async ({ asMember }) => {
-	const title = `e2e-dash-recent-${Date.now().toString(36)}`;
-	let id: string | undefined;
+test('a recent incident on the dashboard opens the incident page', async ({ asMember, app }) => {
+	const stamp = Date.now().toString(36);
+	const title = `e2e-dash-recent-${stamp}`;
+	// A pet of its own: Recent Activity holds the last few entries only, and the
+	// specs before this one may have logged that many on Ein in the same minute.
+	const pet = `Recent ${stamp}`;
 	try {
-		id = await createIncidentViaUi(asMember, COMP, { title });
-		await asMember.goto(`/${COMP}`);
+		const comp = await createCompanionViaUi(asMember, pet);
+		const id = await createIncidentViaUi(asMember, comp, { title });
+		await asMember.goto(`/${comp}`);
 		await waitForHydration(asMember);
 		// The recent activity row (type label first), not the banner's link.
 		await asMember.getByRole('link', { name: new RegExp(`^Incident ${title}`) }).click();
-		await expect(asMember).toHaveURL(new RegExp(`/${COMP}/health/incidents/${id}$`));
+		await expect(asMember).toHaveURL(incidentUrl(comp, id));
 		await expect(asMember.getByRole('heading', { level: 1, name: title })).toBeVisible();
 	} finally {
-		if (id) await deleteIncidentViaUi(asMember, COMP, id);
+		deleteCompanionByName(app.dataDir, pet);
 	}
 });
 
