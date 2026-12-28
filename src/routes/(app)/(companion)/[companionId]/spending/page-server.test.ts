@@ -122,6 +122,41 @@ describe('spending page load', () => {
 		const last = await open('sp-many', '?show=3');
 		expect(last.rows).toHaveLength(101);
 		expect(last.moreRows).toBeNull();
-		expect((await open('sp-many', '?show=junk')).rows).toHaveLength(50);
+	});
+
+	it('shows every entry for a huge page number and the first page for a bad one', async () => {
+		for (const show of ['4', '999999999', '1e999']) {
+			const all = await open('sp-many', `?show=${show}`);
+			expect(all.rows, show).toHaveLength(101);
+			expect(all.moreRows, show).toBeNull();
+		}
+		for (const show of ['0', '-3', '-1e999', 'junk', '']) {
+			const first = await open('sp-many', `?show=${show}`);
+			expect(first.rows, show).toHaveLength(50);
+			expect(first.moreRows, show).toBe(2);
+		}
+		expect(await open('sp-none', '?show=5')).toMatchObject({ rows: [], moreRows: null });
+	});
+
+	it('keeps offering more past 1,000 entries until all are shown', async () => {
+		await pet('sp-thousand');
+		const many = Array.from({ length: 1051 }, (_, i) => `sp-thousand-${i}`);
+		db.transaction((tx) => {
+			for (const id of many) {
+				tx.insert(schema.expenses).values({ id, spentOn: today, currency: 'USD' }).run();
+				tx.insert(schema.expenseLines)
+					.values({ id, expenseId: id, category: 'food', amountMinor: 100, position: 0 })
+					.run();
+				tx.insert(schema.expenseCompanions)
+					.values({ expenseId: id, companionId: 'sp-thousand' })
+					.run();
+			}
+		});
+		const capped = await open('sp-thousand', '?show=20');
+		expect(capped.rows).toHaveLength(1000);
+		expect(capped.moreRows).toBe(21);
+		const all = await open('sp-thousand', '?show=22');
+		expect(all.rows).toHaveLength(1051);
+		expect(all.moreRows).toBeNull();
 	});
 });

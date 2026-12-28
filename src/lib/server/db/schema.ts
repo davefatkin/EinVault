@@ -790,6 +790,10 @@ export const supplyEvents = sqliteTable(
 
 // The pets a purchase was for, recorded at purchase time so that linking a pet
 // to the supply later doesn't change earlier totals.
+// Deleting a pet cascades here: a shared purchase then costs the other pets
+// more, and one for that pet alone is left without any, so repairPurchasePets
+// would give it to whoever is linked. Only the demo reset deletes pets today;
+// anything else that does must settle their costs first.
 export const supplyPurchaseCompanions = sqliteTable(
 	'supply_purchase_companions',
 	{
@@ -855,6 +859,10 @@ export const expenseLines = sqliteTable(
 	})
 );
 
+// Deleting a pet cascades here: a shared expense then costs the other pets more,
+// and one for that pet alone is left without any, so no page lists it. Only the
+// demo reset deletes pets today; anything else that does must settle their costs
+// first.
 export const expenseCompanions = sqliteTable(
 	'expense_companions',
 	{

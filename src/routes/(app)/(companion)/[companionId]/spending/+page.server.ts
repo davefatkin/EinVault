@@ -13,7 +13,6 @@ import {
 } from '#lib/spending.js';
 
 const ROW_PAGE = 50;
-const MAX_ROW_PAGES = 20;
 
 export const load: PageServerLoad = async ({ params, locals, parent, url }) => {
 	if (!locals.user) redirect(302, '/auth/login');
@@ -22,11 +21,6 @@ export const load: PageServerLoad = async ({ params, locals, parent, url }) => {
 	const today = localDateISO();
 	const period = parsePeriod(url.searchParams, today);
 	const category = EXPENSE_CATEGORIES.find((c) => c === url.searchParams.get('category')) ?? null;
-	// "Show more" grows the list a page at a time.
-	const pages = Math.min(
-		Math.max(1, Math.floor(Number(url.searchParams.get('show')) || 1)),
-		MAX_ROW_PAGES
-	);
 
 	// With one pet there is nothing to switch to, so `pets` is ignored.
 	const severalPets = await hasSeveralPets();
@@ -42,6 +36,10 @@ export const load: PageServerLoad = async ({ params, locals, parent, url }) => {
 		category,
 		appCurrency: currency
 	});
+	// "Show more" grows the list a page at a time, up to the last one there is.
+	const pageCount = Math.max(1, Math.ceil(rows.length / ROW_PAGE));
+	const show = Math.floor(Number(url.searchParams.get('show')) || 1);
+	const pages = Math.min(Math.max(1, show), pageCount);
 	const oldest = entries.reduce((min, e) => (e.date < min ? e.date : min), today);
 
 	return {
@@ -57,7 +55,6 @@ export const load: PageServerLoad = async ({ params, locals, parent, url }) => {
 		hasCosts: entries.length > 0,
 		currencies,
 		rows: rows.slice(0, pages * ROW_PAGE),
-		// At the cap there is no next page, so "Show more" goes away.
-		moreRows: rows.length > pages * ROW_PAGE && pages < MAX_ROW_PAGES ? pages + 1 : null
+		moreRows: pages < pageCount ? pages + 1 : null
 	};
 };

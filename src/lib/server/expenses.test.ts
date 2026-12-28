@@ -21,6 +21,7 @@ const U1 = 'u-exp-1';
 const TODAY = '2026-11-09';
 const DOC = 'doc-exp-1';
 const EVENT = 'he-exp-1';
+const INCIDENT = 'he-exp-2';
 const NO_LINKS: ExpenseLinks = { documentId: null, healthEventId: null };
 
 function form(fields: Record<string, string | string[]> = {}): FormData {
@@ -82,14 +83,24 @@ beforeAll(async () => {
 		mimeType: 'image/png',
 		uploadedBy: U1
 	});
-	await db.insert(schema.healthEvents).values({
-		id: EVENT,
-		companionId: C2,
-		type: 'vet_visit',
-		title: 'Annual visit',
-		occurredAt: new Date(2026, 10, 9, 12),
-		loggedBy: U1
-	});
+	await db.insert(schema.healthEvents).values([
+		{
+			id: EVENT,
+			companionId: C2,
+			type: 'vet_visit',
+			title: 'Annual visit',
+			occurredAt: new Date(2026, 10, 9, 12),
+			loggedBy: U1
+		},
+		{
+			id: INCIDENT,
+			companionId: C1,
+			type: 'incident',
+			title: 'Limping',
+			occurredAt: new Date(2026, 10, 9, 12),
+			loggedBy: U1
+		}
+	]);
 });
 
 describe('parseExpenseForm', () => {
@@ -154,6 +165,12 @@ describe('parseExpenseForm', () => {
 		expect(errorOf({ amount: ['1', '2'], category: ['food', 'food'] })).toBe(
 			'error.expenseDuplicateCategory'
 		);
+	});
+
+	it('rejects a year typed wrong', () => {
+		for (const date of ['0202-05-01', '0001-01-01', '1899-12-31'])
+			expect(errorOf({ date }), date).toBe('error.invalidDate');
+		expect(errorOf({ date: '1900-01-01' })).toBeNull();
 	});
 
 	it('rejects a missing, invalid or future date', () => {
@@ -282,6 +299,12 @@ describe('linkError', () => {
 	it('reports a deleted document or health event as gone', () => {
 		expect(check({ documentId: 'gone', healthEventId: null }, [C1])).toBe('error.expenseLinkGone');
 		expect(check({ documentId: null, healthEventId: 'gone' }, [C1])).toBe('error.expenseLinkGone');
+	});
+
+	it('refuses an incident, which takes no costs', () => {
+		expect(check({ documentId: null, healthEventId: INCIDENT }, [C1])).toBe(
+			'error.expenseLinkGone'
+		);
 	});
 
 	it('reports a link belonging to an unchecked pet', () => {

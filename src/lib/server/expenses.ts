@@ -1,4 +1,4 @@
-import { asc, desc, eq, isNotNull, sql } from 'drizzle-orm';
+import { and, asc, desc, eq, isNotNull, ne, sql } from 'drizzle-orm';
 import { db, schema } from '#lib/server/db/index.js';
 import { generateId } from '#lib/server/utils.js';
 import { exceedsLen, isValidDate, parseIdArray } from '#lib/server/validation.js';
@@ -11,6 +11,7 @@ import {
 	MAX_EXPENSE_AMOUNT_MINOR,
 	MAX_EXPENSE_TITLE_LEN,
 	MAX_MERCHANT_LEN,
+	MIN_EXPENSE_DATE,
 	type SpendingLine,
 	type SpendingPet
 } from '#lib/spending.js';
@@ -74,7 +75,8 @@ export function parseExpenseForm(
 	if (!lines.ok) return lines;
 
 	const spentOn = text('date');
-	if (!isValidDate(spentOn)) return { ok: false, error: 'error.invalidDate' };
+	if (!isValidDate(spentOn) || spentOn < MIN_EXPENSE_DATE)
+		return { ok: false, error: 'error.invalidDate' };
 	if (spentOn > opts.today) return { ok: false, error: 'error.expenseInFuture' };
 
 	const title = text('title');
@@ -178,7 +180,8 @@ export async function deleteExpense(id: string): Promise<boolean> {
 
 /**
  * Null when there is nothing wrong, including when there are no links.
- * 'error.expenseLinkGone' when a linked row no longer exists, else
+ * 'error.expenseLinkGone' when a linked row no longer exists or is an incident
+ * (they take no costs, and no other event can become one), else
  * 'error.expenseLinkPet' when one belongs to a pet not in `companionIds`.
  * On edit, `before` is what is saved now: a link it already has is accepted
  * when the row's pet wasn't on the expense then either.
@@ -204,7 +207,12 @@ export function linkError(
 			owner: tx
 				.select({ companionId: schema.healthEvents.companionId })
 				.from(schema.healthEvents)
-				.where(eq(schema.healthEvents.id, links.healthEventId))
+				.where(
+					and(
+						eq(schema.healthEvents.id, links.healthEventId),
+						ne(schema.healthEvents.type, 'incident')
+					)
+				)
 				.get()?.companionId,
 			unchanged: links.healthEventId === before?.links.healthEventId
 		});

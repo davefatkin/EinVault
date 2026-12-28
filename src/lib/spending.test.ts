@@ -58,12 +58,14 @@ describe('parsePeriod', () => {
 		expect(parse('period=month&at=1999-07')).toEqual({ kind: 'month', ym: '1999-07' });
 		expect(parse('period=year&at=2024')).toEqual({ kind: 'year', year: 2024 });
 		expect(parse('period=all')).toEqual(all);
+		expect(parse('period=month&at=1000-01')).toEqual({ kind: 'month', ym: '1000-01' });
+		expect(parse('period=year&at=1000')).toEqual({ kind: 'year', year: 1000 });
 	});
 
 	it('falls back to the current period of the same kind', () => {
-		for (const at of ['', '&at=2026-13', '&at=2027-01', '&at=2026-2', '&at=junk'])
+		for (const at of ['', '&at=2026-13', '&at=2027-01', '&at=2026-2', '&at=0202-05', '&at=junk'])
 			expect(parse(`period=month${at}`)).toEqual(month);
-		for (const at of ['2031', '2027', '999', '20260', 'junk'])
+		for (const at of ['2031', '2027', '999', '0202', '0999', '20260', 'junk'])
 			expect(parse(`period=year&at=${at}`)).toEqual(year);
 	});
 });

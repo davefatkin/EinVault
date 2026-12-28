@@ -4,6 +4,8 @@ import { parseYmd } from '#lib/date.js';
 export const MAX_EXPENSE_TITLE_LEN = 200;
 export const MAX_MERCHANT_LEN = 200;
 export const MAX_EXPENSE_AMOUNT_MINOR = 1_000_000_000;
+/** Anything earlier is a year typed wrong. */
+export const MIN_EXPENSE_DATE = '1900-01-01';
 
 export type SpendingLine = { category: ExpenseCategory; amountMinor: number };
 export type SpendingPet = { id: string; name: string; isActive: boolean };
@@ -35,17 +37,20 @@ export type ExpenseFormValues = {
 export type Period =
 	{ kind: 'month'; ym: string } | { kind: 'year'; year: number } | { kind: 'all' };
 
-/** Reads `period` and `at`; a missing, malformed or future `at` means the current one. */
+/**
+ * Reads `period` and `at`; a missing, malformed or future `at`, or one before
+ * the year 1000, means the current one.
+ */
 export function parsePeriod(params: URLSearchParams, today: string): Period {
 	const kind = params.get('period');
 	const at = params.get('at') ?? '';
 	if (kind === 'all') return { kind };
 	if (kind === 'month') {
 		const current = today.slice(0, 7);
-		return { kind, ym: parseYmd(`${at}-01`) && at <= current ? at : current };
+		return { kind, ym: parseYmd(`${at}-01`) && at >= '1000' && at <= current ? at : current };
 	}
 	const current = Number(today.slice(0, 4));
-	const valid = /^\d{4}$/.test(at) && Number(at) <= current;
+	const valid = /^[1-9]\d{3}$/.test(at) && Number(at) <= current;
 	return { kind: 'year', year: valid ? Number(at) : current };
 }
 
