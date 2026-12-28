@@ -1226,6 +1226,7 @@ const messages = {
 	'quickLog.skipped.other': '{name} přeskočeno',
 	'activity.howTo': 'Jak na to',
 	'quickLog.minutes': '{minutes} min',
+	'duration.hours': '{hours} h',
 	'quickLog.medicationLabel': 'Lék',
 	'quickLog.medicationPlaceholder': 'Vyberte lék',
 	'quickLog.removeItem': 'Odebrat položku {position}',

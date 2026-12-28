@@ -1,3 +1,4 @@
+import { t, type Locale } from '#lib/i18n/index.js';
 import { ACTIVITY_HAS_DURATION } from '#lib/i18n/labels.js';
 import type { DailyEventType } from '#lib/activityTypes.js';
 
@@ -66,11 +67,13 @@ export function durationAllowed(
 	return custom ? custom.hasDuration : ACTIVITY_HAS_DURATION[type];
 }
 
-/** Total minutes as "9h 30m", "45m" or "1h". */
-export function formatMinutes(minutes: number): string {
+/** Total minutes as "9h 30 min", "45 min" or "1h", in the units of the locale. */
+export function formatMinutes(locale: Locale, minutes: number): string {
 	const total = Math.max(0, Math.round(minutes));
 	const h = Math.floor(total / 60);
 	const m = total % 60;
-	if (h === 0) return `${m}m`;
-	return m === 0 ? `${h}h` : `${h}h ${m}m`;
+	const hours = t(locale, 'duration.hours', { hours: h });
+	const mins = t(locale, 'quickLog.minutes', { minutes: m });
+	if (h === 0) return mins;
+	return m === 0 ? hours : `${hours} ${mins}`;
 }

@@ -1203,6 +1203,7 @@ const messages = {
 	'quickLog.skipped.other': '{name} saltato',
 	'activity.howTo': 'Come fare',
 	'quickLog.minutes': '{minutes} min',
+	'duration.hours': '{hours} h',
 	'quickLog.medicationLabel': 'Farmaco',
 	'quickLog.medicationPlaceholder': 'Scegli un farmaco',
 	'quickLog.removeItem': 'Rimuovi elemento {position}',

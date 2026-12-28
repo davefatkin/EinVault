@@ -254,7 +254,7 @@
 	{#if hasDuration}
 		<div class="space-y-1.5 animate-slide-up">
 			<Label for="duration">{t(locale, 'page.log.durationLabel')}</Label>
-			<div class="flex gap-2">
+			<div class="flex flex-wrap gap-2">
 				{#each [15, 30, 45, 60] as mins (mins)}
 					<Button
 						type="button"
@@ -262,7 +262,7 @@
 						size="sm"
 						onclick={() => (duration = String(mins))}
 					>
-						{mins}m
+						{t(locale, 'quickLog.minutes', { minutes: mins })}
 					</Button>
 				{/each}
 				<Input
@@ -273,7 +273,7 @@
 					max="480"
 					autocomplete="off"
 					bind:value={duration}
-					class="h-9 flex-1"
+					class="h-9 min-w-20 flex-1"
 					placeholder="30"
 				/>
 			</div>

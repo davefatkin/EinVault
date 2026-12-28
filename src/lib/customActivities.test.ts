@@ -33,10 +33,16 @@ describe('durationAllowed', () => {
 
 describe('formatMinutes', () => {
 	it('formats hours and minutes', () => {
-		expect(formatMinutes(570)).toBe('9h 30m');
-		expect(formatMinutes(45)).toBe('45m');
-		expect(formatMinutes(60)).toBe('1h');
-		expect(formatMinutes(0)).toBe('0m');
+		expect(formatMinutes('en', 570)).toBe('9h 30 min');
+		expect(formatMinutes('en', 45)).toBe('45 min');
+		expect(formatMinutes('en', 60)).toBe('1h');
+		expect(formatMinutes('en', 0)).toBe('0 min');
+	});
+
+	it('uses the units of the locale', () => {
+		expect(formatMinutes('cs', 570)).toBe('9 h 30 min');
+		expect(formatMinutes('de', 570)).toBe('9 Std. 30 Min.');
+		expect(formatMinutes('zh-CN', 570)).toBe('9 小时 30 分钟');
 	});
 });
 

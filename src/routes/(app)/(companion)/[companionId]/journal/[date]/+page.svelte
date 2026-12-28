@@ -800,7 +800,7 @@
 								<label for="act-duration" class="text-sm font-medium text-foreground">
 									{t(locale, 'page.journal.day.activityDuration')}
 								</label>
-								<div class="flex gap-2">
+								<div class="flex flex-wrap gap-2">
 									{#each [15, 30, 45, 60] as mins (mins)}
 										<Button
 											type="button"
@@ -808,7 +808,7 @@
 											size="sm"
 											onclick={() => (duration = String(mins))}
 										>
-											{mins}m
+											{t(locale, 'quickLog.minutes', { minutes: mins })}
 										</Button>
 									{/each}
 									<Input
@@ -818,7 +818,7 @@
 										min="1"
 										autocomplete="off"
 										bind:value={duration}
-										class="h-9 flex-1"
+										class="h-9 min-w-20 flex-1"
 										placeholder="30"
 									/>
 								</div>
@@ -980,13 +980,13 @@
 										{eventIcon(event, species)}
 									</span>
 									<div class="flex-1 min-w-0">
-										<div class="flex items-center gap-2">
+										<div class="flex flex-wrap items-center gap-x-2 gap-y-1">
 											<Badge variant="gold">
 												{eventLabel(locale, event)}
 											</Badge>
 											{#if event.durationMinutes}
-												<span class="text-xs text-muted-foreground">
-													{event.durationMinutes} min
+												<span class="text-xs whitespace-nowrap text-muted-foreground">
+													{t(locale, 'quickLog.minutes', { minutes: event.durationMinutes })}
 												</span>
 											{/if}
 										</div>
