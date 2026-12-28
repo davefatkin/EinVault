@@ -1970,6 +1970,8 @@ const messages = {
 	'error.expenseCurrencyChanged':
 		'Die Währung des Haushalts wurde geändert, während dieses Formular offen war. Prüfe die Beträge und speichere erneut.',
 	'error.expenseSaveFailed': 'Die Ausgabe konnte nicht gespeichert werden. Versuch es noch einmal.',
+	'error.expenseSaveUnconfirmed':
+		'Das Speichern konnte nicht bestätigt werden. Deine Eingaben sind noch da. Sieh aber auf der Ausgaben-Seite nach, bevor du es noch einmal versuchst, falls es doch geklappt hat.',
 	'error.expenseLinkGone':
 		'Das verknüpfte Dokument oder Gesundheitsereignis gibt es nicht mehr. Entferne die Verknüpfung und speichere erneut.',
 	'error.expenseLinkPet':

@@ -1924,6 +1924,8 @@ const messages = {
 	'error.expenseCurrencyChanged':
 		'The household currency changed while this form was open. Check the amounts and save again.',
 	'error.expenseSaveFailed': "Couldn't save the expense. Try again.",
+	'error.expenseSaveUnconfirmed':
+		"Couldn't confirm the save. What you entered is still here, but check the Spending page before trying again, in case it went through.",
 	'error.expenseLinkGone':
 		'The linked document or health event no longer exists. Remove the link and save again.',
 	'error.expenseLinkPet':

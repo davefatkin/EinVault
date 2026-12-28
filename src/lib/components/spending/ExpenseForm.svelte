@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { tick } from 'svelte';
-	import { enhance } from '$app/forms';
+	import { enhance, type SubmitFunction } from '$app/forms';
 	import { FileText, HeartPulse } from '@lucide/svelte';
 	import { Alert, AlertDescription } from '#lib/components/ui/alert/index.js';
 	import { Button } from '#lib/components/ui/button/index.js';
@@ -37,6 +37,7 @@
 		action: string;
 		/** Starting values, or what a failed save sent back. */
 		values: ExpenseFormValues;
+		/** Why the page came back, when it was posted without JavaScript. */
 		error?: string | null;
 		/** What the amounts are typed in. */
 		currency: string;
@@ -62,7 +63,33 @@
 	let paperlessId = $state<number | null>(null);
 	let pickerOpen = $state(false);
 	let submitting = $state(false);
+	// svelte-ignore state_referenced_locally
+	let message = $state(error);
 	let errorBox = $state<HTMLElement | null>(null);
+
+	// A save that fails must leave the form as it is, chosen file included.
+	const submit: SubmitFunction = () => {
+		submitting = true;
+		message = null;
+		return async ({ result, update }) => {
+			if (result.type === 'error') {
+				// No usable answer, so it may or may not be saved. update() would swap
+				// the page for the error page.
+				message = t(locale, 'error.expenseSaveUnconfirmed');
+			} else {
+				// By default a failure navigates to the action's URL, which has no query,
+				// and the page would load again without what it was opened with.
+				await update({ reset: false, navigate: false });
+				if (result.type === 'failure')
+					message = result.data?.error ?? t(locale, 'error.expenseSaveFailed');
+			}
+			submitting = false;
+			if (!message) return;
+			// The Save button is below the fold on a phone, the message at the top.
+			await tick();
+			errorBox?.scrollIntoView({ block: 'center' });
+		};
+	};
 
 	const field = 'space-y-1.5';
 </script>
@@ -102,26 +129,10 @@
 	</div>
 {/snippet}
 
-<form
-	method="POST"
-	{action}
-	enctype="multipart/form-data"
-	use:enhance={() => {
-		submitting = true;
-		return async ({ result, update }) => {
-			await update({ reset: false });
-			submitting = false;
-			if (result.type !== 'failure') return;
-			// The Save button is below the fold on a phone, the message at the top.
-			await tick();
-			errorBox?.scrollIntoView({ block: 'center' });
-		};
-	}}
-	class="space-y-5"
->
-	{#if error}
+<form method="POST" {action} enctype="multipart/form-data" use:enhance={submit} class="space-y-5">
+	{#if message}
 		<div bind:this={errorBox}>
-			<Alert variant="coral"><AlertDescription>{error}</AlertDescription></Alert>
+			<Alert variant="coral"><AlertDescription>{message}</AlertDescription></Alert>
 		</div>
 	{/if}
 	<input type="hidden" name="currency" value={currency} />

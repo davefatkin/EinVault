@@ -1960,6 +1960,8 @@ const messages = {
 	'error.expenseCurrencyChanged':
 		'La moneda del hogar cambió mientras este formulario estaba abierto. Revisa los importes y vuelve a guardar.',
 	'error.expenseSaveFailed': 'No se pudo guardar el gasto. Inténtalo de nuevo.',
+	'error.expenseSaveUnconfirmed':
+		'No se pudo confirmar si se guardó. Lo que escribiste sigue aquí, pero revisa la página de Gastos antes de volver a intentarlo, por si ya se guardó.',
 	'error.expenseLinkGone':
 		'El documento o evento de salud vinculado ya no existe. Quita el vínculo y vuelve a guardar.',
 	'error.expenseLinkPet':

@@ -1968,6 +1968,8 @@ const messages = {
 	'error.expenseCurrencyChanged':
 		'La devise du foyer a changé pendant que ce formulaire était ouvert. Vérifiez les montants et enregistrez à nouveau.',
 	'error.expenseSaveFailed': "La dépense n'a pas pu être enregistrée. Réessayez.",
+	'error.expenseSaveUnconfirmed':
+		"L'enregistrement n'a pas pu être confirmé. Votre saisie est toujours là, mais vérifiez la page Dépenses avant de réessayer, au cas où il aurait abouti.",
 	'error.expenseLinkGone':
 		"Le document ou l'événement de santé lié n'existe plus. Retirez le lien et enregistrez à nouveau.",
 	'error.expenseLinkPet':

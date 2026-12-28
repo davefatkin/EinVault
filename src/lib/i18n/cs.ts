@@ -1987,6 +1987,8 @@ const messages = {
 	'error.expenseCurrencyChanged':
 		'Měna domácnosti se změnila, zatímco byl tento formulář otevřený. Zkontrolujte částky a uložte znovu.',
 	'error.expenseSaveFailed': 'Výdaj se nepodařilo uložit. Zkuste to znovu.',
+	'error.expenseSaveUnconfirmed':
+		'Uložení se nepodařilo potvrdit. Zadané údaje tu zůstaly, ale než to zkusíte znovu, podívejte se na stránku Výdaje, jestli se výdaj přece jen neuložil.',
 	'error.expenseLinkGone':
 		'Propojený dokument nebo zdravotní událost už neexistuje. Odeberte propojení a uložte znovu.',
 	'error.expenseLinkPet':

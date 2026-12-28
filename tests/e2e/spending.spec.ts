@@ -39,7 +39,7 @@ function cleanup(app: AppWorker, made: { pets: string[]; supplies?: string[] }) 
 	for (const name of made.pets) deleteCompanionByName(app.dataDir, name);
 }
 
-/** Puts a one-line expense for one pet straight into the worker's DB. */
+/** Puts a one-line expense for one pet straight into the worker's DB and returns its id. */
 function insertExpense(
 	app: AppWorker,
 	opts: { companionId: string; spentOn: string; category: string; amountMinor: number }
@@ -61,6 +61,7 @@ function insertExpense(
 	} finally {
 		sqlite.close();
 	}
+	return id;
 }
 
 /** `YYYY-MM` this many months before the server's current month. */
@@ -396,6 +397,110 @@ test.describe('expenses', () => {
 			await amount(asMember).fill('1234');
 			await saveExpense(asMember);
 			await expect(asMember.getByTestId('expense-total')).toHaveText('$1,234.00');
+		} finally {
+			cleanup(app, { pets: [pet] });
+		}
+	});
+
+	test('a save that gets no answer keeps the form, and a retry saves it', async ({
+		asMember,
+		app
+	}) => {
+		const pet = `Offline ${Date.now()}`;
+		const createUrl = /\/spending\/new\?\/create$/;
+		try {
+			const petId = await createCompanionViaUi(asMember, pet);
+			await openNewExpense(asMember, petId);
+			await asMember.locator('#expense-title').fill('Big order');
+			await amount(asMember).fill('1,234');
+			await category(asMember).selectOption('food');
+			await asMember.getByRole('button', { name: 'Split by category' }).click();
+			await amount(asMember, 1).fill('14');
+			await category(asMember, 1).selectOption('toys');
+			const receipt = asMember.locator('#expense-receipt');
+			await receipt.setInputFiles(pngUpload('receipt.png'));
+			const save = asMember.getByRole('button', { name: 'Save expense' });
+			const alert = asMember.getByRole('alert');
+			await save.click();
+			await expect(alert).toHaveText('Enter a valid cost.');
+
+			// The unanswered save replaces the older message and nothing else.
+			await amount(asMember).fill('60');
+			await asMember.route(createUrl, (route) => route.abort());
+			await save.click();
+			await expect(alert).toHaveText(
+				"Couldn't confirm the save. What you entered is still here, but check the Spending page before trying again, in case it went through."
+			);
+			await expect(alert).toBeInViewport();
+			await expect(asMember.locator('#expense-title')).toHaveValue('Big order');
+			await expect(amount(asMember)).toHaveValue('60');
+			await expect(amount(asMember, 1)).toHaveValue('14');
+			await expect(category(asMember, 1)).toHaveValue('toys');
+			await expect(receipt).toHaveValue(/receipt\.png$/);
+			await expect(save).toBeEnabled();
+
+			// While the retry is on its way no message shows.
+			await asMember.unroute(createUrl);
+			const held = Promise.withResolvers<void>();
+			await asMember.route(createUrl, async (route) => {
+				await held.promise;
+				await route.continue();
+			});
+			await save.click();
+			await expect(asMember.getByRole('button', { name: 'Saving…' })).toBeDisabled();
+			await expect(alert).toHaveCount(0);
+			held.resolve();
+			await expect(asMember).toHaveURL(/\/spending\/(?!new)[^/?]+$/, { timeout: 8_000 });
+			await expect(asMember.getByTestId('expense-total')).toHaveText('$74.00');
+			await expect(asMember.getByRole('link', { name: 'Receipt: Big order' })).toBeVisible();
+			await asMember.goto(`/${petId}/spending`);
+			await expect(entries(asMember)).toHaveCount(1);
+		} finally {
+			cleanup(app, { pets: [pet] });
+		}
+	});
+
+	test('a refused Log again stays on the copy with everything typed', async ({ asMember, app }) => {
+		const pet = `Copier ${Date.now()}`;
+		try {
+			const petId = await createCompanionViaUi(asMember, pet);
+			const id = insertExpense(app, {
+				companionId: petId,
+				spentOn: `${monthsAgo(1)}-15`,
+				category: 'toys',
+				amountMinor: 1400
+			});
+			const formUrl = `/${petId}/spending/new?copy=${id}`;
+			await asMember.goto(formUrl);
+			await waitForHydration(asMember);
+			await expect(amount(asMember)).toHaveValue('14.00');
+			await asMember.locator('#expense-title').fill('Rope');
+			await asMember.getByRole('button', { name: 'Split by category' }).click();
+			await amount(asMember, 1).fill('1,234');
+			await category(asMember, 1).selectOption('treats');
+			const receipt = asMember.locator('#expense-receipt');
+			await receipt.setInputFiles(pngUpload('receipt.png'));
+			await asMember.getByRole('button', { name: 'Save expense' }).click();
+			await expect(asMember.getByRole('alert')).toHaveText('Enter a valid cost.');
+			expect(asMember.url()).toContain(formUrl);
+			await expect(asMember.locator('#expense-title')).toHaveValue('Rope');
+			await expect(amount(asMember)).toHaveValue('14.00');
+			await expect(category(asMember)).toHaveValue('toys');
+			await expect(amount(asMember, 1)).toHaveValue('1,234');
+			await expect(category(asMember, 1)).toHaveValue('treats');
+			await expect(receipt).toHaveValue(/receipt\.png$/);
+
+			await amount(asMember, 1).fill('6');
+			await saveExpense(asMember);
+			await expect(asMember.getByTestId('expense-total')).toHaveText('$20.00');
+			await expect(asMember.getByRole('link', { name: 'Receipt: Rope' })).toBeVisible();
+
+			// Going back opens the copy again and saves nothing.
+			await asMember.goBack();
+			await expect(amount(asMember)).toHaveValue('14.00');
+			expect(asMember.url()).toContain(formUrl);
+			await asMember.goto(`/${petId}/spending?period=all`);
+			await expect(entries(asMember)).toHaveCount(2);
 		} finally {
 			cleanup(app, { pets: [pet] });
 		}

@@ -1955,6 +1955,8 @@ const messages = {
 	'error.expenseCurrencyChanged':
 		'La valuta della famiglia è cambiata mentre questo modulo era aperto. Controlla gli importi e salva di nuovo.',
 	'error.expenseSaveFailed': 'Non è stato possibile salvare la spesa. Riprova.',
+	'error.expenseSaveUnconfirmed':
+		'Non è stato possibile confermare il salvataggio. I dati inseriti sono ancora qui, ma controlla la pagina Spese prima di riprovare, nel caso sia andato a buon fine.',
 	'error.expenseLinkGone':
 		"Il documento o l'evento di salute collegato non esiste più. Rimuovi il collegamento e salva di nuovo.",
 	'error.expenseLinkPet':

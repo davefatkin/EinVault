@@ -1960,6 +1960,8 @@ const messages = {
 	'error.expenseCurrencyChanged':
 		'A moeda do agregado mudou enquanto este formulário estava aberto. Verifique os valores e guarde novamente.',
 	'error.expenseSaveFailed': 'Não foi possível guardar a despesa. Tente novamente.',
+	'error.expenseSaveUnconfirmed':
+		'Não foi possível confirmar se foi guardado. O que introduziu continua aqui, mas verifique a página Despesas antes de tentar novamente, caso já tenha sido guardado.',
 	'error.expenseLinkGone':
 		'O documento ou evento de saúde associado já não existe. Remova a associação e guarde novamente.',
 	'error.expenseLinkPet':
