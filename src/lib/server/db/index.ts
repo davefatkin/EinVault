@@ -4,6 +4,7 @@ import { migrate } from 'drizzle-orm/better-sqlite3/migrator';
 import { mkdirSync, existsSync } from 'fs';
 import { dirname, resolve } from 'path';
 import * as schema from './schema';
+import { repairPurchasePets } from './purchase-pets';
 
 function resolveDbPath(): string {
 	const envPath = process.env.DATABASE_URL;
@@ -43,6 +44,7 @@ export const db = drizzle(sqlite, { schema });
 const MIGRATIONS_DIR = './drizzle';
 if (existsSync(MIGRATIONS_DIR)) {
 	migrate(db, { migrationsFolder: MIGRATIONS_DIR });
+	repairPurchasePets(sqlite);
 } else {
 	console.warn('[einvault] No migrations found: run `npm run db:generate` then restart.');
 }
