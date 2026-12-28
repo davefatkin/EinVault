@@ -121,7 +121,10 @@
 								<Badge variant="outline">
 									{t(locale, 'page.settings.archivedOn')}
 									{#if companion.archivedAt}
-										{new Date(companion.archivedAt).toLocaleDateString()}
+										<!-- The chosen day is stored as UTC midnight. -->
+										{new Date(companion.archivedAt).toLocaleDateString(undefined, {
+											timeZone: 'UTC'
+										})}
 									{/if}
 								</Badge>
 							</div>

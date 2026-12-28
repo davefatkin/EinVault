@@ -84,7 +84,8 @@ export const actions: Actions = {
 		const archivedAt = String(data.get('archivedAt') ?? '').trim();
 		const archiveNote = String(data.get('archiveNote') ?? '').trim();
 
-		const archivedAtDate = archivedAt ? new Date(archivedAt) : new Date();
+		// A chosen day is stored as UTC midnight; no date means today, stored the same way.
+		const archivedAtDate = new Date(archivedAt || localDateISO());
 		if (isNaN(archivedAtDate.getTime()))
 			return fail(400, { error: t(locals.locale, 'error.invalidArchiveDate') });
 

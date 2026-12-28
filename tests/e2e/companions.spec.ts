@@ -1,5 +1,6 @@
 import { test, expect } from '../lib/fixtures';
 import { todayUTC } from '../lib/dates';
+import { deleteCompanionByName } from '../lib/companions';
 import { SEED } from '../lib/seed';
 import { waitForHydration } from '../lib/hydration';
 
@@ -119,6 +120,30 @@ test.describe('companion crud', () => {
 				.filter({ hasText: /e2e-comp-archive/ })
 				.first()
 		).toBeVisible();
+	});
+
+	test('an evening archive west of UTC keeps the local day', async ({ asAdmin, app, browser }) => {
+		const id = await createCompanion(asAdmin, 'e2e-comp-evening');
+		const ctx = await browser.newContext({
+			baseURL: app.server.baseURL,
+			storageState: await app.stateFor('admin', browser),
+			timezoneId: 'America/New_York'
+		});
+		try {
+			const page = await ctx.newPage();
+			// 22:00 in New York, already June 11 in UTC.
+			await page.clock.setFixedTime(new Date('2026-06-11T02:00:00Z'));
+			await page.goto(`/companions/${id}/edit`);
+			await waitForHydration(page);
+			await page.getByRole('button', { name: 'Archive e2e-comp-evening' }).click();
+			await expect(page.locator('#archivedAt')).toHaveValue('2026-06-10');
+			await page.locator('form[action="?/archive"] button[type="submit"]').click();
+			await expect(page).toHaveURL(/\/admin\/companions/, { timeout: 10_000 });
+			await expect(page.getByText('6/10/2026')).toBeVisible();
+		} finally {
+			await ctx.close();
+			deleteCompanionByName(app.dataDir, 'e2e-comp-evening');
+		}
 	});
 
 	test('species picker sets defaults and a cat shows the cat icon', async ({ asAdmin }) => {
