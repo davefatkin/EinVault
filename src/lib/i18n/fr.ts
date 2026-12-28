@@ -1920,7 +1920,8 @@ const messages = {
 	'page.spending.removeLink': 'Retirer le lien',
 	'page.spending.save': 'Enregistrer la dépense',
 	'page.spending.logAgain': 'Noter à nouveau',
-	'page.spending.deleteConfirm': 'Supprimer cette dépense ? Un éventuel reçu reste sur la page Documents.',
+	'page.spending.deleteConfirm':
+		'Supprimer cette dépense ? Un éventuel reçu reste sur la page Documents.',
 	'page.spending.backToList': 'Dépenses',
 	'page.spending.addCost': 'Ajouter un coût',
 	'page.spending.addCostTo': 'Ajouter un coût à {title}',

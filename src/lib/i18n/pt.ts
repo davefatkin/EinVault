@@ -1913,7 +1913,8 @@ const messages = {
 	'page.spending.removeLink': 'Remover vínculo',
 	'page.spending.save': 'Guardar despesa',
 	'page.spending.logAgain': 'Registar de novo',
-	'page.spending.deleteConfirm': 'Eliminar esta despesa? Se houver um recibo, fica na página de Documentos.',
+	'page.spending.deleteConfirm':
+		'Eliminar esta despesa? Se houver um recibo, fica na página de Documentos.',
 	'page.spending.backToList': 'Despesas',
 	'page.spending.addCost': 'Adicionar custo',
 	'page.spending.addCostTo': 'Adicionar custo a {title}',

@@ -1941,7 +1941,8 @@ const messages = {
 	'page.spending.removeLink': 'Odebrat propojení',
 	'page.spending.save': 'Uložit výdaj',
 	'page.spending.logAgain': 'Zapsat znovu',
-	'page.spending.deleteConfirm': 'Smazat tento výdaj? Případná účtenka zůstane na stránce Dokumenty.',
+	'page.spending.deleteConfirm':
+		'Smazat tento výdaj? Případná účtenka zůstane na stránce Dokumenty.',
 	'page.spending.backToList': 'Výdaje',
 	'page.spending.addCost': 'Přidat náklady',
 	'page.spending.addCostTo': 'Přidat náklady: {title}',
