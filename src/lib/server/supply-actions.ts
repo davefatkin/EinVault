@@ -1,6 +1,6 @@
 import { fail, redirect, type Action, type ActionFailure, type RequestEvent } from '@sveltejs/kit';
 import { eq } from 'drizzle-orm';
-import { t, type Locale, type MessageKey } from '#lib/i18n/index.js';
+import { t, type MessageKey } from '#lib/i18n/index.js';
 import { db, schema } from '#lib/server/db/index.js';
 import { getAppSettings } from '#lib/server/app-settings.js';
 import { ownerOnly } from '#lib/server/medication-actions.js';
@@ -18,6 +18,7 @@ import {
 	commitWithReceipt,
 	hasReceipt,
 	insertReceipt,
+	receiptTitle,
 	stageReceipt
 } from '#lib/server/receipts.js';
 import { companionOptions, companionsError, homeCompanion } from '#lib/server/companion-options.js';
@@ -78,9 +79,6 @@ export function supplyFormValues(data: FormData): SupplyFormValues {
 		companionIds: data.getAll('companionIds').map(String)
 	};
 }
-
-const receiptTitle = (locale: Locale, name: string) =>
-	t(locale, 'page.supplies.receiptTitle', { name }).slice(0, 255);
 
 /**
  * New supply. On top of the supply form, an optional `cost` and receipt

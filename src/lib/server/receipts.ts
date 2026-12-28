@@ -97,6 +97,23 @@ export function insertReceipt(
 	return inserted === 'inserted' ? receipt.stored.id : inserted.existingId;
 }
 
+/** The title of a receipt's document, from what it was for. */
+export const receiptTitle = (locale: Locale, name: string) =>
+	t(locale, 'page.supplies.receiptTitle', { name }).slice(0, 255);
+
+/**
+ * Thrown by a `write` that finds something the user has to fix: it rolls back
+ * and answers with this message, and isn't logged as a server error.
+ */
+export class SaveRefused extends Error {
+	constructor(
+		readonly status: number,
+		readonly key: MessageKey
+	) {
+		super(key);
+	}
+}
+
 /**
  * Run `write` (the receipt row and what it belongs to) in one transaction. A
  * throw or the document cap removes the stored receipt and becomes a failure.
@@ -114,11 +131,15 @@ export async function commitWithReceipt<T>(
 	try {
 		outcome = db.transaction(write, { behavior: 'immediate' });
 	} catch (err) {
-		console.error(`[receipts] save failed (${failKey}):`, err);
+		const refused = err instanceof SaveRefused ? err : null;
+		if (!refused) console.error(`[receipts] save failed (${failKey}):`, err);
 		if (receipt) await discardStored(receipt.stored);
 		return {
 			ok: false,
-			failure: fail(400, { error: t(locale, failKey), ...extra })
+			failure: fail(refused?.status ?? 400, {
+				error: t(locale, refused?.key ?? failKey),
+				...extra
+			})
 		};
 	}
 	if (outcome === 'capReached') {

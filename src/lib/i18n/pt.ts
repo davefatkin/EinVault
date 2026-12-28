@@ -278,6 +278,7 @@ const messages = {
 	'nav.fab.logHealth': 'Registar evento de saúde',
 	'nav.fab.addReminder': 'Adicionar lembrete',
 	'nav.fab.recordWeight': 'Registar peso',
+	'nav.fab.addExpense': 'Adicionar despesa',
 
 	// Layout: app
 	'layout.companionsHeading': 'Companheiros',
@@ -1888,6 +1889,28 @@ const messages = {
 	'page.spending.emptyPeriod': 'Nada registado neste período.',
 	'page.spending.archivedNotice': '{name} está arquivado. Modo de leitura.',
 	'page.spending.showMore': 'Mostrar mais',
+	'page.spending.add': 'Adicionar despesa',
+	'page.spending.newTitle': 'Adicionar despesa',
+	'page.spending.editTitle': 'Editar despesa',
+	'page.spending.labelAmount': 'Valor ({currency})',
+	'page.spending.labelCategory': 'Categoria',
+	'page.spending.chooseCategory': 'Escolher',
+	'page.spending.labelDate': 'Data',
+	'page.spending.labelTitle': 'O que foi? (opcional)',
+	'page.spending.labelMerchant': 'Loja (opcional)',
+	'page.spending.labelPets': 'Para',
+	'page.spending.labelNote': 'Nota (opcional)',
+	'page.spending.split': 'Dividir por categoria',
+	'page.spending.addLine': 'Adicionar linha',
+	'page.spending.removeLine': 'Remover linha',
+	'page.spending.splitTotal': 'Total',
+	'page.spending.linkedDocument': 'Documento associado',
+	'page.spending.linkedEvent': 'Evento de saúde associado',
+	'page.spending.removeLink': 'Remover associação',
+	'page.spending.save': 'Guardar despesa',
+	'page.spending.logAgain': 'Registar de novo',
+	'page.spending.deleteConfirm': 'Eliminar esta despesa? O recibo fica na página de Documentos.',
+	'page.spending.backToList': 'Despesas',
 
 	'gettingStarted.title': 'Primeiros passos',
 	'gettingStarted.subtitle':
@@ -1934,6 +1957,9 @@ const messages = {
 	'error.expenseTitleTooLong': 'O título deve ter no máximo {max} caracteres.',
 	'error.expenseMerchantTooLong': 'O nome da loja deve ter no máximo {max} caracteres.',
 	'error.expenseNeedsActivePet': 'Escolha pelo menos um animal que não esteja arquivado.',
+	'error.expenseCurrencyChanged':
+		'A moeda do agregado mudou enquanto este formulário estava aberto. Verifique os valores e guarde novamente.',
+	'error.expenseSaveFailed': 'Não foi possível guardar a despesa. Tente novamente.',
 	'error.expenseLinkGone':
 		'O documento ou evento de saúde associado já não existe. Remova a associação e guarde novamente.',
 	'error.expenseLinkPet':

@@ -180,28 +180,38 @@ export async function deleteExpense(id: string): Promise<boolean> {
  * Null when there is nothing wrong, including when there are no links.
  * 'error.expenseLinkGone' when a linked row no longer exists, else
  * 'error.expenseLinkPet' when one belongs to a pet not in `companionIds`.
+ * On edit, `before` is what is saved now: a link it already has is accepted
+ * when the row's pet wasn't on the expense then either.
  */
-export function linkError(tx: Tx, links: ExpenseLinks, companionIds: string[]): MessageKey | null {
-	const owners: (string | undefined)[] = [];
+export function linkError(
+	tx: Tx,
+	links: ExpenseLinks,
+	companionIds: string[],
+	before?: { links: ExpenseLinks; companionIds: string[] }
+): MessageKey | null {
+	const found: { owner: string | undefined; unchanged: boolean }[] = [];
 	if (links.documentId !== null)
-		owners.push(
-			tx
+		found.push({
+			owner: tx
 				.select({ companionId: schema.documents.companionId })
 				.from(schema.documents)
 				.where(eq(schema.documents.id, links.documentId))
-				.get()?.companionId
-		);
+				.get()?.companionId,
+			unchanged: links.documentId === before?.links.documentId
+		});
 	if (links.healthEventId !== null)
-		owners.push(
-			tx
+		found.push({
+			owner: tx
 				.select({ companionId: schema.healthEvents.companionId })
 				.from(schema.healthEvents)
 				.where(eq(schema.healthEvents.id, links.healthEventId))
-				.get()?.companionId
-		);
-	if (owners.some((o) => o === undefined)) return 'error.expenseLinkGone';
-	if (owners.some((o) => !companionIds.includes(o!))) return 'error.expenseLinkPet';
-	return null;
+				.get()?.companionId,
+			unchanged: links.healthEventId === before?.links.healthEventId
+		});
+	if (found.some((l) => l.owner === undefined)) return 'error.expenseLinkGone';
+	const accepted = ({ owner, unchanged }: (typeof found)[number]) =>
+		companionIds.includes(owner!) || (unchanged && !before!.companionIds.includes(owner!));
+	return found.every(accepted) ? null : 'error.expenseLinkPet';
 }
 
 export type ExpenseDetail = {

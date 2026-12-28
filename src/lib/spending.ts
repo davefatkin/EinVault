@@ -20,6 +20,18 @@ export type SpendingEntry = {
 	href: string | null;
 };
 
+/** The expense form's fields as typed. */
+export type ExpenseFormValues = {
+	lines: { amount: string; category: string }[];
+	date: string;
+	title: string;
+	merchant: string;
+	note: string;
+	companionIds: string[];
+	documentId: string;
+	healthEventId: string;
+};
+
 export type Period =
 	{ kind: 'month'; ym: string } | { kind: 'year'; year: number } | { kind: 'all' };
 
@@ -99,6 +111,14 @@ export function splitShares(amountMinor: number, companionIds: string[]): Map<st
 	const base = Math.floor(amountMinor / ids.length);
 	const extra = amountMinor % ids.length;
 	return new Map(ids.map((id, i) => [id, base + (i < extra ? 1 : 0)]));
+}
+
+/** What one pet pays of an expense. Each line is split on its own, as in the report. */
+export function petShare(lines: SpendingLine[], companionIds: string[], id: string): number {
+	return lines.reduce(
+		(sum, line) => sum + (splitShares(line.amountMinor, companionIds).get(id) ?? 0),
+		0
+	);
 }
 
 export type CurrencyReport = {

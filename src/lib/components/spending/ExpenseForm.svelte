@@ -1,0 +1,227 @@
+<script lang="ts">
+	import { tick } from 'svelte';
+	import { enhance } from '$app/forms';
+	import { FileText, HeartPulse } from '@lucide/svelte';
+	import { Alert, AlertDescription } from '#lib/components/ui/alert/index.js';
+	import { Button } from '#lib/components/ui/button/index.js';
+	import { Input } from '#lib/components/ui/input/index.js';
+	import { Label } from '#lib/components/ui/label/index.js';
+	import { Textarea } from '#lib/components/ui/textarea/index.js';
+	import CompanionChecks from '#lib/components/CompanionChecks.svelte';
+	import PaperlessPicker from '#lib/components/PaperlessPicker.svelte';
+	import ReceiptField from '#lib/components/ReceiptField.svelte';
+	import ExpenseLines from './ExpenseLines.svelte';
+	import { t, getLocale } from '#lib/i18n/index.js';
+	import type { CompanionOption } from '#lib/server/companion-options.js';
+	import {
+		MAX_EXPENSE_TITLE_LEN,
+		MAX_MERCHANT_LEN,
+		type ExpenseFormValues
+	} from '#lib/spending.js';
+
+	// Add and edit form for an expense. An amount and a category are enough;
+	// the rest is optional or filled in.
+	let {
+		action,
+		values,
+		error = null,
+		currency,
+		companions,
+		merchants,
+		document = null,
+		healthEvent = null,
+		today,
+		paperlessEnabled,
+		cancelHref
+	}: {
+		action: string;
+		/** Starting values, or what a failed save sent back. */
+		values: ExpenseFormValues;
+		error?: string | null;
+		/** What the amounts are typed in. */
+		currency: string;
+		companions: CompanionOption[];
+		/** Earlier stores, offered as suggestions. */
+		merchants: string[];
+		/** The records behind the linked ids in `values`, for their titles. */
+		document?: { id: string; title: string } | null;
+		healthEvent?: { id: string; title: string } | null;
+		/** Local YYYY-MM-DD, from the server so SSR and hydration agree. */
+		today: string;
+		paperlessEnabled: boolean;
+		cancelHref: string;
+	} = $props();
+	const locale = getLocale();
+
+	// The form seeds its fields once; parents key it to start over.
+	// svelte-ignore state_referenced_locally
+	const initial = values;
+	let lines = $state(initial.lines.map((line, id) => ({ id, ...line })));
+	let documentId = $state(initial.documentId);
+	let healthEventId = $state(initial.healthEventId);
+	let paperlessId = $state<number | null>(null);
+	let pickerOpen = $state(false);
+	let submitting = $state(false);
+	let errorBox = $state<HTMLElement | null>(null);
+
+	const field = 'space-y-1.5';
+</script>
+
+<!-- Shown without a title when the record is gone, so the link can still be removed. -->
+{#snippet link(
+	name: 'documentId' | 'healthEventId',
+	label: string,
+	id: string,
+	title: string | undefined,
+	Icon: typeof FileText,
+	onremove: () => void
+)}
+	<div class={field}>
+		<p id="expense-{name}" class="text-sm font-medium leading-none text-muted-foreground">
+			{label}
+		</p>
+		<input type="hidden" {name} value={id} />
+		<div
+			class="flex flex-col items-start gap-x-3 rounded-lg border px-3 py-2 text-sm sm:flex-row sm:items-center sm:justify-between"
+		>
+			<span class="flex min-w-0 items-center gap-2">
+				<Icon class="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden="true" />
+				<span class="min-w-0 wrap-anywhere">{title ?? ''}</span>
+			</span>
+			<Button
+				type="button"
+				variant="ghost"
+				size="sm"
+				class="ml-4 h-8 shrink-0 px-2 sm:ml-0"
+				aria-describedby="expense-{name}"
+				onclick={onremove}
+			>
+				{t(locale, 'page.spending.removeLink')}
+			</Button>
+		</div>
+	</div>
+{/snippet}
+
+<form
+	method="POST"
+	{action}
+	enctype="multipart/form-data"
+	use:enhance={() => {
+		submitting = true;
+		return async ({ result, update }) => {
+			await update({ reset: false });
+			submitting = false;
+			if (result.type !== 'failure') return;
+			// The Save button is below the fold on a phone, the message at the top.
+			await tick();
+			errorBox?.scrollIntoView({ block: 'center' });
+		};
+	}}
+	class="space-y-5"
+>
+	{#if error}
+		<div bind:this={errorBox}>
+			<Alert variant="coral"><AlertDescription>{error}</AlertDescription></Alert>
+		</div>
+	{/if}
+	<input type="hidden" name="currency" value={currency} />
+
+	<ExpenseLines bind:lines {currency} />
+
+	<div class="{field} sm:max-w-xs">
+		<Label for="expense-date">{t(locale, 'page.spending.labelDate')}</Label>
+		<Input id="expense-date" name="date" type="date" required max={today} value={initial.date} />
+	</div>
+
+	<div class={field}>
+		<Label for="expense-title">{t(locale, 'page.spending.labelTitle')}</Label>
+		<Input
+			id="expense-title"
+			name="title"
+			type="text"
+			autocomplete="off"
+			maxlength={MAX_EXPENSE_TITLE_LEN}
+			value={initial.title}
+		/>
+	</div>
+
+	<div class={field}>
+		<Label for="expense-merchant">{t(locale, 'page.spending.labelMerchant')}</Label>
+		<Input
+			id="expense-merchant"
+			name="merchant"
+			type="text"
+			autocomplete="off"
+			list="expense-merchants"
+			maxlength={MAX_MERCHANT_LEN}
+			value={initial.merchant}
+		/>
+		<datalist id="expense-merchants">
+			{#each merchants as merchant (merchant)}<option value={merchant}></option>{/each}
+		</datalist>
+	</div>
+
+	{#if companions.length > 1}
+		<CompanionChecks
+			{companions}
+			checkedIds={initial.companionIds}
+			legend={t(locale, 'page.spending.labelPets')}
+		/>
+	{:else}
+		{#each companions as companion (companion.id)}
+			<input type="hidden" name="companionIds" value={companion.id} />
+		{/each}
+	{/if}
+
+	{#if documentId}
+		{@render link(
+			'documentId',
+			t(locale, 'page.spending.linkedDocument'),
+			documentId,
+			document?.id === documentId ? document.title : undefined,
+			FileText,
+			() => (documentId = '')
+		)}
+	{:else}
+		<ReceiptField
+			idPrefix="expense"
+			{paperlessEnabled}
+			bind:paperlessId
+			onbrowse={() => (pickerOpen = true)}
+		/>
+	{/if}
+
+	{#if healthEventId}
+		{@render link(
+			'healthEventId',
+			t(locale, 'page.spending.linkedEvent'),
+			healthEventId,
+			healthEvent?.id === healthEventId ? healthEvent.title : undefined,
+			HeartPulse,
+			() => (healthEventId = '')
+		)}
+	{/if}
+
+	<div class={field}>
+		<Label for="expense-note">{t(locale, 'page.spending.labelNote')}</Label>
+		<Textarea id="expense-note" name="note" rows={2} value={initial.note} />
+	</div>
+
+	<div class="flex flex-wrap gap-3">
+		<Button type="submit" disabled={submitting}>
+			{submitting ? t(locale, 'common.saving') : t(locale, 'page.spending.save')}
+		</Button>
+		<Button variant="outline" href={cancelHref}>{t(locale, 'common.cancel')}</Button>
+	</div>
+</form>
+
+{#if paperlessEnabled}
+	<PaperlessPicker
+		open={pickerOpen}
+		onpick={(id) => {
+			paperlessId = id;
+			pickerOpen = false;
+		}}
+		onclose={() => (pickerOpen = false)}
+	/>
+{/if}

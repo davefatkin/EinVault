@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { ChevronLeft, ChevronRight, Wallet } from '@lucide/svelte';
+	import { ChevronLeft, ChevronRight, Plus, Wallet } from '@lucide/svelte';
 	import { Button } from '#lib/components/ui/button/index.js';
 	import PageHeader from '#lib/components/PageHeader.svelte';
 	import EmptyState from '#lib/components/EmptyState.svelte';
@@ -15,6 +15,7 @@
 	const locale = getLocale();
 
 	const canEdit = $derived(data.companion.isActive !== false);
+	const newHref = $derived(`/${data.companion.id}/spending/new`);
 
 	/** Every link on the page: `show` is left out unless asked for, so other changes reset it. */
 	function pageHref(period: Period, category: ExpenseCategory | null, show?: number): string {
@@ -71,6 +72,14 @@
 
 	<PageHeader title={t(locale, 'page.spending.title')} tint="teal">
 		{#snippet icon()}<Wallet class="h-5 w-5" />{/snippet}
+		{#snippet actions()}
+			{#if canEdit}
+				<Button size="sm" href={newHref}>
+					<Plus class="h-4 w-4 mr-1.5" />
+					{t(locale, 'page.spending.add')}
+				</Button>
+			{/if}
+		{/snippet}
 	</PageHeader>
 
 	{#if !data.hasCosts}
@@ -80,6 +89,11 @@
 			body={t(locale, 'page.spending.emptyBody', { name: data.companion.name })}
 		>
 			{#snippet icon()}<Wallet class="h-5 w-5" />{/snippet}
+			{#snippet action()}
+				{#if canEdit}
+					<Button href={newHref}>{t(locale, 'page.spending.add')}</Button>
+				{/if}
+			{/snippet}
 		</EmptyState>
 	{:else}
 		<div class="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">

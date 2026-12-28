@@ -270,6 +270,7 @@ const messages = {
 	'nav.fab.logHealth': 'Zapsat zdravotní událost',
 	'nav.fab.addReminder': 'Přidat připomínku',
 	'nav.fab.recordWeight': 'Zapsat hmotnost',
+	'nav.fab.addExpense': 'Přidat výdaj',
 
 	// Layout: app
 	'layout.companionsHeading': 'Mazlíčci',
@@ -1916,6 +1917,28 @@ const messages = {
 	'page.spending.emptyPeriod': 'V tomto období není nic zapsáno.',
 	'page.spending.archivedNotice': '{name} je v archivu. Zobrazeno v režimu pouze pro čtení.',
 	'page.spending.showMore': 'Zobrazit více',
+	'page.spending.add': 'Přidat výdaj',
+	'page.spending.newTitle': 'Přidat výdaj',
+	'page.spending.editTitle': 'Upravit výdaj',
+	'page.spending.labelAmount': 'Částka ({currency})',
+	'page.spending.labelCategory': 'Kategorie',
+	'page.spending.chooseCategory': 'Vyberte',
+	'page.spending.labelDate': 'Datum',
+	'page.spending.labelTitle': 'Co to bylo? (nepovinné)',
+	'page.spending.labelMerchant': 'Obchod (nepovinné)',
+	'page.spending.labelPets': 'Pro',
+	'page.spending.labelNote': 'Poznámka (nepovinné)',
+	'page.spending.split': 'Rozdělit podle kategorií',
+	'page.spending.addLine': 'Přidat řádek',
+	'page.spending.removeLine': 'Odebrat řádek',
+	'page.spending.splitTotal': 'Celkem',
+	'page.spending.linkedDocument': 'Propojený dokument',
+	'page.spending.linkedEvent': 'Propojená zdravotní událost',
+	'page.spending.removeLink': 'Odebrat propojení',
+	'page.spending.save': 'Uložit výdaj',
+	'page.spending.logAgain': 'Zapsat znovu',
+	'page.spending.deleteConfirm': 'Smazat tento výdaj? Účtenka zůstane na stránce Dokumenty.',
+	'page.spending.backToList': 'Výdaje',
 
 	'gettingStarted.title': 'Začínáme',
 	'gettingStarted.subtitle':
@@ -1961,6 +1984,9 @@ const messages = {
 	'error.expenseTitleTooLong': 'Název může mít maximálně {max} znaků.',
 	'error.expenseMerchantTooLong': 'Název obchodu může mít maximálně {max} znaků.',
 	'error.expenseNeedsActivePet': 'Vyberte alespoň jednoho mazlíčka, který není archivovaný.',
+	'error.expenseCurrencyChanged':
+		'Měna domácnosti se změnila, zatímco byl tento formulář otevřený. Zkontrolujte částky a uložte znovu.',
+	'error.expenseSaveFailed': 'Výdaj se nepodařilo uložit. Zkuste to znovu.',
 	'error.expenseLinkGone':
 		'Propojený dokument nebo zdravotní událost už neexistuje. Odeberte propojení a uložte znovu.',
 	'error.expenseLinkPet':

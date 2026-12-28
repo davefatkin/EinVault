@@ -277,6 +277,7 @@ const messages = {
 	'nav.fab.logHealth': 'Registra evento sanitario',
 	'nav.fab.addReminder': 'Aggiungi promemoria',
 	'nav.fab.recordWeight': 'Registra peso',
+	'nav.fab.addExpense': 'Aggiungi spesa',
 
 	// Layout: app
 	'layout.companionsHeading': 'Compagni',
@@ -1882,6 +1883,29 @@ const messages = {
 	'page.spending.emptyPeriod': 'Nessuna spesa registrata in questo periodo.',
 	'page.spending.archivedNotice': '{name} è archiviato. Visualizzazione in sola lettura.',
 	'page.spending.showMore': 'Mostra altro',
+	'page.spending.add': 'Aggiungi spesa',
+	'page.spending.newTitle': 'Aggiungi spesa',
+	'page.spending.editTitle': 'Modifica spesa',
+	'page.spending.labelAmount': 'Importo ({currency})',
+	'page.spending.labelCategory': 'Categoria',
+	'page.spending.chooseCategory': 'Scegli',
+	'page.spending.labelDate': 'Data',
+	'page.spending.labelTitle': "Che cos'era? (facoltativo)",
+	'page.spending.labelMerchant': 'Negozio (facoltativo)',
+	'page.spending.labelPets': 'Per',
+	'page.spending.labelNote': 'Nota (facoltativa)',
+	'page.spending.split': 'Dividi per categoria',
+	'page.spending.addLine': 'Aggiungi riga',
+	'page.spending.removeLine': 'Rimuovi riga',
+	'page.spending.splitTotal': 'Totale',
+	'page.spending.linkedDocument': 'Documento collegato',
+	'page.spending.linkedEvent': 'Evento sanitario collegato',
+	'page.spending.removeLink': 'Rimuovi collegamento',
+	'page.spending.save': 'Salva spesa',
+	'page.spending.logAgain': 'Registra di nuovo',
+	'page.spending.deleteConfirm':
+		'Eliminare questa spesa? La ricevuta resta nella pagina Documenti.',
+	'page.spending.backToList': 'Spese',
 
 	'gettingStarted.title': 'Per iniziare',
 	'gettingStarted.subtitle':
@@ -1928,6 +1952,9 @@ const messages = {
 	'error.expenseTitleTooLong': 'Il titolo deve contenere al massimo {max} caratteri.',
 	'error.expenseMerchantTooLong': 'Il nome del negozio deve contenere al massimo {max} caratteri.',
 	'error.expenseNeedsActivePet': 'Scegli almeno un animale non archiviato.',
+	'error.expenseCurrencyChanged':
+		'La valuta della famiglia è cambiata mentre questo modulo era aperto. Controlla gli importi e salva di nuovo.',
+	'error.expenseSaveFailed': 'Non è stato possibile salvare la spesa. Riprova.',
 	'error.expenseLinkGone':
 		"Il documento o l'evento di salute collegato non esiste più. Rimuovi il collegamento e salva di nuovo.",
 	'error.expenseLinkPet':

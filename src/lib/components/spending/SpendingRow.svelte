@@ -1,8 +1,7 @@
 <script lang="ts">
 	import { formatDateOnly, formatYmd } from '#lib/date.js';
 	import { t, getLocale } from '#lib/i18n/index.js';
-	import { expenseCategoryLabel } from '#lib/i18n/labels.js';
-	import { formatMoney } from '#lib/money.js';
+	import { expenseCategoryLabel, shareLabel } from '#lib/i18n/labels.js';
 	import type { SpendingRowView } from '#lib/spending.js';
 
 	// One expense or supply purchase in the entries list.
@@ -22,14 +21,7 @@
 			? `${text} ${t(locale, 'page.spending.moreCategories', { count: more })}`
 			: text;
 	});
-	const amount = $derived.by(() => {
-		const share = formatMoney(row.shownMinor, row.currency, locale);
-		if (row.shownMinor === row.fullMinor) return share;
-		return t(locale, 'page.spending.shareOf', {
-			share,
-			total: formatMoney(row.fullMinor, row.currency, locale)
-		});
-	});
+	const amount = $derived(shareLabel(locale, row.shownMinor, row.fullMinor, row.currency));
 	const title = $derived(row.title || categories);
 </script>
 

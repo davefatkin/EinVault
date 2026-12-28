@@ -268,6 +268,7 @@ const messages = {
 	'nav.fab.logHealth': 'Log health event',
 	'nav.fab.addReminder': 'Add reminder',
 	'nav.fab.recordWeight': 'Record weight',
+	'nav.fab.addExpense': 'Add expense',
 
 	// Layout: app
 	'layout.companionsHeading': 'Companions',
@@ -1855,6 +1856,28 @@ const messages = {
 	'page.spending.emptyPeriod': 'Nothing recorded in this period.',
 	'page.spending.archivedNotice': '{name} is archived. Viewing in read-only mode.',
 	'page.spending.showMore': 'Show more',
+	'page.spending.add': 'Add expense',
+	'page.spending.newTitle': 'Add expense',
+	'page.spending.editTitle': 'Edit expense',
+	'page.spending.labelAmount': 'Amount ({currency})',
+	'page.spending.labelCategory': 'Category',
+	'page.spending.chooseCategory': 'Choose one',
+	'page.spending.labelDate': 'Date',
+	'page.spending.labelTitle': 'What was it? (optional)',
+	'page.spending.labelMerchant': 'Store (optional)',
+	'page.spending.labelPets': 'For',
+	'page.spending.labelNote': 'Note (optional)',
+	'page.spending.split': 'Split by category',
+	'page.spending.addLine': 'Add line',
+	'page.spending.removeLine': 'Remove line',
+	'page.spending.splitTotal': 'Total',
+	'page.spending.linkedDocument': 'Linked document',
+	'page.spending.linkedEvent': 'Linked health event',
+	'page.spending.removeLink': 'Remove link',
+	'page.spending.save': 'Save expense',
+	'page.spending.logAgain': 'Log again',
+	'page.spending.deleteConfirm': 'Delete this expense? A receipt stays on the Documents page.',
+	'page.spending.backToList': 'Spending',
 
 	'gettingStarted.title': 'Getting started',
 	'gettingStarted.subtitle': 'See how the pieces connect. Steps tick off as you use EinVault.',
@@ -1898,6 +1921,9 @@ const messages = {
 	'error.expenseTitleTooLong': 'Keep the title under {max} characters.',
 	'error.expenseMerchantTooLong': 'Keep the store name under {max} characters.',
 	'error.expenseNeedsActivePet': "Choose at least one pet that isn't archived.",
+	'error.expenseCurrencyChanged':
+		'The household currency changed while this form was open. Check the amounts and save again.',
+	'error.expenseSaveFailed': "Couldn't save the expense. Try again.",
 	'error.expenseLinkGone':
 		'The linked document or health event no longer exists. Remove the link and save again.',
 	'error.expenseLinkPet':

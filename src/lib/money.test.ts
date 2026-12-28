@@ -2,7 +2,9 @@ import { describe, it, expect } from 'vitest';
 import {
 	currencyDigits,
 	formatMoney,
+	moneyInput,
 	parseMoney,
+	sumMoney,
 	isValidCurrency,
 	COMMON_CURRENCIES
 } from './money';
@@ -30,6 +32,18 @@ describe('money', () => {
 	it('formats minor units', () => {
 		expect(formatMoney(1234, 'USD', 'en')).toBe('$12.34');
 		expect(formatMoney(1500, 'JPY', 'en')).toBe('¥1,500');
+	});
+	it('writes an amount the way parseMoney reads it', () => {
+		expect(moneyInput(1400, 'USD')).toBe('14.00');
+		expect(moneyInput(5, 'USD')).toBe('0.05');
+		expect(moneyInput(1500, 'JPY')).toBe('1500');
+		for (const currency of ['USD', 'JPY', 'KWD'])
+			for (const minor of [1, 99, 100, 123456])
+				expect(parseMoney(moneyInput(minor, currency), currency)).toBe(minor);
+	});
+	it('adds up typed amounts, skipping blanks, unless one is invalid', () => {
+		expect(sumMoney(['60', '14,5', ''], 'USD')).toBe(7450);
+		expect(sumMoney(['60', '1,234'], 'USD')).toBe('invalid');
 	});
 	it('supports Chinese yuan in the picker, minor units and display', () => {
 		expect(COMMON_CURRENCIES).toContain('CNY');

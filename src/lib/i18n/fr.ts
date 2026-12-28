@@ -280,6 +280,7 @@ const messages = {
 	'nav.fab.logHealth': 'Consigner un événement de santé',
 	'nav.fab.addReminder': 'Ajouter un rappel',
 	'nav.fab.recordWeight': 'Enregistrer le poids',
+	'nav.fab.addExpense': 'Ajouter une dépense',
 
 	// Layout: app
 	'layout.companionsHeading': 'Compagnons',
@@ -1895,6 +1896,28 @@ const messages = {
 	'page.spending.emptyPeriod': "Rien n'est enregistré pour cette période.",
 	'page.spending.archivedNotice': '{name} est archivé. Mode lecture seule.',
 	'page.spending.showMore': 'Afficher plus',
+	'page.spending.add': 'Ajouter une dépense',
+	'page.spending.newTitle': 'Ajouter une dépense',
+	'page.spending.editTitle': 'Modifier la dépense',
+	'page.spending.labelAmount': 'Montant ({currency})',
+	'page.spending.labelCategory': 'Catégorie',
+	'page.spending.chooseCategory': 'Choisir',
+	'page.spending.labelDate': 'Date',
+	'page.spending.labelTitle': "Qu'est-ce que c'était ? (facultatif)",
+	'page.spending.labelMerchant': 'Magasin (facultatif)',
+	'page.spending.labelPets': 'Pour',
+	'page.spending.labelNote': 'Note (facultatif)',
+	'page.spending.split': 'Répartir par catégorie',
+	'page.spending.addLine': 'Ajouter une ligne',
+	'page.spending.removeLine': 'Retirer la ligne',
+	'page.spending.splitTotal': 'Total',
+	'page.spending.linkedDocument': 'Document lié',
+	'page.spending.linkedEvent': 'Événement de santé lié',
+	'page.spending.removeLink': 'Retirer le lien',
+	'page.spending.save': 'Enregistrer la dépense',
+	'page.spending.logAgain': 'Noter à nouveau',
+	'page.spending.deleteConfirm': 'Supprimer cette dépense ? Le reçu reste sur la page Documents.',
+	'page.spending.backToList': 'Dépenses',
 
 	'gettingStarted.title': 'Prise en main',
 	'gettingStarted.subtitle':
@@ -1942,6 +1965,9 @@ const messages = {
 	'error.expenseTitleTooLong': 'Le titre ne doit pas dépasser {max} caractères.',
 	'error.expenseMerchantTooLong': 'Le nom du magasin ne doit pas dépasser {max} caractères.',
 	'error.expenseNeedsActivePet': "Choisissez au moins un animal qui n'est pas archivé.",
+	'error.expenseCurrencyChanged':
+		'La devise du foyer a changé pendant que ce formulaire était ouvert. Vérifiez les montants et enregistrez à nouveau.',
+	'error.expenseSaveFailed': "La dépense n'a pas pu être enregistrée. Réessayez.",
 	'error.expenseLinkGone':
 		"Le document ou l'événement de santé lié n'existe plus. Retirez le lien et enregistrez à nouveau.",
 	'error.expenseLinkPet':

@@ -33,6 +33,24 @@ export function parseMoney(raw: string, currency: string): number | null | 'inva
 	return Number.isSafeInteger(minor) ? minor : 'invalid';
 }
 
+/** Writes an amount in minor units the way `parseMoney` reads it back, for a form field. */
+export function moneyInput(minor: number, currency: string): string {
+	const digits = currencyDigits(currency);
+	const text = String(minor).padStart(digits + 1, '0');
+	return digits === 0 ? text : `${text.slice(0, -digits)}.${text.slice(-digits)}`;
+}
+
+/** Adds up typed amounts in minor units. Blank ones count as 0. */
+export function sumMoney(raws: string[], currency: string): number | 'invalid' {
+	let sum = 0;
+	for (const raw of raws) {
+		const minor = parseMoney(raw, currency);
+		if (minor === 'invalid') return 'invalid';
+		sum += minor ?? 0;
+	}
+	return sum;
+}
+
 /** The currencies the admin setting offers; any other code the runtime knows is still accepted. */
 export const COMMON_CURRENCIES = [
 	'USD',

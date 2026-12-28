@@ -98,13 +98,14 @@
 			)
 	);
 
-	type FabKey = 'journal' | 'health' | 'reminders' | 'weight';
+	type FabKey = 'journal' | 'health' | 'reminders' | 'weight' | 'expense';
 
 	const FAB_ICONS: Record<FabKey, Component> = {
 		journal: BookOpen,
 		health: Activity,
 		reminders: Bell,
-		weight: Weight
+		weight: Weight,
+		expense: NAV_ICONS.spending
 	};
 
 	let fabActions = $derived(
@@ -130,6 +131,11 @@
 							key: 'weight',
 							href: `/${activeCompanion.id}/health?new=weight`,
 							label: t(locale, 'nav.fab.recordWeight')
+						},
+						{
+							key: 'expense',
+							href: `/${activeCompanion.id}/spending/new`,
+							label: t(locale, 'nav.fab.addExpense')
 						}
 					],
 					currentFabSection(page.url.pathname)

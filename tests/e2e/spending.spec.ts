@@ -5,6 +5,8 @@ import { test, expect, type AppWorker } from '../lib/fixtures';
 import { waitForHydration } from '../lib/hydration';
 import { createCompanionViaUi, deleteCompanionByName } from '../lib/companions';
 import { todayUTC } from '../lib/dates';
+import { pngUpload } from '../lib/files';
+import { SEED } from '../lib/seed';
 
 function openDb(app: AppWorker) {
 	const sqlite = new Database(path.join(app.dataDir, 'einvault.db'));
@@ -85,6 +87,22 @@ async function buyFood(page: Page, petId: string, name: string) {
 	await page.locator('#supply-cost').fill('12.50');
 	await page.getByRole('button', { name: 'Save supply' }).click();
 	await expect(page).toHaveURL(/\/supplies\/(?!new$)[^/]+$/, { timeout: 8_000 });
+	return new URL(page.url()).pathname;
+}
+
+const amount = (page: Page, line = 0) => page.locator(`#expense-amount-${line}`);
+const category = (page: Page, line = 0) => page.locator(`#expense-category-${line}`);
+const entries = (page: Page) => page.getByRole('region', { name: 'Entries' }).getByRole('listitem');
+
+async function openNewExpense(page: Page, petId: string) {
+	await page.goto(`/${petId}/spending/new`);
+	await waitForHydration(page);
+}
+
+/** Saves the expense form and waits for the expense's own page; returns its path. */
+async function saveExpense(page: Page): Promise<string> {
+	await page.getByRole('button', { name: 'Save expense' }).click();
+	await expect(page).toHaveURL(/\/spending\/(?!new)[^/?]+$/, { timeout: 8_000 });
 	return new URL(page.url()).pathname;
 }
 
@@ -214,5 +232,182 @@ test.describe('spending page', () => {
 		} finally {
 			cleanup(app, { pets: [pet] });
 		}
+	});
+});
+
+test.describe('expenses', () => {
+	test('an amount and a category are enough', async ({ asMember, app }) => {
+		const pet = `Quick ${Date.now()}`;
+		try {
+			const petId = await createCompanionViaUi(asMember, pet);
+			await asMember.goto(`/${petId}/spending`);
+			await waitForHydration(asMember);
+			await asMember.getByRole('link', { name: 'Add expense' }).first().click();
+			await expect(asMember).toHaveURL(new RegExp(`/${petId}/spending/new$`));
+			await amount(asMember).fill('14.00');
+			await category(asMember).selectOption('toys');
+			const path = await saveExpense(asMember);
+			await expect(asMember.getByRole('heading', { name: 'Toys' })).toBeVisible();
+			await expect(asMember.getByTestId('expense-total')).toHaveText('$14.00');
+
+			// Going back to the form and leaving it again adds nothing.
+			await asMember.goBack();
+			await expect(asMember.getByRole('heading', { name: 'Add expense' })).toBeVisible();
+			await asMember.goto(`/${petId}/spending`);
+			await expect(entries(asMember)).toHaveCount(1);
+			await expect(entries(asMember)).toContainText('$14.00');
+			await expect(entries(asMember).getByRole('link', { name: 'Toys' })).toHaveAttribute(
+				'href',
+				path
+			);
+		} finally {
+			cleanup(app, { pets: [pet] });
+		}
+	});
+
+	test('an expense is split, joined again, repeated and deleted', async ({ asMember, app }) => {
+		const pet = `Splitter ${Date.now()}`;
+		try {
+			const petId = await createCompanionViaUi(asMember, pet);
+			await openNewExpense(asMember, petId);
+			await asMember.locator('#expense-title').fill('Big order');
+			await asMember.locator('#expense-merchant').fill('Pet Shop');
+			await asMember.locator('#expense-date').fill(`${monthsAgo(1)}-15`);
+			await asMember.locator('#expense-receipt').setInputFiles(pngUpload('receipt.png'));
+			await amount(asMember).fill('60');
+			await category(asMember).selectOption('food');
+			// The split starts with what was typed, and each category goes on one line.
+			await asMember.getByRole('button', { name: 'Split by category' }).click();
+			await expect(amount(asMember)).toHaveValue('60');
+			await expect(amount(asMember, 1)).toBeFocused();
+			await expect(category(asMember, 1).locator('option[value=food]')).toBeDisabled();
+			await amount(asMember, 1).fill('1,234');
+			await category(asMember, 1).selectOption('toys');
+			const splitTotal = asMember.getByTestId('split-total');
+			await expect(splitTotal).toHaveText('–');
+			await amount(asMember, 1).fill('14');
+			await expect(splitTotal).toHaveText('$74.00');
+			await asMember.getByRole('button', { name: 'Add line' }).click();
+			await amount(asMember, 2).fill('10');
+			await category(asMember, 2).selectOption('supplies');
+			await expect(splitTotal).toHaveText('$84.00');
+			const path = await saveExpense(asMember);
+			await expect(asMember.getByTestId('expense-total')).toHaveText('$84.00');
+			const lines = asMember.getByRole('main').getByRole('listitem');
+			await expect(lines).toHaveText([/Food\s*\$60\.00/, /Toys\s*\$14\.00/, /Supplies\s*\$10\.00/]);
+			await expect(asMember.getByRole('link', { name: 'Receipt: Big order' })).toBeVisible();
+
+			await asMember.goto(`/${petId}/spending?period=all`);
+			await waitForHydration(asMember);
+			const breakdown = asMember.getByRole('region', { name: 'By category' });
+			await expect(breakdown.getByRole('link')).toHaveCount(3);
+			await breakdown.getByRole('link', { name: /^Toys/ }).click();
+			await expect(asMember).toHaveURL(/category=toys/);
+			await expect(entries(asMember).filter({ hasText: 'Big order' })).toContainText('$14.00');
+
+			// Removing the first line keeps the others as typed; at one line the total goes away.
+			await asMember.goto(`${path}/edit`);
+			await waitForHydration(asMember);
+			await asMember.getByRole('button', { name: 'Remove line' }).first().click();
+			await expect(amount(asMember)).toHaveValue('14.00');
+			await expect(category(asMember)).toHaveValue('toys');
+			await asMember.getByRole('button', { name: 'Remove line' }).last().click();
+			await expect(asMember.getByRole('button', { name: 'Split by category' })).toBeVisible();
+			await expect(splitTotal).toHaveCount(0);
+			// The receipt is linked by name, in place of the file field.
+			await expect(asMember.getByText('Receipt: Big order')).toBeVisible();
+			await expect(asMember.locator('#expense-receipt')).toHaveCount(0);
+			expect(await saveExpense(asMember)).toBe(path);
+			await expect(asMember.getByTestId('expense-total')).toHaveText('$14.00');
+
+			await asMember.getByRole('link', { name: 'Log again' }).click();
+			await expect(asMember.locator('#expense-title')).toHaveValue('Big order');
+			await expect(asMember.locator('#expense-merchant')).toHaveValue('Pet Shop');
+			await expect(amount(asMember)).toHaveValue('14.00');
+			await expect(asMember.locator('#expense-date')).toHaveValue(todayUTC());
+			await expect(asMember.locator('#expense-receipt')).toBeVisible();
+			const again = await saveExpense(asMember);
+			expect(again).not.toBe(path);
+			await expect(asMember.getByRole('link', { name: 'Receipt: Big order' })).toHaveCount(0);
+
+			await asMember.getByRole('button', { name: 'Delete', exact: true }).click();
+			const confirm = asMember.getByRole('dialog');
+			await expect(confirm).toContainText('A receipt stays on the Documents page.');
+			await confirm.getByRole('button', { name: 'Delete' }).click();
+			await expect(asMember).toHaveURL(new RegExp(`/${petId}/spending$`), { timeout: 8_000 });
+			await asMember.goto(`/${petId}/spending?period=all`);
+			await expect(entries(asMember)).toHaveCount(1);
+			await expect(entries(asMember).getByRole('link')).toHaveAttribute('href', path);
+
+			// Removing the link brings the receipt field back and leaves the document alone.
+			await asMember.goto(`${path}/edit`);
+			await waitForHydration(asMember);
+			await asMember.getByRole('button', { name: 'Remove link' }).click();
+			await expect(asMember.locator('#expense-receipt')).toBeVisible();
+			await saveExpense(asMember);
+			await expect(asMember.getByRole('link', { name: 'Receipt: Big order' })).toHaveCount(0);
+			await asMember.goto(`/${petId}/documents`);
+			await expect(asMember.getByText('Receipt: Big order')).toBeVisible();
+		} finally {
+			cleanup(app, { pets: [pet] });
+		}
+	});
+
+	test('a shared expense shows each pet its half', async ({ asMember, app }) => {
+		const stamp = Date.now();
+		const pets = [`Half A ${stamp}`, `Half B ${stamp}`];
+		try {
+			const first = await createCompanionViaUi(asMember, pets[0]);
+			const second = await createCompanionViaUi(asMember, pets[1]);
+			await openNewExpense(asMember, first);
+			await amount(asMember).fill('20');
+			await category(asMember).selectOption('grooming');
+			const checks = asMember.getByRole('group', { name: 'For' });
+			await expect(checks.getByRole('checkbox', { name: pets[0] })).toBeChecked();
+			await checks.getByRole('checkbox', { name: pets[1] }).check();
+			await saveExpense(asMember);
+			await expect(asMember.getByTestId('expense-total')).toHaveText('$10.00 of $20.00');
+			await expect(asMember.getByText(`${pets[0]} and ${pets[1]}`)).toBeVisible();
+			for (const petId of [first, second]) {
+				await asMember.goto(`/${petId}/spending`);
+				await expect(asMember.getByTestId('spending-total')).toHaveText('$10.00');
+				await expect(entries(asMember)).toContainText('$10.00 of $20.00');
+			}
+		} finally {
+			cleanup(app, { pets });
+		}
+	});
+
+	test('a refused amount keeps what was typed', async ({ asMember, app }) => {
+		const pet = `Typo ${Date.now()}`;
+		try {
+			const petId = await createCompanionViaUi(asMember, pet);
+			await openNewExpense(asMember, petId);
+			await amount(asMember).fill('1,234');
+			await category(asMember).selectOption('medical');
+			await asMember.locator('#expense-note').fill('Surgery');
+			await asMember.getByRole('button', { name: 'Save expense' }).click();
+			await expect(asMember.getByRole('alert')).toHaveText('Enter a valid cost.');
+			await expect(asMember.getByRole('alert')).toBeInViewport();
+			await expect(amount(asMember)).toHaveValue('1,234');
+			await expect(category(asMember)).toHaveValue('medical');
+			await expect(asMember.locator('#expense-note')).toHaveValue('Surgery');
+			// The form still saves once the amount is fixed.
+			await amount(asMember).fill('1234');
+			await saveExpense(asMember);
+			await expect(asMember.getByTestId('expense-total')).toHaveText('$1,234.00');
+		} finally {
+			cleanup(app, { pets: [pet] });
+		}
+	});
+
+	test('quick add opens the expense form @mobile', async ({ asMember }, testInfo) => {
+		test.skip(testInfo.project.name !== 'mobile', 'mobile only');
+		await asMember.goto(`/${SEED.companions.ein.id}`);
+		await waitForHydration(asMember);
+		await asMember.getByRole('button', { name: 'Quick add', exact: true }).click();
+		await asMember.getByRole('link', { name: 'Add expense' }).click();
+		await expect(asMember).toHaveURL(new RegExp(`/${SEED.companions.ein.id}/spending/new$`));
+		await expect(amount(asMember)).toBeVisible();
 	});
 });

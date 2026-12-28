@@ -282,6 +282,7 @@ const messages = {
 	'nav.fab.logHealth': 'Gesundheitsereignis erfassen',
 	'nav.fab.addReminder': 'Erinnerung hinzufügen',
 	'nav.fab.recordWeight': 'Gewicht erfassen',
+	'nav.fab.addExpense': 'Ausgabe hinzufügen',
 
 	// Layout: app
 	'layout.companionsHeading': 'Begleiter',
@@ -1897,6 +1898,28 @@ const messages = {
 	'page.spending.emptyPeriod': 'In diesem Zeitraum ist nichts eingetragen.',
 	'page.spending.archivedNotice': '{name} ist archiviert. Nur-Lese-Modus.',
 	'page.spending.showMore': 'Mehr anzeigen',
+	'page.spending.add': 'Ausgabe hinzufügen',
+	'page.spending.newTitle': 'Ausgabe hinzufügen',
+	'page.spending.editTitle': 'Ausgabe bearbeiten',
+	'page.spending.labelAmount': 'Betrag ({currency})',
+	'page.spending.labelCategory': 'Kategorie',
+	'page.spending.chooseCategory': 'Auswählen',
+	'page.spending.labelDate': 'Datum',
+	'page.spending.labelTitle': 'Was war es? (optional)',
+	'page.spending.labelMerchant': 'Geschäft (optional)',
+	'page.spending.labelPets': 'Für',
+	'page.spending.labelNote': 'Notiz (optional)',
+	'page.spending.split': 'Nach Kategorie aufteilen',
+	'page.spending.addLine': 'Zeile hinzufügen',
+	'page.spending.removeLine': 'Zeile entfernen',
+	'page.spending.splitTotal': 'Summe',
+	'page.spending.linkedDocument': 'Verknüpftes Dokument',
+	'page.spending.linkedEvent': 'Verknüpftes Gesundheitsereignis',
+	'page.spending.removeLink': 'Verknüpfung entfernen',
+	'page.spending.save': 'Ausgabe speichern',
+	'page.spending.logAgain': 'Erneut erfassen',
+	'page.spending.deleteConfirm': 'Diese Ausgabe löschen? Ein Beleg bleibt auf der Dokumente-Seite.',
+	'page.spending.backToList': 'Ausgaben',
 
 	'gettingStarted.title': 'Erste Schritte',
 	'gettingStarted.subtitle':
@@ -1944,6 +1967,9 @@ const messages = {
 	'error.expenseTitleTooLong': 'Der Titel darf höchstens {max} Zeichen lang sein.',
 	'error.expenseMerchantTooLong': 'Der Name des Geschäfts darf höchstens {max} Zeichen lang sein.',
 	'error.expenseNeedsActivePet': 'Wähle mindestens ein Tier, das nicht archiviert ist.',
+	'error.expenseCurrencyChanged':
+		'Die Währung des Haushalts wurde geändert, während dieses Formular offen war. Prüfe die Beträge und speichere erneut.',
+	'error.expenseSaveFailed': 'Die Ausgabe konnte nicht gespeichert werden. Versuch es noch einmal.',
 	'error.expenseLinkGone':
 		'Das verknüpfte Dokument oder Gesundheitsereignis gibt es nicht mehr. Entferne die Verknüpfung und speichere erneut.',
 	'error.expenseLinkPet':
