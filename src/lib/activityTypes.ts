@@ -29,3 +29,17 @@ export const DOCUMENT_CATEGORIES = [
 	'other'
 ] as const;
 export type DocumentCategory = (typeof DOCUMENT_CATEGORIES)[number];
+
+export const EXPENSE_CATEGORIES = [
+	'food',
+	'treats',
+	'toys',
+	'medical',
+	'insurance',
+	'grooming',
+	'boarding',
+	'daycare',
+	'supplies',
+	'other'
+] as const;
+export type ExpenseCategory = (typeof EXPENSE_CATEGORIES)[number];
