@@ -117,9 +117,9 @@ const messages = {
 	'enum.expenseCategory.medical': 'Saúde',
 	'enum.expenseCategory.insurance': 'Seguro',
 	'enum.expenseCategory.grooming': 'Banho e tosquia',
-	'enum.expenseCategory.boarding': 'Hotel',
+	'enum.expenseCategory.boarding': 'Hotel para animais',
 	'enum.expenseCategory.daycare': 'Creche',
-	'enum.expenseCategory.supplies': 'Acessórios',
+	'enum.expenseCategory.supplies': 'Provisões',
 	'enum.expenseCategory.other': 'Outros',
 
 	// Errors: Auth & setup
@@ -1798,7 +1798,7 @@ const messages = {
 	'page.supplies.logPurchase': 'Registar compra',
 	'page.supplies.correctCount': 'Corrigir quantidade',
 	'page.supplies.deleteConfirm':
-		'Eliminar {name} e o histórico? O que pagou fica na página Despesas, os recibos ficam na página de Documentos e os medicamentos que a usam continuam sem ela. Não é possível desfazer.',
+		'Eliminar {name} e o histórico? O que pagou fica na página de Despesas, os recibos ficam na página de Documentos e os medicamentos que a usam continuam sem ela. Não é possível desfazer.',
 	'page.supplies.history': 'Histórico',
 	'page.supplies.noHistory': 'Ainda nada registado.',
 	'page.supplies.showMore': 'Mostrar mais',
@@ -1818,7 +1818,7 @@ const messages = {
 		'Eliminar esta correção do histórico? A quantidade volta atrás no mesmo valor.',
 	'page.supplies.labelName': 'Nome',
 	'page.supplies.labelCategory': 'Categoria de despesa',
-	'page.supplies.categoryHint': 'Onde os custos aparecem na página Despesas.',
+	'page.supplies.categoryHint': 'Onde os custos aparecem na página de Despesas.',
 	'page.supplies.placeholderName': 'ex. Sacos para dejetos',
 	'page.supplies.labelKind': 'Como acompanhar',
 	'page.supplies.kindCounted': 'Contar',
@@ -1908,12 +1908,12 @@ const messages = {
 	'page.spending.addLine': 'Adicionar linha',
 	'page.spending.removeLine': 'Remover linha',
 	'page.spending.splitTotal': 'Total',
-	'page.spending.linkedDocument': 'Documento associado',
-	'page.spending.linkedEvent': 'Evento de saúde associado',
-	'page.spending.removeLink': 'Remover associação',
+	'page.spending.linkedDocument': 'Documento vinculado',
+	'page.spending.linkedEvent': 'Evento de saúde vinculado',
+	'page.spending.removeLink': 'Remover vínculo',
 	'page.spending.save': 'Guardar despesa',
 	'page.spending.logAgain': 'Registar de novo',
-	'page.spending.deleteConfirm': 'Eliminar esta despesa? O recibo fica na página de Documentos.',
+	'page.spending.deleteConfirm': 'Eliminar esta despesa? Se houver um recibo, fica na página de Documentos.',
 	'page.spending.backToList': 'Despesas',
 	'page.spending.addCost': 'Adicionar custo',
 	'page.spending.addCostTo': 'Adicionar custo a {title}',
@@ -1967,18 +1967,18 @@ const messages = {
 	'error.expenseMerchantTooLong': 'O nome da loja deve ter no máximo {max} caracteres.',
 	'error.expenseNeedsActivePet': 'Escolha pelo menos um animal que não esteja arquivado.',
 	'error.expenseCurrencyChanged':
-		'A moeda do agregado mudou enquanto este formulário estava aberto. Verifique os valores e guarde novamente.',
+		'A moeda da família mudou enquanto este formulário estava aberto. Verifique os valores e guarde novamente.',
 	'error.expenseSaveFailed': 'Não foi possível guardar a despesa. Tente novamente.',
 	'error.expenseSaveUnconfirmed':
-		'Não foi possível confirmar se foi guardado. O que introduziu continua aqui, mas verifique a página Despesas antes de tentar novamente, caso já tenha sido guardado.',
+		'Não foi possível confirmar se foi guardado. O que introduziu continua aqui, mas verifique a página de Despesas antes de tentar novamente, caso já tenha sido guardado.',
 	'error.expenseSaveSignedOut':
 		'Tem de iniciar sessão novamente para guardar. Inicie sessão noutro separador, volte aqui e guarde. O que introduziu continua aqui.',
 	'error.expenseFileTooLarge':
 		'O ficheiro é demasiado grande para carregar. Escolha um mais pequeno e guarde novamente. O que introduziu continua aqui.',
 	'error.expenseLinkGone':
-		'O documento ou evento de saúde associado já não existe. Remova a associação e guarde novamente.',
+		'O documento ou evento de saúde vinculado já não existe. Remova o vínculo e guarde novamente.',
 	'error.expenseLinkPet':
-		'O documento ou evento de saúde associado pertence a um animal que não está selecionado. Selecione esse animal ou remova primeiro a associação.'
+		'O documento ou evento de saúde vinculado pertence a um animal que não está selecionado. Selecione esse animal ou remova primeiro o vínculo.'
 } satisfies Catalog;
 
 export default messages;

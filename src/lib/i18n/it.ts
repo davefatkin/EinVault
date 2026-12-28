@@ -112,14 +112,14 @@ const messages = {
 
 	// Enum: Expense categories
 	'enum.expenseCategory.food': 'Cibo',
-	'enum.expenseCategory.treats': 'Snack',
-	'enum.expenseCategory.toys': 'Giochi',
+	'enum.expenseCategory.treats': 'Snack e premi',
+	'enum.expenseCategory.toys': 'Giocattoli',
 	'enum.expenseCategory.medical': 'Salute',
 	'enum.expenseCategory.insurance': 'Assicurazione',
 	'enum.expenseCategory.grooming': 'Toelettatura',
 	'enum.expenseCategory.boarding': 'Pensione',
 	'enum.expenseCategory.daycare': 'Asilo diurno',
-	'enum.expenseCategory.supplies': 'Accessori',
+	'enum.expenseCategory.supplies': 'Scorte',
 	'enum.expenseCategory.other': 'Altro',
 
 	// Errors: Auth & setup
@@ -1868,7 +1868,7 @@ const messages = {
 	'page.spending.title': 'Spese',
 	'page.spending.periodMonth': 'Mese',
 	'page.spending.periodYear': 'Anno',
-	'page.spending.periodAll': 'Sempre',
+	'page.spending.periodAll': 'Tutto',
 	'page.spending.previous': 'Periodo precedente',
 	'page.spending.next': 'Periodo successivo',
 	'page.spending.byCategory': 'Per categoria',
@@ -1908,7 +1908,7 @@ const messages = {
 	'page.spending.save': 'Salva spesa',
 	'page.spending.logAgain': 'Registra di nuovo',
 	'page.spending.deleteConfirm':
-		'Eliminare questa spesa? La ricevuta resta nella pagina Documenti.',
+		"Eliminare questa spesa? L'eventuale ricevuta resta nella pagina Documenti.",
 	'page.spending.backToList': 'Spese',
 	'page.spending.addCost': 'Aggiungi costo',
 	'page.spending.addCostTo': 'Aggiungi costo a {title}',
@@ -1971,9 +1971,9 @@ const messages = {
 	'error.expenseFileTooLarge':
 		'Il file è troppo grande per essere caricato. Scegline uno più piccolo e salva di nuovo. I dati inseriti sono ancora qui.',
 	'error.expenseLinkGone':
-		"Il documento o l'evento di salute collegato non esiste più. Rimuovi il collegamento e salva di nuovo.",
+		"Il documento o l'evento sanitario collegato non esiste più. Rimuovi il collegamento e salva di nuovo.",
 	'error.expenseLinkPet':
-		"Il documento o l'evento di salute collegato appartiene a un animale non selezionato. Seleziona quell'animale o rimuovi prima il collegamento."
+		"Il documento o l'evento sanitario collegato appartiene a un animale non selezionato. Seleziona quell'animale o rimuovi prima il collegamento."
 } satisfies Catalog;
 
 export default messages;

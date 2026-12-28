@@ -114,7 +114,7 @@ const messages = {
 	'enum.expenseCategory.food': 'Futter',
 	'enum.expenseCategory.treats': 'Leckerlis',
 	'enum.expenseCategory.toys': 'Spielzeug',
-	'enum.expenseCategory.medical': 'Medizinisches',
+	'enum.expenseCategory.medical': 'Gesundheit',
 	'enum.expenseCategory.insurance': 'Versicherung',
 	'enum.expenseCategory.grooming': 'Fellpflege',
 	'enum.expenseCategory.boarding': 'Tierpension',

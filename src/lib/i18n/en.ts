@@ -1927,8 +1927,8 @@ const messages = {
 	'error.expenseCategory': 'Choose a category for each amount.',
 	'error.expenseDuplicateCategory': 'Use each category once. Combine the amounts instead.',
 	'error.expenseInFuture': "The date can't be in the future.",
-	'error.expenseTitleTooLong': 'Keep the title under {max} characters.',
-	'error.expenseMerchantTooLong': 'Keep the store name under {max} characters.',
+	'error.expenseTitleTooLong': 'Keep the title to {max} characters or fewer.',
+	'error.expenseMerchantTooLong': 'Keep the store name to {max} characters or fewer.',
 	'error.expenseNeedsActivePet': "Choose at least one pet that isn't archived.",
 	'error.expenseCurrencyChanged':
 		'The household currency changed while this form was open. Check the amounts and save again.',

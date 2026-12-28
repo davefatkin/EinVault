@@ -119,7 +119,7 @@ const messages = {
 	'enum.expenseCategory.grooming': 'Peluquería',
 	'enum.expenseCategory.boarding': 'Residencia',
 	'enum.expenseCategory.daycare': 'Guardería',
-	'enum.expenseCategory.supplies': 'Accesorios',
+	'enum.expenseCategory.supplies': 'Suministros',
 	'enum.expenseCategory.other': 'Otros',
 
 	// Errors: Auth & setup
@@ -1817,7 +1817,7 @@ const messages = {
 		'¿Eliminar esta corrección del historial? La cantidad vuelve atrás en la misma medida.',
 	'page.supplies.labelName': 'Nombre',
 	'page.supplies.labelCategory': 'Categoría de gasto',
-	'page.supplies.categoryHint': 'Dónde aparecen sus costos en la página de Gastos.',
+	'page.supplies.categoryHint': 'Dónde aparecen sus costes en la página de Gastos.',
 	'page.supplies.placeholderName': 'p. ej. Bolsas para excrementos',
 	'page.supplies.labelKind': 'Cómo controlarlo',
 	'page.supplies.kindCounted': 'Contar unidades',
@@ -1887,7 +1887,7 @@ const messages = {
 	'page.spending.moreCategories': '+{count}',
 	'page.spending.empty': 'Aún no hay gastos',
 	'page.spending.emptyBody':
-		'Añade lo que gastas en {name} y mira en qué se va. Los costos de las compras de suministros también aparecen aquí.',
+		'Añade lo que gastas en {name} y mira en qué se va. Los costes de las compras de suministros también aparecen aquí.',
 	'page.spending.emptyPeriod': 'No hay nada registrado en este período.',
 	'page.spending.emptyCategory': 'No hay nada registrado en esta categoría en este período.',
 	'page.spending.archivedNotice': '{name} está archivado. Modo de solo lectura.',
@@ -1913,7 +1913,7 @@ const messages = {
 	'page.spending.save': 'Guardar gasto',
 	'page.spending.logAgain': 'Registrar de nuevo',
 	'page.spending.deleteConfirm':
-		'¿Eliminar este gasto? El recibo se queda en la página de Documentos.',
+		'¿Eliminar este gasto? Si hay un recibo, se queda en la página de Documentos.',
 	'page.spending.backToList': 'Gastos',
 	'page.spending.addCost': 'Añadir coste',
 	'page.spending.addCostTo': 'Añadir coste a {title}',
