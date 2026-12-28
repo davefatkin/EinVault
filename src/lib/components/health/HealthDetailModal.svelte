@@ -58,10 +58,12 @@
 	const locale = getLocale();
 
 	let dialogEl = $state<HTMLElement | null>(null);
+	let bodyEl = $state<HTMLElement | null>(null);
 
-	// Parents mount this only while open, so focusing on mount is enough.
+	// Parents mount this only while open, so focusing on mount is enough. The
+	// body rather than the dialog, so the arrow keys scroll a tall event.
 	$effect(() => {
-		dialogEl?.focus();
+		bodyEl?.focus();
 	});
 
 	function handleWindowKey(e: KeyboardEvent) {
@@ -129,7 +131,7 @@
 		aria-labelledby="health-detail-title"
 		tabindex="-1"
 		onkeydown={trapFocus}
-		class="relative z-10 max-h-full w-full max-w-md overflow-y-auto rounded-xl border bg-card text-card-foreground shadow-xl focus:outline-none
+		class="relative z-10 flex max-h-full w-full max-w-md flex-col rounded-xl border bg-card text-card-foreground shadow-xl focus:outline-none
 			animate-in fade-in-0 zoom-in-95 slide-in-from-bottom-4 sm:slide-in-from-bottom-0 duration-200"
 	>
 		<div class="flex items-center justify-between px-5 pt-5 pb-3">
@@ -151,7 +153,11 @@
 
 		<Separator />
 
-		<div class="px-5 py-4 space-y-3 text-sm">
+		<div
+			bind:this={bodyEl}
+			tabindex="-1"
+			class="overflow-y-auto px-5 py-4 space-y-3 text-sm focus:outline-none"
+		>
 			{#if detail.kind === 'weight'}
 				{@const w = detail}
 				<div class="flex items-center gap-3">

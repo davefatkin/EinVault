@@ -456,6 +456,37 @@ test.describe('health events and weight log', () => {
 		await expect(otherEdit).toBeEnabled();
 	});
 
+	test('a tall event keeps its title and buttons in view while it scrolls', async ({
+		asMember,
+		app
+	}) => {
+		const id = `e2e-tall-${Date.now()}`;
+		const sqlite = workerDb(app);
+		sqlite
+			.prepare(
+				`INSERT INTO health_events (id, companion_id, type, title, occurred_at, notes)
+				 VALUES (?, ?, 'other', ?, unixepoch(), ?)`
+			)
+			.run(id, COMP, id, Array.from({ length: 60 }, (_, i) => `Line ${i + 1}`).join('\n\n'));
+		try {
+			await asMember.setViewportSize({ width: 360, height: 640 });
+			await asMember.goto(`/${COMP}/health?detailHealth=${id}`);
+			await waitForHydration(asMember);
+			const dialog = asMember.getByRole('dialog', { name: id });
+			const last = dialog.getByText('Line 60', { exact: true });
+			await expect(last).not.toBeInViewport();
+			// Keys scroll it without a click first.
+			await asMember.keyboard.press('End');
+			await expect(last).toBeInViewport();
+			await expect(dialog.getByRole('heading', { name: id })).toBeInViewport({ ratio: 1 });
+			await expect(dialog.getByRole('button', { name: 'Close' })).toBeInViewport({ ratio: 1 });
+			await expect(dialog.getByRole('button', { name: 'Edit' })).toBeInViewport({ ratio: 1 });
+		} finally {
+			sqlite.prepare('DELETE FROM health_events WHERE id = ?').run(id);
+			sqlite.close();
+		}
+	});
+
 	test('title required', async ({ asMember }) => {
 		await asMember.goto(`/${COMP}/health`);
 		await waitForHydration(asMember);
