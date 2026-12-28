@@ -12,6 +12,7 @@
 	const failed = $derived(
 		form && 'values' in form ? (form as { values: ExpenseFormValues; currency: string }) : null
 	);
+	let round = $state(0);
 	const base = $derived(`/${data.companion.id}/spending`);
 </script>
 
@@ -35,7 +36,7 @@
 	<Card>
 		<CardContent class="px-4 pt-6 sm:px-6">
 			<!-- The form seeds its fields once; another copy or linked record needs a fresh one. -->
-			{#key `${data.companion.id} ${data.copiedId} ${data.document?.id} ${data.healthEvent?.id}`}
+			{#key `${data.companion.id} ${data.copiedId} ${data.document?.id} ${data.healthEvent?.id} ${round}`}
 				<ExpenseForm
 					action="?/create"
 					values={failed?.values ?? data.values}
@@ -49,6 +50,7 @@
 					today={data.today}
 					paperlessEnabled={data.paperlessEnabled ?? false}
 					cancelHref={base}
+					onrestart={() => round++}
 				/>
 			{/key}
 		</CardContent>

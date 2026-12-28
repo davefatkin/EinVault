@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { tick } from 'svelte';
 	import { enhance, type SubmitFunction } from '$app/forms';
+	import { afterNavigate } from '$app/navigation';
 	import { FileText, HeartPulse } from '@lucide/svelte';
 	import { Alert, AlertDescription } from '#lib/components/ui/alert/index.js';
 	import { Button } from '#lib/components/ui/button/index.js';
@@ -35,7 +36,8 @@
 		recordedCosts = [],
 		today,
 		paperlessEnabled,
-		cancelHref
+		cancelHref,
+		onrestart
 	}: {
 		action: string;
 		/** Starting values, or what a failed save sent back. */
@@ -56,6 +58,8 @@
 		today: string;
 		paperlessEnabled: boolean;
 		cancelHref: string;
+		/** Asked for a new expense, from a link to this same page, after a failed save. */
+		onrestart?: () => void;
 	} = $props();
 	const locale = getLocale();
 
@@ -79,6 +83,11 @@
 		if (status === 413) return 'error.expenseFileTooLarge';
 		return 'error.expenseSaveUnconfirmed';
 	}
+
+	// Following a link to the page already open keeps this form, old message and all.
+	afterNavigate(({ type }) => {
+		if (type === 'link' && message) onrestart?.();
+	});
 
 	/** Removes a link and moves focus on from its button, which goes with it. */
 	async function removeLink(clear: () => void, next: string) {

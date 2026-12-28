@@ -907,4 +907,34 @@ test.describe('expenses', () => {
 		await expect(asMember).toHaveURL(new RegExp(`/${SEED.companions.ein.id}/spending/new$`));
 		await expect(amount(asMember)).toBeVisible();
 	});
+
+	test('quick add after a failed save starts over @mobile', async ({ asMember }, testInfo) => {
+		test.skip(testInfo.project.name !== 'mobile', 'mobile only');
+		const alert = asMember.getByRole('alert');
+		const quickAdd = async () => {
+			await asMember.getByRole('button', { name: 'Quick add', exact: true }).click();
+			await asMember.getByRole('link', { name: 'Add expense' }).click();
+		};
+		await openNewExpense(asMember, SEED.companions.ein.id);
+
+		// Refused by the server, then never answered.
+		for (const answered of [true, false]) {
+			await asMember.locator('#expense-title').fill('Rope');
+			await amount(asMember).fill(answered ? '1,234' : '14');
+			await category(asMember).selectOption('toys');
+			if (!answered) await asMember.route(/\?\/create$/, (route) => route.abort());
+			await asMember.getByRole('button', { name: 'Save expense' }).click();
+			await expect(alert).toBeVisible();
+			await quickAdd();
+			await expect(alert).toHaveCount(0);
+			await expect(asMember.locator('#expense-title')).toHaveValue('');
+			await expect(amount(asMember)).toHaveValue('');
+		}
+
+		// Without a failed save, what was typed stays.
+		await amount(asMember).fill('20');
+		await quickAdd();
+		await expect(asMember.getByRole('link', { name: 'Add expense' })).toHaveCount(0);
+		await expect(amount(asMember)).toHaveValue('20');
+	});
 });
