@@ -4,9 +4,10 @@
 	import { Input } from '#lib/components/ui/input/index.js';
 	import { Label } from '#lib/components/ui/label/index.js';
 	import { Textarea } from '#lib/components/ui/textarea/index.js';
+	import CompanionChecks from '#lib/components/CompanionChecks.svelte';
 	import LeadDaysPicker from '#lib/components/reminders/LeadDaysPicker.svelte';
 	import PaperlessPicker from '#lib/components/PaperlessPicker.svelte';
-	import ReceiptField from '#lib/components/supplies/ReceiptField.svelte';
+	import ReceiptField from '#lib/components/ReceiptField.svelte';
 	import { t, getLocale } from '#lib/i18n/index.js';
 	import {
 		MAX_LASTS_DAYS,
@@ -54,8 +55,6 @@
 	let kind = $state(initial?.kind === 'duration' ? 'duration' : 'counted');
 	let runOutLeadDays = $state(initial?.runOutLeadDays ?? [7]);
 	let expiryLeadDays = $state(initial?.expiryLeadDays ?? [14]);
-	// svelte-ignore state_referenced_locally
-	const checked = new Set(initial?.companionIds ?? [companionId]);
 	let submitting = $state(false);
 	let paperlessId = $state<number | null>(null);
 	let pickerOpen = $state(false);
@@ -261,27 +260,11 @@
 		</div>
 	</div>
 
-	<fieldset class="space-y-2">
-		<legend class="text-sm font-medium text-foreground">
-			{t(locale, 'page.supplies.labelPets')}
-		</legend>
-		<div class="flex flex-wrap gap-x-5 gap-y-2">
-			{#each companions as companion (companion.id)}
-				<label class="flex cursor-pointer items-center gap-2 text-sm text-foreground">
-					<input
-						type="checkbox"
-						name="companionIds"
-						value={companion.id}
-						checked={checked.has(companion.id)}
-						class="rounded border-input"
-					/>
-					{companion.isActive
-						? companion.name
-						: t(locale, 'page.supplies.archivedPet', { name: companion.name })}
-				</label>
-			{/each}
-		</div>
-	</fieldset>
+	<CompanionChecks
+		{companions}
+		checkedIds={initial?.companionIds ?? [companionId]}
+		legend={t(locale, 'page.supplies.labelPets')}
+	/>
 
 	<div class={field}>
 		<Label for="supply-notes">{t(locale, 'page.supplies.labelNotes')}</Label>
