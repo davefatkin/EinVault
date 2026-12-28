@@ -10,6 +10,7 @@ import bcrypt from 'bcryptjs';
 // passed in by the boot caller instead, so this module pulls in no alias/$env.
 import * as schema from './schema';
 import type { ExpenseCategory } from '../../activityTypes';
+import { localDateISO } from '../../date';
 
 // Drizzle handle type accepted by the seed functions and the boot-only helpers.
 // The app's db (passed in) and per-test sqlite dbs both satisfy it.
@@ -288,12 +289,7 @@ function demoAssetSize(filename: string): number {
 	return 84000;
 }
 
-/** YYYY-MM-DD in server local time, as `localDateISO` in #lib/date.js. */
-function localDate(ms: number): string {
-	const d = new Date(ms);
-	const pad = (n: number) => String(n).padStart(2, '0');
-	return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
-}
+const localDate = (ms: number) => localDateISO(new Date(ms));
 
 /** Inserts the 4 user rows. Date-independent; safe to call separately. */
 export function seedUsers(db: BetterSQLite3Database<typeof schema>): void {
@@ -1712,23 +1708,27 @@ export function seedDemoSpending(
 		pet: string,
 		amountMinor: number,
 		healthEventId: string
-	): DemoExpense => ({
-		id,
-		title,
-		merchant: 'Animal Treasure Veterinary',
-		pets: [pet],
-		lines: [['medical', amountMinor]],
-		healthEventId,
-		at: eventTimes.get(healthEventId)!
-	});
+	): DemoExpense => {
+		const at = eventTimes.get(healthEventId);
+		if (at === undefined) throw new Error(`Demo expense ${id}: no health event ${healthEventId}`);
+		return {
+			id,
+			title,
+			merchant: 'Animal Treasure Veterinary',
+			pets: [pet],
+			lines: [['medical', amountMinor]],
+			healthEventId,
+			at
+		};
+	};
 
 	// The 1st of this month and of the 11 before it, so none is in the future and
-	// the current month always has an entry.
+	// the current month has an entry on the day it is seeded.
 	const today = new Date(now);
 	const insurance: DemoExpense[] = Array.from({ length: 12 }, (_, i) => ({
 		id: `seed-expense-insurance-${i + 1}`,
 		title: 'Pet insurance',
-		merchant: 'Europa Pet Insurance',
+		merchant: 'Asteroid Belt Pet Mutual',
 		pets: [ein, edward, julia],
 		lines: [['insurance', 6800]],
 		at: new Date(today.getFullYear(), today.getMonth() - i, 1).getTime()

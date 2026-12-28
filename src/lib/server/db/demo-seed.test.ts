@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach, vi } from 'vitest';
-import { isNotNull } from 'drizzle-orm';
+import { eq, isNotNull } from 'drizzle-orm';
 import { copyFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { db, schema } from '#lib/server/db/index.js';
@@ -584,6 +584,14 @@ describe('demo spending', () => {
 		}
 	});
 
+	it('names the health event a vet bill needs when it is missing', () => {
+		const now = Date.now();
+		seedRows(db as never, { now });
+		seedDemoIncidents(db as never, { now });
+		db.delete(schema.healthEvents).where(eq(schema.healthEvents.id, 'seed-health-3')).run();
+		expect(() => seedDemoSpending(db as never, { now })).toThrow('seed-health-3');
+	});
+
 	it('categorizes the demo supplies and records who each purchase was for', async () => {
 		await refresh(1);
 		const supplies = await db.select().from(schema.supplies);
@@ -606,7 +614,7 @@ describe('demo spending', () => {
 		}
 	});
 
-	it('buys food every few weeks all year', async () => {
+	it('buys food for the household every few weeks all year', async () => {
 		await refresh(1);
 		const day = 24 * 60 * 60 * 1000;
 		const bought = (await demoExpenses())
@@ -632,7 +640,7 @@ describe('demo spending', () => {
 		const all = await db.select().from(schema.expenses);
 		const today = localDateISO(at);
 		expect(all.filter((e) => e.spentOn > today)).toEqual([]);
-		// The month view is never empty, whichever day the demo is visited.
+		// The month view is never empty on the day it is seeded.
 		expect(all.some((e) => e.spentOn.startsWith(today.slice(0, 7)))).toBe(true);
 	});
 });
