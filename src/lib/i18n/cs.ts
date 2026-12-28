@@ -1942,6 +1942,11 @@ const messages = {
 	'page.spending.logAgain': 'Zapsat znovu',
 	'page.spending.deleteConfirm': 'Smazat tento výdaj? Účtenka zůstane na stránce Dokumenty.',
 	'page.spending.backToList': 'Výdaje',
+	'page.spending.addCost': 'Přidat náklady',
+	'page.spending.addCostTo': 'Přidat náklady: {title}',
+	'page.spending.alreadyRecorded': 'Už zapsáno:',
+	'page.spending.otherCosts': 'Také zapsáno u stejného dokumentu nebo návštěvy:',
+	'page.spending.costs': 'Náklady',
 
 	'gettingStarted.title': 'Začínáme',
 	'gettingStarted.subtitle':

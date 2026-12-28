@@ -1,20 +1,40 @@
 import { describe, it, expect, beforeAll } from 'vitest';
 import { db, schema } from '#lib/server/db/index.js';
+import { insertExpense, type ExpenseLinks } from '#lib/server/expenses.js';
+import type { RecordedCost } from '#lib/server/recorded-costs.js';
 import { load } from './+page.server';
 
 const companionId = 'hp-links';
 const other = 'hp-other';
 
-function run(search = '', id = companionId) {
+function run(search = '', id = companionId, role = 'member') {
 	return load({
 		params: { companionId: id },
 		url: new URL(`http://localhost/${id}/health${search}`),
-		locals: { user: { id: 'u', role: 'member' }, locale: 'en' },
+		locals: { user: { id: 'u', role }, locale: 'en' },
 		parent: async () => ({ companion: { id } })
 	} as unknown as Parameters<typeof load>[0]) as Promise<{
 		journalDatesByEvent: Record<string, string[]>;
 		openIncidents: { id: string }[];
+		costsByEvent: Record<string, RecordedCost[]>;
 	}>;
+}
+
+function expense(links: Partial<ExpenseLinks>, title: string) {
+	return db.transaction((tx) =>
+		insertExpense(
+			tx,
+			{
+				title,
+				merchant: null,
+				spentOn: '2026-01-05',
+				lines: [{ category: 'medical', amountMinor: 21200 }],
+				companionIds: [companionId],
+				note: null
+			},
+			{ documentId: null, healthEventId: null, ...links, currency: 'USD', createdBy: null }
+		)
+	);
 }
 
 async function redirectOf(search: string): Promise<{ status: number; location: string } | null> {
@@ -104,5 +124,29 @@ describe('health page load', () => {
 	it("ignores ?incidentUpdate= for another companion's update", async () => {
 		expect(await redirectOf('?incidentUpdate=hp-o-up')).toBeNull();
 		expect(await redirectOf('?incidentUpdate=missing')).toBeNull();
+	});
+
+	it('returns the costs on an event and on its documents', async () => {
+		await db.insert(schema.documents).values({
+			id: 'hp-doc',
+			companionId,
+			healthEventId: 'hp-ev',
+			filename: 'hp-doc.pdf',
+			storageKey: 'hp-doc',
+			title: 'Invoice',
+			mimeType: 'application/pdf'
+		});
+		await expense({ healthEventId: 'hp-ev' }, 'Exam');
+		await expense({ documentId: 'hp-doc' }, 'Lab work');
+		const { costsByEvent } = await run();
+		expect(Object.keys(costsByEvent)).toEqual(['hp-ev']);
+		expect(costsByEvent['hp-ev'].map((c) => c.title).sort()).toEqual(['Exam', 'Lab work']);
+	});
+
+	it('sends a caretaker away without any costs', async () => {
+		await expect(run('', companionId, 'caretaker')).rejects.toMatchObject({
+			status: 302,
+			location: '/care'
+		});
 	});
 });

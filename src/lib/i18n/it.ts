@@ -1909,6 +1909,11 @@ const messages = {
 	'page.spending.deleteConfirm':
 		'Eliminare questa spesa? La ricevuta resta nella pagina Documenti.',
 	'page.spending.backToList': 'Spese',
+	'page.spending.addCost': 'Aggiungi costo',
+	'page.spending.addCostTo': 'Aggiungi costo a {title}',
+	'page.spending.alreadyRecorded': 'Già registrato:',
+	'page.spending.otherCosts': 'Registrato anche per lo stesso documento o la stessa visita:',
+	'page.spending.costs': 'Costi',
 
 	'gettingStarted.title': 'Per iniziare',
 	'gettingStarted.subtitle':

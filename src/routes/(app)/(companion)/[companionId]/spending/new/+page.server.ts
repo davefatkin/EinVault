@@ -4,11 +4,12 @@ import { localDateISO } from '#lib/date.js';
 import { getAppSettings } from '#lib/server/app-settings.js';
 import { companionOptions } from '#lib/server/companion-options.js';
 import {
-	blankExpenseValues,
 	createExpenseAction,
+	linkedExpenseValues,
 	repeatedExpenseValues
 } from '#lib/server/expense-actions.js';
 import { getExpense, listMerchants } from '#lib/server/expenses.js';
+import { relatedCosts } from '#lib/server/recorded-costs.js';
 
 export const load: PageServerLoad = async ({ params, locals, parent, url }) => {
 	if (!locals.user) redirect(302, '/auth/login');
@@ -25,6 +26,12 @@ export const load: PageServerLoad = async ({ params, locals, parent, url }) => {
 		copyId ? getExpense(params.companionId, copyId) : null
 	]);
 	const today = localDateISO();
+	// A copy takes no link, not even when the expense to copy isn't found.
+	const { values, document, healthEvent } = await linkedExpenseValues(
+		copyId ? new URLSearchParams() : url.searchParams,
+		today,
+		params.companionId
+	);
 	return {
 		companion,
 		companions,
@@ -32,9 +39,13 @@ export const load: PageServerLoad = async ({ params, locals, parent, url }) => {
 		merchants,
 		today,
 		copiedId: copied?.id ?? null,
-		values: copied
-			? repeatedExpenseValues(copied, today, currency)
-			: blankExpenseValues(today, params.companionId)
+		values: copied ? repeatedExpenseValues(copied, today, currency) : values,
+		document,
+		healthEvent,
+		recordedCosts: await relatedCosts(params.companionId, {
+			documentId: document?.id ?? null,
+			healthEventId: healthEvent?.id ?? null
+		})
 	};
 };
 

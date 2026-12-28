@@ -11,8 +11,10 @@
 	import PaperlessPicker from '#lib/components/PaperlessPicker.svelte';
 	import ReceiptField from '#lib/components/ReceiptField.svelte';
 	import ExpenseLines from './ExpenseLines.svelte';
+	import RecordedCosts from './RecordedCosts.svelte';
 	import { t, getLocale } from '#lib/i18n/index.js';
 	import type { CompanionOption } from '#lib/server/companion-options.js';
+	import type { RecordedCost } from '#lib/server/recorded-costs.js';
 	import {
 		MAX_EXPENSE_TITLE_LEN,
 		MAX_MERCHANT_LEN,
@@ -30,6 +32,7 @@
 		merchants,
 		document = null,
 		healthEvent = null,
+		recordedCosts = [],
 		today,
 		paperlessEnabled,
 		cancelHref
@@ -47,6 +50,8 @@
 		/** The records behind the linked ids in `values`, for their titles. */
 		document?: { id: string; title: string } | null;
 		healthEvent?: { id: string; title: string } | null;
+		/** What the record this was opened from already cost, so it isn't entered twice. */
+		recordedCosts?: RecordedCost[];
 		/** Local YYYY-MM-DD, from the server so SSR and hydration agree. */
 		today: string;
 		paperlessEnabled: boolean;
@@ -136,6 +141,12 @@
 		</div>
 	{/if}
 	<input type="hidden" name="currency" value={currency} />
+
+	{#if recordedCosts.length > 0}
+		<div class="rounded-lg bg-muted/50 px-4 py-2.5" data-testid="already-recorded">
+			<RecordedCosts costs={recordedCosts} label={t(locale, 'page.spending.alreadyRecorded')} />
+		</div>
+	{/if}
 
 	<ExpenseLines bind:lines {currency} />
 

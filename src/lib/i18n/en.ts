@@ -1881,6 +1881,11 @@ const messages = {
 	'page.spending.logAgain': 'Log again',
 	'page.spending.deleteConfirm': 'Delete this expense? A receipt stays on the Documents page.',
 	'page.spending.backToList': 'Spending',
+	'page.spending.addCost': 'Add cost',
+	'page.spending.addCostTo': 'Add cost to {title}',
+	'page.spending.alreadyRecorded': 'Already recorded:',
+	'page.spending.otherCosts': 'Also recorded on the same document or visit:',
+	'page.spending.costs': 'Costs',
 
 	'gettingStarted.title': 'Getting started',
 	'gettingStarted.subtitle': 'See how the pieces connect. Steps tick off as you use EinVault.',

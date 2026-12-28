@@ -1921,6 +1921,11 @@ const messages = {
 	'page.spending.logAgain': 'Noter à nouveau',
 	'page.spending.deleteConfirm': 'Supprimer cette dépense ? Le reçu reste sur la page Documents.',
 	'page.spending.backToList': 'Dépenses',
+	'page.spending.addCost': 'Ajouter un coût',
+	'page.spending.addCostTo': 'Ajouter un coût à {title}',
+	'page.spending.alreadyRecorded': 'Déjà enregistré :',
+	'page.spending.otherCosts': 'Aussi enregistré pour le même document ou la même visite :',
+	'page.spending.costs': 'Coûts',
 
 	'gettingStarted.title': 'Prise en main',
 	'gettingStarted.subtitle':

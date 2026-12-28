@@ -27,6 +27,7 @@
 		footerExtra,
 		journalHref,
 		currentDate,
+		costs,
 		incidentLinks
 	}: {
 		detail: HealthDetail;
@@ -43,6 +44,8 @@
 		journalHref?: (date: string) => string;
 		/** The journal day being viewed, rendered as plain text instead of a link. */
 		currentDate?: string;
+		/** What the event cost. Owners only. */
+		costs?: Snippet;
 		/** "About incident…": the incidents this event belongs to, with link/unlink. Owners only. */
 		incidentLinks?: {
 			companionId: string;
@@ -126,7 +129,7 @@
 		aria-labelledby="health-detail-title"
 		tabindex="-1"
 		onkeydown={trapFocus}
-		class="relative z-10 w-full max-w-md rounded-xl border bg-card text-card-foreground shadow-xl focus:outline-none
+		class="relative z-10 max-h-full w-full max-w-md overflow-y-auto rounded-xl border bg-card text-card-foreground shadow-xl focus:outline-none
 			animate-in fade-in-0 zoom-in-95 slide-in-from-bottom-4 sm:slide-in-from-bottom-0 duration-200"
 	>
 		<div class="flex items-center justify-between px-5 pt-5 pb-3">
@@ -233,6 +236,7 @@
 						</div>
 					</div>
 				{/if}
+				{@render costs?.()}
 				{#if h.journalDates?.length && journalHref}
 					<div class="pt-1" data-testid="health-detail-journal">
 						<p class="text-xs font-medium text-muted-foreground mb-1">{t(locale, 'nav.journal')}</p>
@@ -332,7 +336,7 @@
 
 		{#if footer}
 			<Separator />
-			<div class="flex gap-2 px-5 py-4">{@render footer()}</div>
+			<div class="flex flex-wrap gap-2 px-5 py-4">{@render footer()}</div>
 		{:else if healthHref}
 			<Separator />
 			<div class="flex flex-wrap items-start gap-2 px-5 py-4">

@@ -1,4 +1,5 @@
 import { error, fail, redirect, type Action, type RequestEvent } from '@sveltejs/kit';
+import { and, eq, ne } from 'drizzle-orm';
 import { t, type MessageKey } from '#lib/i18n/index.js';
 import { expenseCategoryLabel } from '#lib/i18n/labels.js';
 import { getAppSettings } from '#lib/server/app-settings.js';
@@ -8,6 +9,7 @@ import {
 	homeCompanion,
 	type CompanionOption
 } from '#lib/server/companion-options.js';
+import { db, schema } from '#lib/server/db/index.js';
 import type { Tx } from '#lib/server/db/tx.js';
 import {
 	deleteExpense,
@@ -30,7 +32,7 @@ import {
 } from '#lib/server/receipts.js';
 import { localDateISO } from '#lib/date.js';
 import { moneyInput } from '#lib/money.js';
-import type { ExpenseFormValues } from '#lib/spending.js';
+import { MAX_EXPENSE_TITLE_LEN, type ExpenseFormValues } from '#lib/spending.js';
 
 type Locals = RequestEvent['locals'];
 
@@ -74,6 +76,75 @@ export function blankExpenseValues(today: string, companionId: string): ExpenseF
 		documentId: '',
 		healthEventId: ''
 	};
+}
+
+type LinkedRecord = { id: string; title: string };
+
+/**
+ * The start of an expense opened from a document or a health event, which
+ * `query` names by id. Only this pet's records count, and incidents don't;
+ * without one the form starts blank.
+ */
+export async function linkedExpenseValues(
+	query: URLSearchParams,
+	today: string,
+	companionId: string
+): Promise<{
+	values: ExpenseFormValues;
+	document: LinkedRecord | null;
+	healthEvent: LinkedRecord | null;
+}> {
+	const blank = blankExpenseValues(today, companionId);
+	const start = (title: string, date: string) => ({
+		...blank,
+		title: title.slice(0, MAX_EXPENSE_TITLE_LEN),
+		// The form refuses a date after today.
+		date: date > today ? today : date
+	});
+
+	const documentId = query.get('document');
+	if (documentId) {
+		const { documents } = schema;
+		const document = await db.query.documents.findFirst({
+			where: and(eq(documents.id, documentId), eq(documents.companionId, companionId)),
+			columns: { id: true, title: true, documentDate: true }
+		});
+		if (document) {
+			const { id, title, documentDate } = document;
+			return {
+				values: { ...start(title, documentDate ?? today), documentId: id },
+				document: { id, title },
+				healthEvent: null
+			};
+		}
+	}
+
+	const healthEventId = query.get('healthEvent');
+	if (healthEventId) {
+		const { healthEvents } = schema;
+		const event = await db.query.healthEvents.findFirst({
+			where: and(
+				eq(healthEvents.id, healthEventId),
+				eq(healthEvents.companionId, companionId),
+				ne(healthEvents.type, 'incident')
+			),
+			columns: { id: true, title: true, occurredAt: true }
+		});
+		if (event) {
+			const { id, title, occurredAt } = event;
+			return {
+				values: {
+					...start(title, localDateISO(occurredAt)),
+					lines: [{ amount: '', category: 'medical' }],
+					healthEventId: id
+				},
+				document: null,
+				healthEvent: { id, title }
+			};
+		}
+	}
+
+	return { values: blank, document: null, healthEvent: null };
 }
 
 /** A saved expense as the edit form starts with it. */

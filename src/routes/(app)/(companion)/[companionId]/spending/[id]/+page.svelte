@@ -13,6 +13,7 @@
 	import { Card, CardContent } from '#lib/components/ui/card/index.js';
 	import { Alert, AlertDescription } from '#lib/components/ui/alert/index.js';
 	import PageHeader from '#lib/components/PageHeader.svelte';
+	import RecordedCosts from '#lib/components/spending/RecordedCosts.svelte';
 	import ConfirmDialog from '#lib/components/ConfirmDialog.svelte';
 	import { formatDateOnly } from '#lib/date.js';
 	import { t, getLocale } from '#lib/i18n/index.js';
@@ -149,6 +150,7 @@
 					{/if}
 				</dl>
 			{/if}
+			<RecordedCosts costs={data.otherCosts} label={t(locale, 'page.spending.otherCosts')} />
 		</CardContent>
 	</Card>
 </div>

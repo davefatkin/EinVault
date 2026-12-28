@@ -1829,6 +1829,11 @@ const messages = {
 	'page.spending.logAgain': '再记一笔',
 	'page.spending.deleteConfirm': '确定删除这笔支出？收据仍保留在文档页面。',
 	'page.spending.backToList': '支出',
+	'page.spending.addCost': '添加费用',
+	'page.spending.addCostTo': '为 {title} 添加费用',
+	'page.spending.alreadyRecorded': '已记录：',
+	'page.spending.otherCosts': '同一文档或就诊还记录了：',
+	'page.spending.costs': '费用',
 
 	'gettingStarted.title': '快速上手',
 	'gettingStarted.subtitle': '试试下面几个步骤，了解各项功能如何配合使用。完成后会自动勾选。',

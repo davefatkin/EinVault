@@ -1914,6 +1914,11 @@ const messages = {
 	'page.spending.logAgain': 'Registar de novo',
 	'page.spending.deleteConfirm': 'Eliminar esta despesa? O recibo fica na página de Documentos.',
 	'page.spending.backToList': 'Despesas',
+	'page.spending.addCost': 'Adicionar custo',
+	'page.spending.addCostTo': 'Adicionar custo a {title}',
+	'page.spending.alreadyRecorded': 'Já registado:',
+	'page.spending.otherCosts': 'Também registado no mesmo documento ou visita:',
+	'page.spending.costs': 'Custos',
 
 	'gettingStarted.title': 'Primeiros passos',
 	'gettingStarted.subtitle':

@@ -17,9 +17,10 @@
 	import { healthTypeLabel, documentCategoryLabel } from '#lib/i18n/labels.js';
 	import { DOCUMENT_CATEGORIES } from '#lib/activityTypes.js';
 	import { localDateISO } from '#lib/date.js';
-	import { FileText, Upload, Download, Trash2, Pencil, Loader2 } from '@lucide/svelte';
+	import { FileText, Upload, Download, Trash2, Pencil, Loader2, Wallet } from '@lucide/svelte';
 	import PageHeader from '#lib/components/PageHeader.svelte';
 	import EmptyState from '#lib/components/EmptyState.svelte';
+	import RecordedCosts from '#lib/components/spending/RecordedCosts.svelte';
 
 	let { data } = $props();
 	const locale = getLocale();
@@ -322,6 +323,16 @@
 									</div>
 								</button>
 								<div class="flex items-center gap-1 shrink-0">
+									{#if data.companion.isActive !== false}
+										<Button
+											href="/{data.companion.id}/spending/new?document={doc.id}"
+											variant="soft"
+											size="icon-sm"
+											aria-label={t(locale, 'page.spending.addCostTo', { title: doc.title })}
+										>
+											<Wallet class="h-4 w-4" />
+										</Button>
+									{/if}
 									<Button
 										href={`${docUrl(doc)}?download`}
 										variant="soft"
@@ -350,6 +361,15 @@
 									</Button>
 								</div>
 							</div>
+							{#if data.costsByDocument[doc.id]}
+								<!-- Lines up with the title, past the icon. -->
+								<div class="mt-1 pl-8">
+									<RecordedCosts
+										costs={data.costsByDocument[doc.id]}
+										label={t(locale, 'page.spending.costs')}
+									/>
+								</div>
+							{/if}
 						{/if}
 					</li>
 				{/each}

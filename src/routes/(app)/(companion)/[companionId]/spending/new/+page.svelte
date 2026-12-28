@@ -34,8 +34,8 @@
 
 	<Card>
 		<CardContent class="px-4 pt-6 sm:px-6">
-			<!-- The form seeds its fields once; quick add from a copy needs a fresh one. -->
-			{#key `${data.companion.id} ${data.copiedId}`}
+			<!-- The form seeds its fields once; another copy or linked record needs a fresh one. -->
+			{#key `${data.companion.id} ${data.copiedId} ${data.document?.id} ${data.healthEvent?.id}`}
 				<ExpenseForm
 					action="?/create"
 					values={failed?.values ?? data.values}
@@ -43,6 +43,9 @@
 					currency={failed?.currency ?? data.currency}
 					companions={data.companions}
 					merchants={data.merchants}
+					document={data.document}
+					healthEvent={data.healthEvent}
+					recordedCosts={data.recordedCosts}
 					today={data.today}
 					paperlessEnabled={data.paperlessEnabled ?? false}
 					cancelHref={base}

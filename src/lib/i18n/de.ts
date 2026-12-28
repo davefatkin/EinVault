@@ -1923,6 +1923,11 @@ const messages = {
 	'page.spending.logAgain': 'Erneut erfassen',
 	'page.spending.deleteConfirm': 'Diese Ausgabe löschen? Ein Beleg bleibt auf der Dokumente-Seite.',
 	'page.spending.backToList': 'Ausgaben',
+	'page.spending.addCost': 'Kosten hinzufügen',
+	'page.spending.addCostTo': 'Kosten zu {title} hinzufügen',
+	'page.spending.alreadyRecorded': 'Bereits erfasst:',
+	'page.spending.otherCosts': 'Auch zum selben Dokument oder Besuch erfasst:',
+	'page.spending.costs': 'Kosten',
 
 	'gettingStarted.title': 'Erste Schritte',
 	'gettingStarted.subtitle':

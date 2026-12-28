@@ -5,7 +5,7 @@ import { test, expect, type AppWorker } from '../lib/fixtures';
 import { waitForHydration } from '../lib/hydration';
 import { createCompanionViaUi, deleteCompanionByName } from '../lib/companions';
 import { todayUTC } from '../lib/dates';
-import { pngUpload } from '../lib/files';
+import { pdfUpload, pngUpload } from '../lib/files';
 import { SEED } from '../lib/seed';
 
 function openDb(app: AppWorker) {
@@ -63,6 +63,15 @@ function insertExpense(
 		sqlite.close();
 	}
 	return id;
+}
+
+function archive(app: AppWorker, companionId: string) {
+	const sqlite = openDb(app);
+	try {
+		sqlite.prepare('UPDATE companions SET is_active = 0 WHERE id = ?').run(companionId);
+	} finally {
+		sqlite.close();
+	}
 }
 
 /** `YYYY-MM` this many months before the server's current month. */
@@ -287,12 +296,7 @@ test.describe('spending page', () => {
 				`/${idle}/spending/new`
 			);
 
-			const sqlite = openDb(app);
-			try {
-				sqlite.prepare('UPDATE companions SET is_active = 0 WHERE id = ?').run(idle);
-			} finally {
-				sqlite.close();
-			}
+			archive(app, idle);
 			await asMember.reload();
 			await expect(entries(asMember).filter({ hasText: pets[1] })).toBeVisible();
 			await expect(asMember.getByRole('link', { name: 'Add expense' })).toHaveCount(0);
@@ -597,6 +601,121 @@ test.describe('expenses', () => {
 			expect(asMember.url()).toContain(formUrl);
 			await asMember.goto(`/${petId}/spending?period=all`);
 			await expect(entries(asMember)).toHaveCount(2);
+		} finally {
+			cleanup(app, { pets: [pet] });
+		}
+	});
+
+	test('Add cost on a document lists it there and warns the next time', async ({
+		asMember,
+		app
+	}) => {
+		const stamp = Date.now();
+		const pet = `Invoiced ${stamp}`;
+		const file = `invoice-${stamp}.pdf`;
+		try {
+			const petId = await createCompanionViaUi(asMember, pet);
+			await asMember.goto(`/${petId}/documents`);
+			await waitForHydration(asMember);
+			await asMember.locator('input[type="file"]').setInputFiles(pdfUpload(file));
+			const row = asMember.getByRole('main').getByRole('listitem').filter({ hasText: file });
+			const costs = row.getByRole('list', { name: 'Costs' });
+			await expect(row).toBeVisible({ timeout: 15_000 });
+			await expect(costs).toHaveCount(0);
+
+			await row.getByRole('link', { name: `Add cost to ${file}` }).click();
+			await expect(asMember.locator('#expense-title')).toHaveValue(file);
+			await expect(asMember.locator('#expense-date')).toHaveValue(todayUTC());
+			await expect(category(asMember)).toHaveValue('');
+			await expect(asMember.getByText('Linked document')).toBeVisible();
+			await expect(asMember.locator('#expense-receipt')).toHaveCount(0);
+			const notice = asMember.getByTestId('already-recorded');
+			await expect(notice).toHaveCount(0);
+			await asMember.locator('#expense-title').fill('Checkup');
+			await amount(asMember).fill('212');
+			await category(asMember).selectOption('medical');
+			const first = await saveExpense(asMember);
+			await expect(asMember.getByRole('link', { name: file })).toBeVisible();
+			await expect(asMember.getByText('Also recorded on the same document')).toHaveCount(0);
+
+			await asMember.goto(`/${petId}/documents`);
+			await waitForHydration(asMember);
+			await expect(costs.getByRole('listitem')).toHaveCount(1);
+			await expect(costs).toContainText('$212.00');
+			await expect(costs.getByRole('link', { name: 'Checkup' })).toHaveAttribute('href', first);
+
+			// The notice informs: it is no alert, outlives a refused save and doesn't block one.
+			await row.getByRole('link', { name: `Add cost to ${file}` }).click();
+			await expect(notice).toContainText('Already recorded:');
+			await expect(notice).toContainText('$212.00');
+			await expect(notice.getByRole('link', { name: 'Checkup' })).toHaveAttribute('href', first);
+			await expect(asMember.getByRole('alert')).toHaveCount(0);
+			await amount(asMember).fill('1,234');
+			await category(asMember).selectOption('other');
+			await asMember.getByRole('button', { name: 'Save expense' }).click();
+			await expect(asMember.getByRole('alert')).toHaveText('Enter a valid cost.');
+			await expect(notice).toBeVisible();
+			await expect(asMember.getByText(file)).toBeVisible();
+			await amount(asMember).fill('5');
+			await saveExpense(asMember);
+			const others = asMember.getByRole('list', {
+				name: 'Also recorded on the same document or visit:'
+			});
+			await expect(others.getByRole('listitem')).toHaveCount(1);
+			await expect(others.getByRole('link', { name: 'Checkup' })).toHaveAttribute('href', first);
+
+			await asMember.goto(`/${petId}/documents`);
+			await expect(costs.getByRole('listitem')).toHaveCount(2);
+			archive(app, petId);
+			await asMember.reload();
+			await expect(costs.getByRole('listitem')).toHaveCount(2);
+			await expect(asMember.getByRole('link', { name: /^Add cost/ })).toHaveCount(0);
+		} finally {
+			cleanup(app, { pets: [pet] });
+		}
+	});
+
+	test('Add cost from a health event shows in its detail', async ({ asMember, app }) => {
+		const stamp = Date.now();
+		const pet = `Patient ${stamp}`;
+		const visit = `Checkup ${stamp}`;
+		try {
+			const petId = await createCompanionViaUi(asMember, pet);
+			const eventId = `e2e-visit-${stamp}`;
+			const day = `${monthsAgo(1)}-15`;
+			const sqlite = openDb(app);
+			try {
+				sqlite
+					.prepare(
+						`INSERT INTO health_events (id, companion_id, type, title, occurred_at)
+						 VALUES (?, ?, 'vet_visit', ?, ?)`
+					)
+					.run(eventId, petId, visit, Date.parse(`${day}T12:00:00Z`) / 1000);
+			} finally {
+				sqlite.close();
+			}
+
+			const detail = asMember.getByRole('dialog', { name: visit });
+			const costs = detail.getByRole('list', { name: 'Costs' });
+			await asMember.goto(`/${petId}/health?detailHealth=${eventId}`);
+			await waitForHydration(asMember);
+			await expect(costs).toHaveCount(0);
+			await detail.getByRole('link', { name: 'Add cost' }).click();
+			await expect(asMember.locator('#expense-title')).toHaveValue(visit);
+			await expect(asMember.locator('#expense-date')).toHaveValue(day);
+			await expect(category(asMember)).toHaveValue('medical');
+			await expect(asMember.getByText('Linked health event')).toBeVisible();
+			await amount(asMember).fill('212');
+			const path = await saveExpense(asMember);
+
+			await asMember.goto(`/${petId}/health?detailHealth=${eventId}`);
+			await expect(costs).toContainText('$212.00');
+			await expect(costs.getByRole('link', { name: visit })).toHaveAttribute('href', path);
+
+			archive(app, petId);
+			await asMember.goto(`/${petId}/health?detailHealth=${eventId}`);
+			await expect(costs).toContainText('$212.00');
+			await expect(detail.getByRole('link', { name: 'Add cost' })).toHaveCount(0);
 		} finally {
 			cleanup(app, { pets: [pet] });
 		}
