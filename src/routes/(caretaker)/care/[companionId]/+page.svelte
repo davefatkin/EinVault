@@ -700,7 +700,7 @@
 								</Badge>
 								{#if event.durationMinutes}
 									<span class="text-xs text-muted-foreground shrink-0">
-										{event.durationMinutes} min
+										{t(locale, 'quickLog.minutes', { minutes: event.durationMinutes })}
 									</span>
 								{/if}
 								{#if event.notes}

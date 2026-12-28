@@ -2,10 +2,10 @@ import { test, expect } from '../lib/fixtures';
 import { SEED } from '../lib/seed';
 
 // The server runs in UTC; build tomorrow's date string relative to UTC midnight.
-function tomorrowDatetimeLocal(hour: number): string {
+function tomorrowDatetimeLocal(hour: number, minute = 0): string {
 	const now = new Date();
 	const tomorrow = new Date(
-		Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate() + 1, hour, 0, 0)
+		Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate() + 1, hour, minute, 0)
 	);
 	const p = (n: number) => String(n).padStart(2, '0');
 	return `${tomorrow.getUTCFullYear()}-${p(tomorrow.getUTCMonth() + 1)}-${p(tomorrow.getUTCDate())}T${p(tomorrow.getUTCHours())}:${p(tomorrow.getUTCMinutes())}`;
@@ -42,10 +42,10 @@ test.describe('shifts', () => {
 		const addForm = dialog.locator('form[action="?/addShift"]');
 		await expect(addForm).toBeVisible({ timeout: 4_000 });
 
-		// Fill tomorrow 09:00–17:00. The form uses use:localDatetimes which converts
+		// Fill tomorrow 09:00–17:30. The form uses use:localDatetimes which converts
 		// datetime-local values to ISO on the formdata event (triggered by enhance).
 		await addForm.locator('input[name="startAt"]').fill(tomorrowDatetimeLocal(9));
-		await addForm.locator('input[name="endAt"]').fill(tomorrowDatetimeLocal(17));
+		await addForm.locator('input[name="endAt"]').fill(tomorrowDatetimeLocal(17, 30));
 		await addForm.locator('input[name="notes"]').fill('e2e-shift-note');
 
 		await addForm.getByRole('button', { name: /add shift/i }).click();
@@ -78,7 +78,7 @@ test.describe('shifts', () => {
 		if (!alreadyPresent) {
 			const addForm = dialog.locator('form[action="?/addShift"]');
 			await addForm.locator('input[name="startAt"]').fill(tomorrowDatetimeLocal(9));
-			await addForm.locator('input[name="endAt"]').fill(tomorrowDatetimeLocal(17));
+			await addForm.locator('input[name="endAt"]').fill(tomorrowDatetimeLocal(17, 30));
 			await addForm.locator('input[name="notes"]').fill('e2e-shift-note');
 			await addForm.getByRole('button', { name: /add shift/i }).click();
 			await expect(dialog.getByText('e2e-shift-note')).toBeVisible({ timeout: 10_000 });
@@ -103,6 +103,8 @@ test.describe('shifts', () => {
 		const countBadge = shiftsCard.locator('div[class*="rounded-full"]').first();
 		const countText = await countBadge.textContent({ timeout: 8_000 });
 		expect(parseInt(countText ?? '0', 10)).toBeGreaterThanOrEqual(2);
+
+		await expect(shiftsCard.getByText('8h 30 min', { exact: true }).first()).toBeVisible();
 
 		// Shift rows are <button> elements inside the card (accordion: expanding one
 		// collapses the other, and notes render only while expanded). Picking the row

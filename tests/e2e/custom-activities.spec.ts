@@ -297,7 +297,8 @@ test.describe('custom activities management page', () => {
 		const scent = row(asMember, 'Scent work');
 		await expect(scent).toBeVisible();
 		await expect(scent.getByText(/\d+ sessions?/)).toBeVisible();
-		await expect(scent.getByText(/\d+h|\d+m/)).toBeVisible();
+		await expect(scent.getByText(/\d+h|\d+ min/)).toBeVisible();
+		await expect(scent).not.toContainText(/\d+m\b/);
 		await expect(scent.getByText('Not logged yet')).toHaveCount(0);
 	});
 
@@ -403,7 +404,7 @@ test.describe('activity time card', () => {
 			await expect(allButton).toHaveAttribute('aria-pressed', 'true');
 
 			await expect(row(/Scent work/)).toContainText(/\d+ sessions?/);
-			await expect(row('Tooth brushing')).toContainText(/\d+m/);
+			await expect(row('Tooth brushing')).toContainText(/\d+ min/);
 			await expect(row(/Meal/)).toHaveCount(0);
 
 			// Visible rows sort by minutes, so Scent work starts off the bottom.

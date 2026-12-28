@@ -143,8 +143,8 @@
 					>
 						{eventIcon(event, species)}
 						<span>{eventLabel(locale, event)}</span>
-						{#if event.durationMinutes}<span class="text-muted-foreground">
-								· {event.durationMinutes}m
+						{#if event.durationMinutes}<span class="whitespace-nowrap text-muted-foreground">
+								· {t(locale, 'quickLog.minutes', { minutes: event.durationMinutes })}
 							</span>{/if}
 					</button>
 				{/each}

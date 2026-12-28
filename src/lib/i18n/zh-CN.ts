@@ -1160,6 +1160,7 @@ const messages = {
 	'quickLog.skipped.other': '已跳过{name}',
 	'activity.howTo': '操作说明',
 	'quickLog.minutes': '{minutes} 分钟',
+	'duration.hours': '{hours} 小时',
 	'quickLog.medicationLabel': '药物',
 	'quickLog.medicationPlaceholder': '选择药物',
 	'quickLog.removeItem': '移除第 {position} 项',

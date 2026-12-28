@@ -15,7 +15,7 @@
 
 {tp(locale, 'activities.sessions', sessions)}
 {#if minutes > 0}
-	· {formatMinutes(minutes)}
+	· {formatMinutes(locale, minutes)}
 {/if}
 {#if lastAt}
 	· {t(locale, 'activities.lastOn')}

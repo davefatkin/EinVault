@@ -1212,6 +1212,7 @@ const messages = {
 	'quickLog.skipped.other': '{name} ignoré',
 	'activity.howTo': "Mode d'emploi",
 	'quickLog.minutes': '{minutes} min',
+	'duration.hours': '{hours} h',
 	'quickLog.medicationLabel': 'Médicament',
 	'quickLog.medicationPlaceholder': 'Choisir un médicament',
 	'quickLog.removeItem': 'Retirer l’élément {position}',

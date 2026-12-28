@@ -225,6 +225,8 @@ test.describe('journal day editor', () => {
 		// Edward's newest seeded journal entry is days old and no spec writes one
 		// for today, so today is an activity-only day on his timeline.
 		await asMember.goto('/seed-comp-edward/log?type=grooming');
+		await waitForHydration(asMember);
+		await asMember.getByRole('button', { name: '30 min', exact: true }).click();
 		await asMember.getByRole('button', { name: /^Log / }).click();
 		await expect(asMember.getByText(/Activity logged/)).toBeVisible();
 
@@ -232,7 +234,10 @@ test.describe('journal day editor', () => {
 		await expect(asMember.getByText('Today', { exact: true }).first()).toBeVisible({
 			timeout: 8_000
 		});
-		await expect(asMember.getByRole('button', { name: /grooming/i }).first()).toBeVisible();
+		// The chip spells out minutes: a bare "m" reads as meters (#518).
+		await expect(
+			asMember.getByRole('button', { name: /grooming\s*·\s*30 min/i }).first()
+		).toBeVisible();
 	});
 
 	test('journal list shows entries', async ({ asMember }) => {

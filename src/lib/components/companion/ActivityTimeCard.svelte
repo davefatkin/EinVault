@@ -98,20 +98,20 @@
 	/** Hover text: the series name, or the merged tail with each part. */
 	function segmentTitle(seg: WeekSegment): string {
 		const one = (p: WeekSegment['parts'][number]) =>
-			`${label(p.series)}: ${formatMinutes(p.minutes)}`;
+			`${label(p.series)}: ${formatMinutes(locale, p.minutes)}`;
 		if (seg.parts.length === 1) return one(seg.parts[0]);
-		const head = `${t(locale, 'page.dashboard.activityTime.otherSegment')}: ${formatMinutes(seg.minutes)}`;
+		const head = `${t(locale, 'page.dashboard.activityTime.otherSegment')}: ${formatMinutes(locale, seg.minutes)}`;
 		return [head, ...seg.parts.map(one)].join('\n');
 	}
 
 	function rowLabel(row: (typeof rows)[number]): string {
 		const head = t(locale, 'page.dashboard.activityTime.weekLabel', {
 			date: formatWeekLabel(row.start, locale),
-			total: formatMinutes(row.total)
+			total: formatMinutes(locale, row.total)
 		});
 		if (row.segments.length === 0) return head;
 		const parts = row.segments.flatMap((seg) =>
-			seg.parts.map((p) => `${label(p.series)} ${formatMinutes(p.minutes)}`)
+			seg.parts.map((p) => `${label(p.series)} ${formatMinutes(locale, p.minutes)}`)
 		);
 		return `${head} (${parts.join(', ')})`;
 	}
@@ -251,7 +251,7 @@
 								<span aria-hidden="true">{icon(s)}</span>
 								<span class="min-w-0 truncate {off ? 'line-through' : ''}">{label(s)}</span>
 								<span class="shrink-0 tabular-nums text-muted-foreground">
-									{formatMinutes(rangeTotals[s.key])}
+									{formatMinutes(locale, rangeTotals[s.key])}
 								</span>
 							{/snippet}
 							{@render toggleForm(
@@ -269,9 +269,10 @@
 						{t(locale, 'page.dashboard.activityTime.nothingSelected')}
 					</p>
 				{:else}
-					<ul class="flex flex-col gap-1.5">
+					<!-- The total column is as wide as its longest value, which varies by language. -->
+					<ul class="grid grid-cols-[3.75rem_minmax(0,1fr)_auto] gap-x-2 gap-y-1.5">
 						{#each rows as row (row.start)}
-							<li class="grid grid-cols-[3.75rem_minmax(0,1fr)_3.5rem] items-center gap-2">
+							<li class="col-span-full grid grid-cols-subgrid items-center">
 								<span
 									class="truncate text-xs tabular-nums text-muted-foreground"
 									aria-hidden="true"
@@ -296,8 +297,11 @@
 										</div>
 									{/if}
 								</div>
-								<span class="text-right text-xs font-medium tabular-nums" aria-hidden="true">
-									{row.total > 0 ? formatMinutes(row.total) : ''}
+								<span
+									class="min-w-14 text-right text-xs font-medium whitespace-nowrap tabular-nums"
+									aria-hidden="true"
+								>
+									{row.total > 0 ? formatMinutes(locale, row.total) : ''}
 								</span>
 							</li>
 						{/each}
