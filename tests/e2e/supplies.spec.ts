@@ -164,7 +164,11 @@ test.describe('supplies (owner)', () => {
 			await expect(asMember.getByText(`Receipt: ${name}`)).toBeVisible();
 			// The receipt links back to the supply it came from.
 			await waitForHydration(asMember);
-			await asMember.getByRole('link', { name: `From the ${name} purchase` }).click();
+			const costs = asMember.getByRole('list', { name: 'Costs' });
+			const cost = costs.getByRole('listitem').filter({ hasText: name });
+			await expect(cost).toContainText('$18.75');
+			await expect(cost).toContainText('from Supplies');
+			await cost.getByRole('link', { name }).click();
 			await expect(asMember).toHaveURL(new RegExp(`${BASE}/(?!new$)[^/]+$`), { timeout: 8_000 });
 			await expect(asMember.getByRole('heading', { name })).toBeVisible();
 		} finally {
