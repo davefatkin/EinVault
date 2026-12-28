@@ -10,6 +10,7 @@ import {
 	formatPercent,
 	splitShares,
 	buildReport,
+	listQuery,
 	type Period,
 	type SpendingEntry,
 	type SpendingLine,
@@ -67,6 +68,36 @@ describe('parsePeriod', () => {
 			expect(parse(`period=month${at}`)).toEqual(month);
 		for (const at of ['2031', '2027', '999', '0202', '0999', '20260', 'junk'])
 			expect(parse(`period=year&at=${at}`)).toEqual(year);
+	});
+});
+
+describe('listQuery', () => {
+	const query = (q: string) => listQuery(new URLSearchParams(q));
+
+	it('keeps what the list was showing', () => {
+		const full = 'period=month&at=2026-09&pets=all&category=toys&show=3';
+		expect(query(full)).toBe(`?${full}`);
+		expect(query('period=year&at=2024')).toBe('?period=year&at=2024');
+		expect(query('period=all')).toBe('?period=all');
+	});
+
+	it('is empty when there is nothing to keep', () => {
+		expect(query('')).toBe('');
+	});
+
+	it('drops unknown parameters and values', () => {
+		expect(query('next=https://example.com&copy=1&/delete=&period=all')).toBe('?period=all');
+		for (const q of [
+			'period=//example.com',
+			'at=2026-09%26x=1',
+			'at=../../admin',
+			'category=junk',
+			'pets=one',
+			'show=1e9',
+			'show=-1',
+			'category='
+		])
+			expect(query(q), q).toBe('');
 	});
 });
 

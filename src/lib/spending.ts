@@ -59,6 +59,27 @@ export function periodQuery(p: Period): string {
 	return `period=${p.kind}&at=${p.kind === 'month' ? p.ym : p.year}`;
 }
 
+/** The list's own parameters and the values each may have, in the order its links use. */
+const LIST_PARAMS: Record<string, (value: string) => boolean> = {
+	period: (v) => ['month', 'year', 'all'].includes(v),
+	at: (v) => /^\d{4}(-\d{2})?$/.test(v),
+	pets: (v) => v === 'all',
+	category: (v) => EXPENSE_CATEGORIES.some((c) => c === v),
+	show: (v) => /^\d{1,6}$/.test(v)
+};
+
+/**
+ * What the Spending list is showing, as a query to carry to an expense and back,
+ * or '' for the plain list. Anything else in `params` is dropped.
+ */
+export function listQuery(params: Pick<URLSearchParams, 'get'>): string {
+	const kept = Object.entries(LIST_PARAMS).flatMap(([name, valid]) => {
+		const value = params.get(name);
+		return value !== null && valid(value) ? [`${name}=${value}`] : [];
+	});
+	return kept.length > 0 ? `?${kept.join('&')}` : '';
+}
+
 export function shiftPeriod(p: Period, delta: 1 | -1): Period {
 	if (p.kind === 'all') return p;
 	if (p.kind === 'year') return { kind: 'year', year: p.year + delta };

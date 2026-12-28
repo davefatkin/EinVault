@@ -12,7 +12,7 @@
 	import ReceiptField from '#lib/components/ReceiptField.svelte';
 	import ExpenseLines from './ExpenseLines.svelte';
 	import RecordedCosts from './RecordedCosts.svelte';
-	import { t, getLocale } from '#lib/i18n/index.js';
+	import { t, getLocale, type MessageKey } from '#lib/i18n/index.js';
 	import type { CompanionOption } from '#lib/server/companion-options.js';
 	import type { RecordedCost } from '#lib/server/recorded-costs.js';
 	import {
@@ -71,6 +71,21 @@
 	// svelte-ignore state_referenced_locally
 	let message = $state(error);
 	let errorBox = $state<HTMLElement | null>(null);
+	let formEl = $state<HTMLFormElement | null>(null);
+
+	/** A status that says nothing was saved gets its own message; after any other it may have been. */
+	function saveErrorKey(status: number): MessageKey {
+		if (status === 401 || status === 403) return 'error.expenseSaveSignedOut';
+		if (status === 413) return 'error.expenseFileTooLarge';
+		return 'error.expenseSaveUnconfirmed';
+	}
+
+	/** Removes a link and moves focus on from its button, which goes with it. */
+	async function removeLink(clear: () => void, next: string) {
+		clear();
+		await tick();
+		formEl?.querySelector<HTMLElement>(next)?.focus();
+	}
 
 	// A save that fails must leave the form as it is, chosen file included.
 	const submit: SubmitFunction = () => {
@@ -78,9 +93,9 @@
 		message = null;
 		return async ({ result, update }) => {
 			if (result.type === 'error') {
-				// No usable answer, so it may or may not be saved. update() would swap
-				// the page for the error page.
-				message = t(locale, 'error.expenseSaveUnconfirmed');
+				// update() would swap the page for the error page. When a proxy answered,
+				// only the error itself has the status.
+				message = t(locale, saveErrorKey(result.status ?? result.error.status));
 			} else {
 				// By default a failure navigates to the action's URL, which has no query,
 				// and the page would load again without what it was opened with.
@@ -134,7 +149,14 @@
 	</div>
 {/snippet}
 
-<form method="POST" {action} enctype="multipart/form-data" use:enhance={submit} class="space-y-5">
+<form
+	bind:this={formEl}
+	method="POST"
+	{action}
+	enctype="multipart/form-data"
+	use:enhance={submit}
+	class="space-y-5"
+>
 	{#if message}
 		<div bind:this={errorBox}>
 			<Alert variant="coral"><AlertDescription>{message}</AlertDescription></Alert>
@@ -202,7 +224,7 @@
 			documentId,
 			document?.id === documentId ? document.title : undefined,
 			FileText,
-			() => (documentId = '')
+			() => removeLink(() => (documentId = ''), '#expense-receipt')
 		)}
 	{:else}
 		<ReceiptField
@@ -220,7 +242,7 @@
 			healthEventId,
 			healthEvent?.id === healthEventId ? healthEvent.title : undefined,
 			HeartPulse,
-			() => (healthEventId = '')
+			() => removeLink(() => (healthEventId = ''), '#expense-note')
 		)}
 	{/if}
 

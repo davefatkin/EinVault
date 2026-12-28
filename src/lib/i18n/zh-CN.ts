@@ -1805,6 +1805,7 @@ const messages = {
 	'page.spending.emptyBody':
 		'记录你在 {name} 身上的花费，看看钱都花在哪里。购买用品的费用也会显示在这里。',
 	'page.spending.emptyPeriod': '此时段没有记录。',
+	'page.spending.emptyCategory': '此时段内该类别没有记录。',
 	'page.spending.archivedNotice': '{name} 已归档，当前为只读模式。',
 	'page.spending.showMore': '显示更多',
 	'page.spending.add': '添加支出',
@@ -1882,6 +1883,10 @@ const messages = {
 	'error.expenseSaveFailed': '无法保存支出，请重试。',
 	'error.expenseSaveUnconfirmed':
 		'无法确认是否已保存。你填写的内容仍在这里，但重试前请先查看支出页面，以免重复保存。',
+	'error.expenseSaveSignedOut':
+		'需要重新登录才能保存。请在另一个标签页登录，然后回到这里保存。你填写的内容仍在这里。',
+	'error.expenseFileTooLarge':
+		'文件过大，无法上传。请选择较小的文件后重新保存。你填写的内容仍在这里。',
 	'error.expenseLinkGone': '关联的文档或健康事件已不存在。请移除关联后重新保存。',
 	'error.expenseLinkPet': '关联的文档或健康事件属于未勾选的宠物。请勾选该宠物，或先移除关联。'
 } satisfies Catalog;

@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { enhance } from '$app/forms';
+	import { page } from '$app/state';
 	import {
 		ChevronLeft,
 		HeartPulse,
@@ -19,12 +20,15 @@
 	import { t, getLocale } from '#lib/i18n/index.js';
 	import { expenseCategoryLabel, expenseTitle, petNames, shareLabel } from '#lib/i18n/labels.js';
 	import { formatMoney } from '#lib/money.js';
+	import { listQuery } from '#lib/spending.js';
 
 	let { data, form } = $props();
 	const locale = getLocale();
 
 	const expense = $derived(data.expense);
 	const base = $derived(`/${data.companion.id}/spending`);
+	// The list this was opened from, or the plain one.
+	const query = $derived(listQuery(page.url.searchParams));
 	const canEdit = $derived(data.companion.isActive !== false);
 	const title = $derived(expenseTitle(locale, expense));
 	const split = $derived(expense.lines.length > 1);
@@ -40,7 +44,7 @@
 
 <div class="mx-auto max-w-3xl space-y-6 pb-20 md:pb-0">
 	<a
-		href={base}
+		href="{base}{query}"
 		class="inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground"
 	>
 		<ChevronLeft class="h-4 w-4" />
@@ -63,7 +67,7 @@
 	<!-- Its own row, so the buttons wrap at phone width. -->
 	{#if canEdit}
 		<div class="flex flex-wrap gap-2">
-			<Button variant="soft" size="sm" href="{base}/{expense.id}/edit">
+			<Button variant="soft" size="sm" href="{base}/{expense.id}/edit{query}">
 				<Pencil class="h-4 w-4 mr-1.5" />{t(locale, 'common.edit')}
 			</Button>
 			<Button variant="soft" size="sm" href="{base}/new?copy={expense.id}">

@@ -1,12 +1,16 @@
+import fs from 'node:fs';
 import path from 'node:path';
 import Database from 'better-sqlite3';
 import type { Page } from '@playwright/test';
+import { startAppServer, type AppServer } from '../lib/app-server';
 import { test, expect, type AppWorker } from '../lib/fixtures';
 import { waitForHydration } from '../lib/hydration';
 import { createCompanionViaUi, deleteCompanionByName } from '../lib/companions';
 import { todayUTC } from '../lib/dates';
 import { pdfUpload, pngUpload } from '../lib/files';
-import { SEED } from '../lib/seed';
+import { createSeededDb, SEED } from '../lib/seed';
+
+const REPO_ROOT = path.resolve(import.meta.dirname, '../..');
 
 function openDb(app: AppWorker) {
 	const sqlite = new Database(path.join(app.dataDir, 'einvault.db'));
@@ -42,14 +46,20 @@ function cleanup(app: AppWorker, made: { pets: string[]; supplies?: string[] }) 
 /** Puts a one-line expense for one pet straight into the worker's DB and returns its id. */
 function insertExpense(
 	app: AppWorker,
-	opts: { companionId: string | string[]; spentOn: string; category: string; amountMinor: number }
+	opts: {
+		companionId: string | string[];
+		spentOn: string;
+		category: string;
+		amountMinor: number;
+		currency?: string;
+	}
 ) {
 	const id = `e2e-expense-${Date.now()}-${Math.random().toString(36).slice(2)}`;
 	const sqlite = openDb(app);
 	try {
 		sqlite
-			.prepare("INSERT INTO expenses (id, spent_on, currency) VALUES (?, ?, 'USD')")
-			.run(id, opts.spentOn);
+			.prepare('INSERT INTO expenses (id, spent_on, currency) VALUES (?, ?, ?)')
+			.run(id, opts.spentOn, opts.currency ?? 'USD');
 		sqlite
 			.prepare(
 				'INSERT INTO expense_lines (id, expense_id, category, amount_minor, position) VALUES (?, ?, ?, ?, 0)'
@@ -210,6 +220,12 @@ test.describe('spending page', () => {
 			await expect(asMember).toHaveURL(/period=month.*category=toys/);
 			await asMember.getByRole('link', { name: 'Show all categories' }).click();
 			await expect(asMember).not.toHaveURL(/category=/);
+
+			// A category with nothing in a month that has other costs.
+			await asMember.goto(`/${petId}/spending?period=month&at=${monthsAgo(2)}&category=toys`);
+			await expect(asMember.getByTestId('spending-total')).toHaveText('$99.00');
+			await expect(asMember.getByText('Nothing in this category in this period.')).toBeVisible();
+			await expect(asMember.getByText('Nothing recorded in this period.')).toHaveCount(0);
 		} finally {
 			cleanup(app, { pets: [pet] });
 		}
@@ -267,6 +283,70 @@ test.describe('spending page', () => {
 			await expect(asMember.getByTestId('spending-total')).toHaveText('$10.00');
 		} finally {
 			cleanup(app, { pets });
+		}
+	});
+
+	test('an expense goes back to the list it was opened from', async ({ asMember, app }) => {
+		const stamp = Date.now();
+		const pets = [`Back A ${stamp}`, `Back B ${stamp}`];
+		try {
+			const first = await createCompanionViaUi(asMember, pets[0]);
+			const second = await createCompanionViaUi(asMember, pets[1]);
+			const month = monthsAgo(3);
+			const id = insertExpense(app, {
+				companionId: [first, second],
+				spentOn: `${month}-15`,
+				category: 'grooming',
+				amountMinor: 3300
+			});
+			const query = `?period=month&at=${month}&pets=all&category=grooming`;
+			// Anything the list doesn't know stays behind.
+			await asMember.goto(`/${first}/spending${query}&next=https://example.com`);
+			await waitForHydration(asMember);
+			await entries(asMember).filter({ hasText: pets[0] }).getByRole('link').click();
+			await expect(asMember).toHaveURL(`${app.server.baseURL}/${first}/spending/${id}${query}`);
+			await expect(asMember.getByTestId('expense-total')).toHaveText('$16.50 of $33.00');
+
+			// Opening the form and leaving it again keeps the way back.
+			await asMember.getByRole('link', { name: 'Edit', exact: true }).click();
+			await asMember.getByRole('link', { name: 'Cancel' }).click();
+			await expect(asMember).toHaveURL(`${app.server.baseURL}/${first}/spending/${id}${query}`);
+
+			const back = asMember.getByRole('main').getByRole('link', { name: 'Spending', exact: true });
+			await back.click();
+			await expect(asMember).toHaveURL(`${app.server.baseURL}/${first}/spending${query}`);
+			await expect(asMember.getByText(monthName(month))).toBeVisible();
+			await expect(asMember.getByRole('link', { name: 'All pets' })).toHaveAttribute(
+				'aria-current',
+				'page'
+			);
+			await expect(entries(asMember).filter({ hasText: pets[0] })).toContainText('$33.00');
+
+			// Opened from anywhere else, it goes back to the plain list.
+			await asMember.goto(`/${first}/spending/${id}`);
+			await expect(back).toHaveAttribute('href', `/${first}/spending`);
+		} finally {
+			cleanup(app, { pets });
+		}
+	});
+
+	test('each currency names its own breakdown', async ({ asMember, app }) => {
+		const pet = `Traveler ${Date.now()}`;
+		try {
+			const petId = await createCompanionViaUi(asMember, pet);
+			const cost = { companionId: petId, spentOn: todayUTC(), category: 'toys' };
+			insertExpense(app, { ...cost, amountMinor: 1400 });
+			insertExpense(app, { ...cost, amountMinor: 900, currency: 'EUR' });
+			await asMember.goto(`/${petId}/spending`);
+			for (const total of ['$14.00', '€9.00']) {
+				const breakdown = asMember.getByRole('region', {
+					name: `By category ${total}`,
+					exact: true
+				});
+				await expect(breakdown.getByRole('link')).toContainText(total);
+			}
+		} finally {
+			cleanup(app, { pets: [pet] });
 		}
 	});
 
@@ -438,13 +518,16 @@ test.describe('expenses', () => {
 			await expect(asMember).toHaveURL(new RegExp(`/${petId}/spending$`), { timeout: 8_000 });
 			await asMember.goto(`/${petId}/spending?period=all`);
 			await expect(entries(asMember)).toHaveCount(1);
-			await expect(entries(asMember).getByRole('link')).toHaveAttribute('href', path);
+			await expect(entries(asMember).getByRole('link')).toHaveAttribute(
+				'href',
+				`${path}?period=all`
+			);
 
 			// Removing the link brings the receipt field back and leaves the document alone.
 			await asMember.goto(`${path}/edit`);
 			await waitForHydration(asMember);
 			await asMember.getByRole('button', { name: 'Remove link' }).click();
-			await expect(asMember.locator('#expense-receipt')).toBeVisible();
+			await expect(asMember.locator('#expense-receipt')).toBeFocused();
 			await saveExpense(asMember);
 			await expect(asMember.getByRole('link', { name: 'Receipt: Big order' })).toHaveCount(0);
 			await asMember.goto(`/${petId}/documents`);
@@ -557,6 +640,93 @@ test.describe('expenses', () => {
 			await expect(entries(asMember)).toHaveCount(1);
 		} finally {
 			cleanup(app, { pets: [pet] });
+		}
+	});
+
+	test('an expired session keeps the form, and signing in elsewhere lets it save', async ({
+		app,
+		browser
+	}) => {
+		const pet = `Expired ${Date.now()}`;
+		const user = SEED.resetUser;
+		// Another spec changes this user's password; put the seeded one back.
+		const setUp = openDb(app);
+		setUp
+			.prepare(
+				'UPDATE users SET password_hash = (SELECT password_hash FROM users WHERE id = ?) WHERE id = ?'
+			)
+			.run(SEED.member.id, user.id);
+		setUp.close();
+		const ctx = await browser.newContext({ baseURL: app.server.baseURL });
+		const signIn = async (page: Page) => {
+			await page.goto('/auth/login');
+			await page.getByLabel('Username').fill(user.username);
+			await page.getByLabel('Password').fill(SEED.password);
+			await page.getByRole('button', { name: 'Sign in' }).click();
+			await expect(page).not.toHaveURL(/auth\/login/, { timeout: 10_000 });
+		};
+		try {
+			const page = await ctx.newPage();
+			await signIn(page);
+			const petId = await createCompanionViaUi(page, pet);
+			await openNewExpense(page, petId);
+			await page.locator('#expense-title').fill('Rope');
+			await amount(page).fill('14');
+			await category(page).selectOption('toys');
+			const receipt = page.locator('#expense-receipt');
+			await receipt.setInputFiles(pngUpload('receipt.png'));
+
+			const sqlite = openDb(app);
+			sqlite.prepare('UPDATE sessions SET expires_at = 1 WHERE user_id = ?').run(user.id);
+			sqlite.close();
+			await page.getByRole('button', { name: 'Save expense' }).click();
+			await expect(page.getByRole('alert')).toHaveText(
+				'You need to sign in again to save this. Sign in from another tab, then come back and save. What you entered is still here.'
+			);
+			await expect(page.locator('#expense-title')).toHaveValue('Rope');
+			await expect(amount(page)).toHaveValue('14');
+			await expect(receipt).toHaveValue(/receipt\.png$/);
+
+			await signIn(await ctx.newPage());
+			await saveExpense(page);
+			await expect(page.getByTestId('expense-total')).toHaveText('$14.00');
+			await expect(page.getByRole('link', { name: 'Receipt: Rope' })).toBeVisible();
+		} finally {
+			await ctx.close();
+			cleanup(app, { pets: [pet] });
+		}
+	});
+
+	test('a receipt over the body limit is named as the reason', async ({ browser }, testInfo) => {
+		const dir = path.join(REPO_ROOT, '.test-data', `spending-body-limit-${testInfo.testId}`);
+		const dbPath = createSeededDb(dir);
+		let server: AppServer | undefined;
+		try {
+			server = await startAppServer({ dbPath, env: { BODY_SIZE_LIMIT: '1M' } });
+			const ctx = await browser.newContext({ baseURL: server.baseURL });
+			const page = await ctx.newPage();
+			await page.goto('/auth/login');
+			await page.getByLabel('Username').fill(SEED.member.username);
+			await page.getByLabel('Password').fill(SEED.password);
+			await page.getByRole('button', { name: 'Sign in' }).click();
+			await expect(page.getByLabel('Username')).toHaveCount(0, { timeout: 10_000 });
+			await openNewExpense(page, SEED.companions.ein.id);
+			await amount(page).fill('14');
+			await category(page).selectOption('toys');
+			const { buffer, ...file } = pngUpload('receipt.png');
+			const large = Buffer.concat([buffer, Buffer.alloc(3 * 1024 * 1024)]);
+			await page.locator('#expense-receipt').setInputFiles({ ...file, buffer: large });
+			await page.getByRole('button', { name: 'Save expense' }).click();
+			await expect(page.getByRole('alert')).toHaveText(
+				'The file is too large to upload. Choose a smaller one and save again. What you entered is still here.'
+			);
+			await expect(amount(page)).toHaveValue('14');
+			await page.locator('#expense-receipt').setInputFiles(pngUpload('receipt.png'));
+			await saveExpense(page);
+			await ctx.close();
+		} finally {
+			await server?.stop();
+			fs.rmSync(dir, { recursive: true, force: true });
 		}
 	});
 
@@ -711,6 +881,13 @@ test.describe('expenses', () => {
 			await asMember.goto(`/${petId}/health?detailHealth=${eventId}`);
 			await expect(costs).toContainText('$212.00');
 			await expect(costs.getByRole('link', { name: visit })).toHaveAttribute('href', path);
+
+			// With its link gone, the event's place is taken by the note.
+			await asMember.goto(`${path}/edit`);
+			await waitForHydration(asMember);
+			await asMember.getByRole('button', { name: 'Remove link' }).click();
+			await expect(asMember.getByText('Linked health event')).toHaveCount(0);
+			await expect(asMember.locator('#expense-note')).toBeFocused();
 
 			archive(app, petId);
 			await asMember.goto(`/${petId}/health?detailHealth=${eventId}`);

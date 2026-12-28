@@ -1,11 +1,12 @@
 <script lang="ts">
+	import { page } from '$app/state';
 	import { ChevronLeft, Wallet } from '@lucide/svelte';
 	import { Card, CardContent } from '#lib/components/ui/card/index.js';
 	import PageHeader from '#lib/components/PageHeader.svelte';
 	import ExpenseForm from '#lib/components/spending/ExpenseForm.svelte';
 	import { t, getLocale } from '#lib/i18n/index.js';
 	import { expenseTitle } from '#lib/i18n/labels.js';
-	import type { ExpenseFormValues } from '#lib/spending.js';
+	import { listQuery, type ExpenseFormValues } from '#lib/spending.js';
 
 	let { data, form } = $props();
 	const locale = getLocale();
@@ -14,7 +15,9 @@
 		form && 'values' in form ? (form.values as ExpenseFormValues) : null
 	);
 	const title = $derived(expenseTitle(locale, data.expense));
-	const detailHref = $derived(`/${data.companion.id}/spending/${data.expense.id}`);
+	const detailHref = $derived(
+		`/${data.companion.id}/spending/${data.expense.id}${listQuery(page.url.searchParams)}`
+	);
 </script>
 
 <svelte:head>

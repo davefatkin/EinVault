@@ -1890,6 +1890,7 @@ const messages = {
 	'page.spending.emptyBody':
 		'Adicione o que gasta com {name} e veja para onde vai o dinheiro. Os custos das compras de provisões também aparecem aqui.',
 	'page.spending.emptyPeriod': 'Nada registado neste período.',
+	'page.spending.emptyCategory': 'Nada registado nesta categoria neste período.',
 	'page.spending.archivedNotice': '{name} está arquivado. Modo de leitura.',
 	'page.spending.showMore': 'Mostrar mais',
 	'page.spending.add': 'Adicionar despesa',
@@ -1970,6 +1971,10 @@ const messages = {
 	'error.expenseSaveFailed': 'Não foi possível guardar a despesa. Tente novamente.',
 	'error.expenseSaveUnconfirmed':
 		'Não foi possível confirmar se foi guardado. O que introduziu continua aqui, mas verifique a página Despesas antes de tentar novamente, caso já tenha sido guardado.',
+	'error.expenseSaveSignedOut':
+		'Tem de iniciar sessão novamente para guardar. Inicie sessão noutro separador, volte aqui e guarde. O que introduziu continua aqui.',
+	'error.expenseFileTooLarge':
+		'O ficheiro é demasiado grande para carregar. Escolha um mais pequeno e guarde novamente. O que introduziu continua aqui.',
 	'error.expenseLinkGone':
 		'O documento ou evento de saúde associado já não existe. Remova a associação e guarde novamente.',
 	'error.expenseLinkPet':

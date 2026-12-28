@@ -1918,6 +1918,7 @@ const messages = {
 	'page.spending.emptyBody':
 		'Zapisujte, kolik vás {name} stojí, a uvidíte, za co utrácíte. Zobrazí se tu i náklady na nákupy zásob.',
 	'page.spending.emptyPeriod': 'V tomto období není nic zapsáno.',
+	'page.spending.emptyCategory': 'V této kategorii není v tomto období nic zapsáno.',
 	'page.spending.archivedNotice': '{name} je v archivu. Zobrazeno v režimu pouze pro čtení.',
 	'page.spending.showMore': 'Zobrazit více',
 	'page.spending.add': 'Přidat výdaj',
@@ -1997,6 +1998,10 @@ const messages = {
 	'error.expenseSaveFailed': 'Výdaj se nepodařilo uložit. Zkuste to znovu.',
 	'error.expenseSaveUnconfirmed':
 		'Uložení se nepodařilo potvrdit. Zadané údaje tu zůstaly, ale než to zkusíte znovu, podívejte se na stránku Výdaje, jestli se výdaj přece jen neuložil.',
+	'error.expenseSaveSignedOut':
+		'Pro uložení se musíte znovu přihlásit. Přihlaste se na jiné kartě, vraťte se sem a uložte. Zadané údaje tu zůstaly.',
+	'error.expenseFileTooLarge':
+		'Soubor je příliš velký a nelze ho nahrát. Vyberte menší a uložte znovu. Zadané údaje tu zůstaly.',
 	'error.expenseLinkGone':
 		'Propojený dokument nebo zdravotní událost už neexistuje. Odeberte propojení a uložte znovu.',
 	'error.expenseLinkPet':

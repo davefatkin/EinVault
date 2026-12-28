@@ -30,7 +30,8 @@
 				height: scale.heights[i],
 				narrow: name({ month: 'narrow' }),
 				short: name({ month: 'short' }),
-				label: `${name({ month: 'long', year: 'numeric' })}: ${formatMoney(amountMinor, currency, locale)}`
+				name: name({ month: 'long', year: 'numeric' }),
+				amount: formatMoney(amountMinor, currency, locale)
 			};
 		})
 	);
@@ -68,16 +69,20 @@
 			<li class="min-w-0">
 				<!-- A month still to come has nothing to open. -->
 				{#if bar.ym <= currentMonth}
+					{@const label = `${bar.name}: ${bar.amount}`}
 					<a
 						href={monthHref(bar.ym)}
-						aria-label={bar.label}
-						title={bar.label}
+						aria-label={label}
+						title={label}
 						class="group block rounded-md text-muted-foreground transition-colors hover:bg-accent/60 hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
 					>
 						{@render column(bar)}
 					</a>
 				{:else}
-					<div class="text-muted-foreground/60">{@render column(bar)}</div>
+					<div class="text-muted-foreground">
+						<span class="sr-only">{bar.name}</span>
+						{@render column(bar)}
+					</div>
 				{/if}
 			</li>
 		{/each}

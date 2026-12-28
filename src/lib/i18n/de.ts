@@ -1899,6 +1899,7 @@ const messages = {
 	'page.spending.emptyBody':
 		'Trage ein, was du für {name} ausgibst, und sieh, wohin das Geld geht. Kosten aus Vorratskäufen erscheinen hier ebenfalls.',
 	'page.spending.emptyPeriod': 'In diesem Zeitraum ist nichts eingetragen.',
+	'page.spending.emptyCategory': 'In dieser Kategorie ist in diesem Zeitraum nichts eingetragen.',
 	'page.spending.archivedNotice': '{name} ist archiviert. Nur-Lese-Modus.',
 	'page.spending.showMore': 'Mehr anzeigen',
 	'page.spending.add': 'Ausgabe hinzufügen',
@@ -1980,6 +1981,10 @@ const messages = {
 	'error.expenseSaveFailed': 'Die Ausgabe konnte nicht gespeichert werden. Versuch es noch einmal.',
 	'error.expenseSaveUnconfirmed':
 		'Das Speichern konnte nicht bestätigt werden. Deine Eingaben sind noch da. Sieh aber auf der Ausgaben-Seite nach, bevor du es noch einmal versuchst, falls es doch geklappt hat.',
+	'error.expenseSaveSignedOut':
+		'Zum Speichern musst du dich erneut anmelden. Melde dich in einem anderen Tab an, komm hierher zurück und speichere. Deine Eingaben sind noch da.',
+	'error.expenseFileTooLarge':
+		'Die Datei ist zu groß zum Hochladen. Wähle eine kleinere und speichere erneut. Deine Eingaben sind noch da.',
 	'error.expenseLinkGone':
 		'Das verknüpfte Dokument oder Gesundheitsereignis gibt es nicht mehr. Entferne die Verknüpfung und speichere erneut.',
 	'error.expenseLinkPet':

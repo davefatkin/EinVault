@@ -5,8 +5,17 @@
 	import type { SpendingRowView } from '#lib/spending.js';
 
 	// One expense or supply purchase in the entries list.
-	let { row, showYear, showPets }: { row: SpendingRowView; showYear: boolean; showPets: boolean } =
-		$props();
+	let {
+		row,
+		showYear,
+		showPets,
+		listQuery
+	}: {
+		row: SpendingRowView;
+		showYear: boolean;
+		showPets: boolean;
+		listQuery: string; // added to an expense's link, so its page can lead back here
+	} = $props();
 	const locale = getLocale();
 
 	const date = $derived(
@@ -24,18 +33,19 @@
 	});
 	const amount = $derived(shareLabel(locale, row.shownMinor, row.fullMinor, row.currency));
 	const title = $derived(row.title || categories);
+	const href = $derived(row.href && row.source === 'expense' ? row.href + listQuery : row.href);
 </script>
 
 <div
-	class="relative flex items-baseline gap-4 px-4 py-3 text-sm sm:px-5 {row.href
+	class="relative flex items-baseline gap-4 px-4 py-3 text-sm sm:px-5 {href
 		? 'transition-colors hover:bg-accent/40'
 		: ''}"
 >
 	<div class="min-w-0 flex-1 space-y-0.5">
-		{#if row.href}
+		{#if href}
 			<!-- The link covers the whole row, for an easier tap. -->
 			<a
-				href={row.href}
+				{href}
 				class="font-medium text-foreground wrap-anywhere after:absolute after:inset-0 after:content-[''] hover:underline focus-visible:outline-none focus-visible:after:ring-2 focus-visible:after:ring-inset focus-visible:after:ring-ring"
 			>
 				{title}

@@ -1889,6 +1889,7 @@ const messages = {
 	'page.spending.emptyBody':
 		'Añade lo que gastas en {name} y mira en qué se va. Los costos de las compras de suministros también aparecen aquí.',
 	'page.spending.emptyPeriod': 'No hay nada registrado en este período.',
+	'page.spending.emptyCategory': 'No hay nada registrado en esta categoría en este período.',
 	'page.spending.archivedNotice': '{name} está archivado. Modo de solo lectura.',
 	'page.spending.showMore': 'Mostrar más',
 	'page.spending.add': 'Añadir gasto',
@@ -1970,6 +1971,10 @@ const messages = {
 	'error.expenseSaveFailed': 'No se pudo guardar el gasto. Inténtalo de nuevo.',
 	'error.expenseSaveUnconfirmed':
 		'No se pudo confirmar si se guardó. Lo que escribiste sigue aquí, pero revisa la página de Gastos antes de volver a intentarlo, por si ya se guardó.',
+	'error.expenseSaveSignedOut':
+		'Tienes que iniciar sesión de nuevo para guardar esto. Inicia sesión en otra pestaña, vuelve aquí y guarda. Lo que escribiste sigue aquí.',
+	'error.expenseFileTooLarge':
+		'El archivo es demasiado grande para subirlo. Elige uno más pequeño y vuelve a guardar. Lo que escribiste sigue aquí.',
 	'error.expenseLinkGone':
 		'El documento o evento de salud vinculado ya no existe. Quita el vínculo y vuelve a guardar.',
 	'error.expenseLinkPet':

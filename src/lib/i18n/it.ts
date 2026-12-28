@@ -1884,6 +1884,7 @@ const messages = {
 	'page.spending.emptyBody':
 		'Aggiungi quanto spendi per {name} e guarda dove vanno i soldi. Qui compaiono anche i costi degli acquisti di scorte.',
 	'page.spending.emptyPeriod': 'Nessuna spesa registrata in questo periodo.',
+	'page.spending.emptyCategory': 'Nessuna spesa registrata in questa categoria in questo periodo.',
 	'page.spending.archivedNotice': '{name} è archiviato. Visualizzazione in sola lettura.',
 	'page.spending.showMore': 'Mostra altro',
 	'page.spending.add': 'Aggiungi spesa',
@@ -1965,6 +1966,10 @@ const messages = {
 	'error.expenseSaveFailed': 'Non è stato possibile salvare la spesa. Riprova.',
 	'error.expenseSaveUnconfirmed':
 		'Non è stato possibile confermare il salvataggio. I dati inseriti sono ancora qui, ma controlla la pagina Spese prima di riprovare, nel caso sia andato a buon fine.',
+	'error.expenseSaveSignedOut':
+		"Per salvare devi accedere di nuovo. Accedi da un'altra scheda, poi torna qui e salva. I dati inseriti sono ancora qui.",
+	'error.expenseFileTooLarge':
+		'Il file è troppo grande per essere caricato. Scegline uno più piccolo e salva di nuovo. I dati inseriti sono ancora qui.',
 	'error.expenseLinkGone':
 		"Il documento o l'evento di salute collegato non esiste più. Rimuovi il collegamento e salva di nuovo.",
 	'error.expenseLinkPet':

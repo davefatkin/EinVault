@@ -1897,6 +1897,7 @@ const messages = {
 	'page.spending.emptyBody':
 		"Ajoutez ce que vous dépensez pour {name} et voyez où va l'argent. Les coûts des achats de fournitures apparaissent aussi ici.",
 	'page.spending.emptyPeriod': "Rien n'est enregistré pour cette période.",
+	'page.spending.emptyCategory': "Rien n'est enregistré dans cette catégorie pour cette période.",
 	'page.spending.archivedNotice': '{name} est archivé. Mode lecture seule.',
 	'page.spending.showMore': 'Afficher plus',
 	'page.spending.add': 'Ajouter une dépense',
@@ -1978,6 +1979,10 @@ const messages = {
 	'error.expenseSaveFailed': "La dépense n'a pas pu être enregistrée. Réessayez.",
 	'error.expenseSaveUnconfirmed':
 		"L'enregistrement n'a pas pu être confirmé. Votre saisie est toujours là, mais vérifiez la page Dépenses avant de réessayer, au cas où il aurait abouti.",
+	'error.expenseSaveSignedOut':
+		'Vous devez vous reconnecter pour enregistrer. Connectez-vous dans un autre onglet, puis revenez ici et enregistrez. Votre saisie est toujours là.',
+	'error.expenseFileTooLarge':
+		'Le fichier est trop volumineux pour être envoyé. Choisissez-en un plus petit et enregistrez à nouveau. Votre saisie est toujours là.',
 	'error.expenseLinkGone':
 		"Le document ou l'événement de santé lié n'existe plus. Retirez le lien et enregistrez à nouveau.",
 	'error.expenseLinkPet':

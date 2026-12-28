@@ -30,6 +30,7 @@
 	const heading = 'mb-1 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground';
 </script>
 
+<!-- The total is part of each region's name, since the page repeats them per currency. -->
 <!-- The bar repeats the percentage beside it, so it is hidden from screen readers. -->
 {#snippet share(label: string, amountMinor: number, percent: number)}
 	<span class="flex flex-wrap items-baseline gap-x-3">
@@ -67,7 +68,7 @@
 
 	{#if report.categories.length > 0}
 		<div class="min-w-0 space-y-5">
-			<section aria-labelledby="{id}-categories">
+			<section aria-labelledby="{id}-categories {id}-total">
 				<h2 id="{id}-categories" class={heading}>
 					{t(locale, 'page.spending.byCategory')}
 				</h2>
@@ -95,7 +96,7 @@
 				</ul>
 			</section>
 			{#if report.companions.length > 0}
-				<section aria-labelledby="{id}-pets">
+				<section aria-labelledby="{id}-pets {id}-total">
 					<h2 id="{id}-pets" class={heading}>
 						{t(locale, 'page.spending.byPet')}
 					</h2>

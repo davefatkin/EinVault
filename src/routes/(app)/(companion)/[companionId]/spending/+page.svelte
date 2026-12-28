@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { page } from '$app/state';
 	import { ChevronLeft, ChevronRight, Plus, Wallet } from '@lucide/svelte';
 	import { Button } from '#lib/components/ui/button/index.js';
 	import PageHeader from '#lib/components/PageHeader.svelte';
@@ -9,13 +10,16 @@
 	import { formatYmd } from '#lib/date.js';
 	import { t, getLocale } from '#lib/i18n/index.js';
 	import { expenseCategoryLabel } from '#lib/i18n/labels.js';
-	import { periodQuery, switchPeriod, type Period } from '#lib/spending.js';
+	import { listQuery, periodQuery, switchPeriod, type Period } from '#lib/spending.js';
 
 	let { data } = $props();
 	const locale = getLocale();
 
 	const canEdit = $derived(data.companion.isActive !== false);
 	const newHref = $derived(`/${data.companion.id}/spending/new`);
+
+	// What an expense's page needs to come back to this list.
+	const query = $derived(listQuery(page.url.searchParams));
 
 	/** Every link on the page: `show` is left out unless asked for, so other changes reset it. */
 	function pageHref(
@@ -212,14 +216,20 @@
 					{/if}
 				</div>
 				{#if data.rows.length === 0}
+					<!-- The period has costs, so only the category filter can leave nothing. -->
 					<p class="rounded-2xl border bg-card px-5 py-4 text-sm text-muted-foreground">
-						{t(locale, 'page.spending.emptyPeriod')}
+						{t(locale, 'page.spending.emptyCategory')}
 					</p>
 				{:else}
 					<ul class="divide-y divide-border overflow-hidden rounded-2xl border bg-card">
 						{#each data.rows as row (row.key)}
 							<li>
-								<SpendingRow {row} showYear={data.period.kind === 'all'} showPets={data.allPets} />
+								<SpendingRow
+									{row}
+									showYear={data.period.kind === 'all'}
+									showPets={data.allPets}
+									listQuery={query}
+								/>
 							</li>
 						{/each}
 					</ul>

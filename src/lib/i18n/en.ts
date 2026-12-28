@@ -1857,6 +1857,7 @@ const messages = {
 	'page.spending.emptyBody':
 		'Add what you spend on {name} and see where it goes. Costs from supply purchases show up here too.',
 	'page.spending.emptyPeriod': 'Nothing recorded in this period.',
+	'page.spending.emptyCategory': 'Nothing in this category in this period.',
 	'page.spending.archivedNotice': '{name} is archived. Viewing in read-only mode.',
 	'page.spending.showMore': 'Show more',
 	'page.spending.add': 'Add expense',
@@ -1934,6 +1935,10 @@ const messages = {
 	'error.expenseSaveFailed': "Couldn't save the expense. Try again.",
 	'error.expenseSaveUnconfirmed':
 		"Couldn't confirm the save. What you entered is still here, but check the Spending page before trying again, in case it went through.",
+	'error.expenseSaveSignedOut':
+		'You need to sign in again to save this. Sign in from another tab, then come back and save. What you entered is still here.',
+	'error.expenseFileTooLarge':
+		'The file is too large to upload. Choose a smaller one and save again. What you entered is still here.',
 	'error.expenseLinkGone':
 		'The linked document or health event no longer exists. Remove the link and save again.',
 	'error.expenseLinkPet':
