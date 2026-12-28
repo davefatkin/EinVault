@@ -329,6 +329,7 @@
 											variant="soft"
 											size="icon-sm"
 											aria-label={t(locale, 'page.spending.addCostTo', { title: doc.title })}
+											title={t(locale, 'page.spending.addCost')}
 										>
 											<Wallet class="h-4 w-4" />
 										</Button>
@@ -338,6 +339,7 @@
 										variant="soft"
 										size="icon-sm"
 										aria-label={t(locale, 'page.documents.download')}
+										title={t(locale, 'page.documents.download')}
 									>
 										<Download class="h-4 w-4" />
 									</Button>
@@ -346,6 +348,7 @@
 										variant="soft"
 										size="icon-sm"
 										aria-label={t(locale, 'page.documents.editTitle')}
+										title={t(locale, 'page.documents.editTitle')}
 										onclick={() => startEdit(doc)}
 									>
 										<Pencil class="h-4 w-4" />
@@ -355,6 +358,7 @@
 										variant="softDestructive"
 										size="icon-sm"
 										aria-label={t(locale, 'page.documents.delete')}
+										title={t(locale, 'page.documents.delete')}
 										onclick={() => (deleteTarget = doc)}
 									>
 										<Trash2 class="h-4 w-4" />
