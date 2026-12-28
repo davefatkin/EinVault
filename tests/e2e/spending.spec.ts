@@ -42,7 +42,7 @@ function cleanup(app: AppWorker, made: { pets: string[]; supplies?: string[] }) 
 /** Puts a one-line expense for one pet straight into the worker's DB and returns its id. */
 function insertExpense(
 	app: AppWorker,
-	opts: { companionId: string; spentOn: string; category: string; amountMinor: number }
+	opts: { companionId: string | string[]; spentOn: string; category: string; amountMinor: number }
 ) {
 	const id = `e2e-expense-${Date.now()}-${Math.random().toString(36).slice(2)}`;
 	const sqlite = openDb(app);
@@ -55,9 +55,10 @@ function insertExpense(
 				'INSERT INTO expense_lines (id, expense_id, category, amount_minor, position) VALUES (?, ?, ?, ?, 0)'
 			)
 			.run(`${id}-line`, id, opts.category, opts.amountMinor);
-		sqlite
-			.prepare('INSERT INTO expense_companions (expense_id, companion_id) VALUES (?, ?)')
-			.run(id, opts.companionId);
+		const addPet = sqlite.prepare(
+			'INSERT INTO expense_companions (expense_id, companion_id) VALUES (?, ?)'
+		);
+		for (const companionId of [opts.companionId].flat()) addPet.run(id, companionId);
 	} finally {
 		sqlite.close();
 	}
@@ -118,7 +119,7 @@ test.describe('spending page', () => {
 		try {
 			const petId = await createCompanionViaUi(asMember, pet);
 
-			// With nothing recorded there is only the empty state, no controls.
+			// With nothing recorded there is only the empty state, no period controls.
 			await asMember.goto(`/${petId}/spending`);
 			await expect(asMember.getByText('No costs yet')).toBeVisible();
 			await expect(asMember.getByRole('link', { name: 'All time' })).toHaveCount(0);
@@ -202,6 +203,101 @@ test.describe('spending page', () => {
 			await expect(asMember).not.toHaveURL(/category=/);
 		} finally {
 			cleanup(app, { pets: [pet] });
+		}
+	});
+
+	test('all pets lists a shared cost once and splits it by pet', async ({ asMember, app }) => {
+		const stamp = Date.now();
+		const pets = [`Pack A ${stamp}`, `Pack B ${stamp}`];
+		try {
+			const first = await createCompanionViaUi(asMember, pets[0]);
+			const second = await createCompanionViaUi(asMember, pets[1]);
+			insertExpense(app, {
+				companionId: [first, second],
+				spentOn: todayUTC(),
+				category: 'boarding',
+				amountMinor: 2000
+			});
+			insertExpense(app, {
+				companionId: second,
+				spentOn: todayUTC(),
+				category: 'toys',
+				amountMinor: 500
+			});
+
+			// Other tests' costs are in the all-pets view too, so only these pets' own are checked.
+			await asMember.goto(`/${first}/spending?category=boarding&show=2`);
+			await waitForHydration(asMember);
+			const scope = asMember.getByRole('navigation', { name: 'Whose costs' });
+			const onlyPet = scope.getByRole('link', { name: pets[0] });
+			const allPets = scope.getByRole('link', { name: 'All pets' });
+			await expect(onlyPet).toHaveAttribute('aria-current', 'page');
+			await expect(asMember.getByRole('region', { name: 'By pet' })).toHaveCount(0);
+
+			await allPets.click();
+			await expect(asMember).toHaveURL(/\?period=year&at=\d{4}&pets=all&category=boarding$/);
+			await expect(allPets).toHaveAttribute('aria-current', 'page');
+			const shared = entries(asMember).filter({ hasText: pets[0] });
+			await expect(shared).toHaveCount(1);
+			await expect(shared).toContainText(`${pets[0]} and ${pets[1]}`);
+			await expect(shared).toContainText('$20.00');
+			await expect(shared).not.toContainText(' of ');
+
+			const byPet = asMember.getByRole('region', { name: 'By pet' }).getByRole('listitem');
+			await expect(byPet.filter({ hasText: pets[0] })).toContainText('$10.00');
+			await expect(byPet.filter({ hasText: pets[1] })).toContainText('$15.00');
+			await expect(byPet.getByRole('link')).toHaveCount(0);
+
+			await asMember.getByRole('link', { name: 'Month', exact: true }).click();
+			await expect(asMember).toHaveURL(/period=month&at=[\d-]+&pets=all&category=boarding$/);
+			await asMember.getByRole('link', { name: 'Show all categories' }).click();
+			await expect(asMember).toHaveURL(/pets=all$/);
+
+			await onlyPet.click();
+			await expect(asMember).toHaveURL(/period=month&at=[\d-]+$/);
+			await expect(asMember.getByTestId('spending-total')).toHaveText('$10.00');
+		} finally {
+			cleanup(app, { pets });
+		}
+	});
+
+	test('a pet with no costs can still reach all pets, read-only once archived', async ({
+		asMember,
+		app
+	}) => {
+		const stamp = Date.now();
+		const pets = [`Idle ${stamp}`, `Busy ${stamp}`];
+		try {
+			const idle = await createCompanionViaUi(asMember, pets[0]);
+			const busy = await createCompanionViaUi(asMember, pets[1]);
+			insertExpense(app, {
+				companionId: busy,
+				spentOn: todayUTC(),
+				category: 'toys',
+				amountMinor: 500
+			});
+
+			await asMember.goto(`/${idle}/spending`);
+			await waitForHydration(asMember);
+			await expect(asMember.getByText('No costs yet')).toBeVisible();
+			await asMember.getByRole('link', { name: 'All pets' }).click();
+			await expect(entries(asMember).filter({ hasText: pets[1] })).toContainText('$5.00');
+			await expect(asMember.getByRole('link', { name: 'Add expense' })).toHaveAttribute(
+				'href',
+				`/${idle}/spending/new`
+			);
+
+			const sqlite = openDb(app);
+			try {
+				sqlite.prepare('UPDATE companions SET is_active = 0 WHERE id = ?').run(idle);
+			} finally {
+				sqlite.close();
+			}
+			await asMember.reload();
+			await expect(entries(asMember).filter({ hasText: pets[1] })).toBeVisible();
+			await expect(asMember.getByRole('link', { name: 'Add expense' })).toHaveCount(0);
+		} finally {
+			cleanup(app, { pets });
 		}
 	});
 

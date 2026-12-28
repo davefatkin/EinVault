@@ -18,11 +18,25 @@
 	const newHref = $derived(`/${data.companion.id}/spending/new`);
 
 	/** Every link on the page: `show` is left out unless asked for, so other changes reset it. */
-	function pageHref(period: Period, category: ExpenseCategory | null, show?: number): string {
-		return [`?${periodQuery(period)}`, category && `category=${category}`, show && `show=${show}`]
+	function pageHref(
+		period: Period,
+		category: ExpenseCategory | null,
+		{ show, allPets = data.allPets }: { show?: number; allPets?: boolean } = {}
+	): string {
+		return [
+			`?${periodQuery(period)}`,
+			allPets && 'pets=all',
+			category && `category=${category}`,
+			show && `show=${show}`
+		]
 			.filter(Boolean)
 			.join('&');
 	}
+
+	const scopes = $derived([
+		{ allPets: false, label: data.companion.name },
+		{ allPets: true, label: t(locale, 'page.spending.allPets') }
+	]);
 
 	const KINDS = [
 		{ kind: 'month', labelKey: 'page.spending.periodMonth' },
@@ -42,6 +56,27 @@
 <svelte:head>
 	<title>{t(locale, 'page.spending.title')} | {data.companion.name} | EinVault</title>
 </svelte:head>
+
+<!-- One choice of a set, shared by the pet switch and the period control. -->
+{#snippet segment(
+	href: string,
+	label: string,
+	current: boolean,
+	aria: 'page' | 'true',
+	fit = 'min-w-0 wrap-anywhere'
+)}
+	<a
+		{href}
+		aria-current={current ? aria : undefined}
+		data-sveltekit-noscroll
+		data-sveltekit-keepfocus
+		class="flex min-h-9 items-center rounded-lg px-3 py-1 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-card {fit} {current
+			? 'bg-primary text-primary-foreground'
+			: 'text-muted-foreground hover:bg-accent hover:text-foreground'}"
+	>
+		{label}
+	</a>
+{/snippet}
 
 {#snippet step(target: Period | null, label: string, Icon: typeof ChevronLeft)}
 	{#if target}
@@ -82,6 +117,24 @@
 		{/snippet}
 	</PageHeader>
 
+	{#if data.severalPets}
+		<nav
+			aria-label={t(locale, 'page.spending.scopeLabel')}
+			class="flex w-fit max-w-full rounded-xl border border-border bg-card p-1"
+		>
+			{#each scopes as { allPets, label } (allPets)}
+				{@render segment(
+					pageHref(data.period, data.category, { allPets }),
+					label,
+					data.allPets === allPets,
+					'page',
+					// A long pet name wraps; "All pets" stays on one line.
+					allPets ? 'shrink-0' : undefined
+				)}
+			{/each}
+		</nav>
+	{/if}
+
 	{#if !data.hasCosts}
 		<EmptyState
 			tint="teal"
@@ -99,18 +152,12 @@
 		<div class="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
 			<div class="inline-flex rounded-xl border border-border bg-card p-1">
 				{#each KINDS as { kind, labelKey } (kind)}
-					{@const current = data.period.kind === kind}
-					<a
-						href={pageHref(switchPeriod(data.period, kind, data.today), data.category)}
-						aria-current={current ? 'true' : undefined}
-						data-sveltekit-noscroll
-						data-sveltekit-keepfocus
-						class="flex min-h-9 items-center rounded-lg px-3 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-card {current
-							? 'bg-primary text-primary-foreground'
-							: 'text-muted-foreground hover:bg-accent hover:text-foreground'}"
-					>
-						{t(locale, labelKey)}
-					</a>
+					{@render segment(
+						pageHref(switchPeriod(data.period, kind, data.today), data.category),
+						t(locale, labelKey),
+						data.period.kind === kind,
+						'true'
+					)}
 				{/each}
 			</div>
 			{#if periodLabel}
@@ -171,7 +218,9 @@
 				{:else}
 					<ul class="divide-y divide-border overflow-hidden rounded-2xl border bg-card">
 						{#each data.rows as row (row.key)}
-							<li><SpendingRow {row} showYear={data.period.kind === 'all'} /></li>
+							<li>
+								<SpendingRow {row} showYear={data.period.kind === 'all'} showPets={data.allPets} />
+							</li>
 						{/each}
 					</ul>
 					{#if data.moreRows}
@@ -179,7 +228,7 @@
 							<Button
 								variant="soft"
 								size="sm"
-								href={pageHref(data.period, data.category, data.moreRows)}
+								href={pageHref(data.period, data.category, { show: data.moreRows })}
 								data-sveltekit-noscroll
 							>
 								{t(locale, 'page.spending.showMore')}

@@ -125,7 +125,7 @@ export type CurrencyReport = {
 	currency: string;
 	totalMinor: number;
 	categories: { category: ExpenseCategory; amountMinor: number; percent: number }[]; // percent is 0-100, unrounded
-	companions: { id: string; name: string; amountMinor: number }[]; // empty in the pet view
+	companions: { id: string; name: string; amountMinor: number; percent: number }[]; // empty in the pet view
 	months: number[] | null; // 12 totals for a year period, else null
 };
 export type SpendingRowView = Omit<SpendingEntry, 'lines' | 'createdAt'> & {
@@ -161,7 +161,8 @@ function currencyReport(currency: string, totals: Totals): CurrencyReport {
 		companions: [...totals.pets]
 			.map(([id, pet]) => ({ id, name: pet.name, amountMinor: pet.amount }))
 			.filter((c) => c.amountMinor > 0)
-			.sort((x, y) => y.amountMinor - x.amountMinor || x.name.localeCompare(y.name)),
+			.sort((x, y) => y.amountMinor - x.amountMinor || x.name.localeCompare(y.name))
+			.map((c) => ({ ...c, percent: (c.amountMinor / totals.total) * 100 })),
 		months: totals.months
 	};
 }

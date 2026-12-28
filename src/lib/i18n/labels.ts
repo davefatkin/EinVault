@@ -114,6 +114,11 @@ export function expenseTitle(
 	);
 }
 
+/** The pets a cost is for, as one list. */
+export function petNames(locale: Locale, pets: { name: string }[]): string {
+	return new Intl.ListFormat(locale, { type: 'conjunction' }).format(pets.map((p) => p.name));
+}
+
 /** "$10.00 of $20.00", or just the amount when the pet pays all of it. */
 export function shareLabel(
 	locale: Locale,

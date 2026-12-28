@@ -246,11 +246,28 @@ describe('buildReport', () => {
 		const { currencies, rows } = report({ companionId: null });
 		expect(currencies[0].totalMinor).toBe(29601);
 		expect(currencies[0].companions).toEqual([
-			{ id: 'a', name: 'Ein', amountMinor: 25401 },
-			{ id: 'b', name: 'Zuri', amountMinor: 4200 }
+			{ id: 'a', name: 'Ein', amountMinor: 25401, percent: (25401 / 29601) * 100 },
+			{ id: 'b', name: 'Zuri', amountMinor: 4200, percent: (4200 / 29601) * 100 }
 		]);
 		expect(rows.filter((r) => r.key === 'E1')).toEqual([
 			expect.objectContaining({ shownMinor: 8401, fullMinor: 8401 })
+		]);
+	});
+
+	it("gives each pet's share as a percentage of its own currency's total", () => {
+		const euro = entry('P', '2026-05-05', [{ category: 'food', amountMinor: 400 }], [b], {
+			currency: 'EUR'
+		});
+		const { currencies } = report({ companionId: null }, [e4, e1, euro]);
+		expect(currencies.map((c) => c.companions.map((p) => [p.name, p.percent]))).toEqual([
+			[
+				['Ein', (4201 / 8401) * 100],
+				['Zuri', (4200 / 8401) * 100]
+			],
+			[
+				['Ein', (900 / 1300) * 100],
+				['Zuri', (400 / 1300) * 100]
+			]
 		]);
 	});
 
@@ -346,7 +363,7 @@ describe('buildReport', () => {
 			}
 		]);
 		const [usd] = report({ companionId: null }, [penny]).currencies;
-		expect(usd.companions).toEqual([{ id: 'a', name: 'Ein', amountMinor: 1 }]);
+		expect(usd.companions).toEqual([{ id: 'a', name: 'Ein', amountMinor: 1, percent: 100 }]);
 	});
 
 	it('sorts rows by date, then creation, newest first', () => {

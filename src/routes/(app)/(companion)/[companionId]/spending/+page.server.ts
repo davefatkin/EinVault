@@ -3,7 +3,7 @@ import type { PageServerLoad } from './$types';
 import { EXPENSE_CATEGORIES } from '#lib/activityTypes.js';
 import { localDateISO } from '#lib/date.js';
 import { getAppSettings } from '#lib/server/app-settings.js';
-import { loadSpendingEntries } from '#lib/server/spending.js';
+import { hasSeveralPets, loadSpendingEntries } from '#lib/server/spending.js';
 import {
 	buildReport,
 	hasNextPeriod,
@@ -28,13 +28,17 @@ export const load: PageServerLoad = async ({ params, locals, parent, url }) => {
 		MAX_ROW_PAGES
 	);
 
+	// With one pet there is nothing to switch to, so `pets` is ignored.
+	const severalPets = await hasSeveralPets();
+	const allPets = severalPets && url.searchParams.get('pets') === 'all';
+
 	const [entries, { currency }] = await Promise.all([
-		loadSpendingEntries({ companionId: params.companionId, allPets: false }),
+		loadSpendingEntries({ companionId: params.companionId, allPets }),
 		getAppSettings()
 	]);
 	const { currencies, rows } = buildReport(entries, {
 		period,
-		companionId: params.companionId,
+		companionId: allPets ? null : params.companionId,
 		category,
 		appCurrency: currency
 	});
@@ -45,6 +49,8 @@ export const load: PageServerLoad = async ({ params, locals, parent, url }) => {
 		today,
 		period,
 		category,
+		severalPets,
+		allPets,
 		previous: hasPreviousPeriod(period, oldest) ? shiftPeriod(period, -1) : null,
 		next: hasNextPeriod(period, today) ? shiftPeriod(period, 1) : null,
 		// False only when nothing was ever recorded, whatever the period.

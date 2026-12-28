@@ -16,7 +16,7 @@
 	import ConfirmDialog from '#lib/components/ConfirmDialog.svelte';
 	import { formatDateOnly } from '#lib/date.js';
 	import { t, getLocale } from '#lib/i18n/index.js';
-	import { expenseCategoryLabel, expenseTitle, shareLabel } from '#lib/i18n/labels.js';
+	import { expenseCategoryLabel, expenseTitle, petNames, shareLabel } from '#lib/i18n/labels.js';
 	import { formatMoney } from '#lib/money.js';
 
 	let { data, form } = $props();
@@ -27,11 +27,7 @@
 	const canEdit = $derived(data.companion.isActive !== false);
 	const title = $derived(expenseTitle(locale, expense));
 	const split = $derived(expense.lines.length > 1);
-	const pets = $derived(
-		new Intl.ListFormat(locale, { type: 'conjunction' }).format(
-			expense.companions.map((c) => c.name)
-		)
-	);
+	const pets = $derived(petNames(locale, expense.companions));
 
 	let confirmDelete = $state(false);
 	let deleteForm = $state<HTMLFormElement | null>(null);

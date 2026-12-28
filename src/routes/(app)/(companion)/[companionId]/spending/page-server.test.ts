@@ -1,4 +1,4 @@
-import { beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { db, schema } from '#lib/server/db/index.js';
 import { localDateISO } from '#lib/date.js';
 import { load } from './+page.server';
@@ -31,6 +31,24 @@ function open(companionId: string, query = '', role = 'member') {
 		url: new URL(`http://localhost/${companionId}/spending${query}`)
 	} as never) as Promise<Data>;
 }
+
+// Runs before the other pets exist, and leaves none behind.
+describe('spending page load with one pet', () => {
+	beforeAll(async () => {
+		await pet('sp-solo');
+		await expense('sp-solo', today);
+	});
+	afterAll(async () => {
+		await db.delete(schema.expenses);
+		await db.delete(schema.companions);
+	});
+
+	it('ignores pets=all', async () => {
+		const solo = await open('sp-solo', '?pets=all');
+		expect(solo).toMatchObject({ severalPets: false, allPets: false });
+		expect(solo.currencies[0].companions).toEqual([]);
+	});
+});
 
 describe('spending page load', () => {
 	beforeAll(async () => {
@@ -65,6 +83,23 @@ describe('spending page load', () => {
 		const gap = await open('sp-pet', `?period=year&at=${thisYear - 1}`);
 		expect(gap).toMatchObject({ hasCosts: true, currencies: [], rows: [] });
 		expect((await open('sp-none')).hasCosts).toBe(false);
+	});
+
+	it('covers every pet with pets=all, back to the oldest entry of any', async () => {
+		expect(await open('sp-many')).toMatchObject({
+			severalPets: true,
+			allPets: false,
+			previous: null
+		});
+		const many = await open('sp-many', '?pets=all');
+		expect(many.allPets).toBe(true);
+		expect(many.previous).toEqual({ kind: 'year', year: thisYear - 1 });
+		expect(many.currencies[0].companions.map((c: { id: string }) => c.id)).toEqual([
+			'sp-many',
+			'sp-pet'
+		]);
+		expect((await open('sp-none', '?pets=all')).hasCosts).toBe(true);
+		expect((await open('sp-pet', '?pets=other')).allPets).toBe(false);
 	});
 
 	it('filters the entries by a known category and ignores any other', async () => {

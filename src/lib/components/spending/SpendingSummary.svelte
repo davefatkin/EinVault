@@ -27,12 +27,13 @@
 
 	// Shares can round down to nothing, which leaves a total of 0 and nothing to chart.
 	const months = $derived(report.totalMinor > 0 ? report.months : null);
+	const heading = 'mb-1 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground';
 </script>
 
 <!-- The bar repeats the percentage beside it, so it is hidden from screen readers. -->
 {#snippet share(label: string, amountMinor: number, percent: number)}
 	<span class="flex flex-wrap items-baseline gap-x-3">
-		<span class="min-w-0 break-words text-sm font-medium text-foreground">{label}</span>
+		<span class="min-w-0 wrap-anywhere text-sm font-medium text-foreground">{label}</span>
 		<span class="ml-auto flex items-baseline gap-2 text-sm tabular-nums">
 			<span class="text-foreground">{formatMoney(amountMinor, report.currency, locale)}</span>
 			<span class="min-w-11 text-right text-muted-foreground">
@@ -65,35 +66,48 @@
 	</div>
 
 	{#if report.categories.length > 0}
-		<section class="min-w-0" aria-labelledby="{id}-categories">
-			<h2
-				id="{id}-categories"
-				class="mb-1 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground"
-			>
-				{t(locale, 'page.spending.byCategory')}
-			</h2>
-			<ul class="-mx-2">
-				{#each report.categories as row (row.category)}
-					{@const current = row.category === category}
-					<li>
-						<a
-							href={categoryHref(row.category)}
-							aria-current={current ? 'true' : undefined}
-							data-sveltekit-noscroll
-							data-sveltekit-keepfocus
-							class="block rounded-lg px-2 py-2 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring {current
-								? 'bg-accent ring-1 ring-inset ring-input'
-								: 'hover:bg-accent/60'}"
-						>
-							{@render share(
-								expenseCategoryLabel(locale, row.category),
-								row.amountMinor,
-								row.percent
-							)}
-						</a>
-					</li>
-				{/each}
-			</ul>
-		</section>
+		<div class="min-w-0 space-y-5">
+			<section aria-labelledby="{id}-categories">
+				<h2 id="{id}-categories" class={heading}>
+					{t(locale, 'page.spending.byCategory')}
+				</h2>
+				<ul class="-mx-2">
+					{#each report.categories as row (row.category)}
+						{@const current = row.category === category}
+						<li>
+							<a
+								href={categoryHref(row.category)}
+								aria-current={current ? 'true' : undefined}
+								data-sveltekit-noscroll
+								data-sveltekit-keepfocus
+								class="block rounded-lg px-2 py-2 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring {current
+									? 'bg-accent ring-1 ring-inset ring-input'
+									: 'hover:bg-accent/60'}"
+							>
+								{@render share(
+									expenseCategoryLabel(locale, row.category),
+									row.amountMinor,
+									row.percent
+								)}
+							</a>
+						</li>
+					{/each}
+				</ul>
+			</section>
+			{#if report.companions.length > 0}
+				<section aria-labelledby="{id}-pets">
+					<h2 id="{id}-pets" class={heading}>
+						{t(locale, 'page.spending.byPet')}
+					</h2>
+					<ul class="-mx-2">
+						{#each report.companions as pet (pet.id)}
+							<li class="px-2 py-2">
+								{@render share(pet.name, pet.amountMinor, pet.percent)}
+							</li>
+						{/each}
+					</ul>
+				</section>
+			{/if}
+		</div>
 	{/if}
 </section>

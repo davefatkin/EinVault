@@ -1,11 +1,12 @@
 <script lang="ts">
 	import { formatDateOnly, formatYmd } from '#lib/date.js';
 	import { t, getLocale } from '#lib/i18n/index.js';
-	import { expenseCategoryLabel, shareLabel } from '#lib/i18n/labels.js';
+	import { expenseCategoryLabel, petNames, shareLabel } from '#lib/i18n/labels.js';
 	import type { SpendingRowView } from '#lib/spending.js';
 
 	// One expense or supply purchase in the entries list.
-	let { row, showYear }: { row: SpendingRowView; showYear: boolean } = $props();
+	let { row, showYear, showPets }: { row: SpendingRowView; showYear: boolean; showPets: boolean } =
+		$props();
 	const locale = getLocale();
 
 	const date = $derived(
@@ -45,6 +46,7 @@
 		<p class="flex flex-wrap gap-x-3 gap-y-0.5 text-xs text-muted-foreground">
 			<span class="tabular-nums">{date}</span>
 			{#if row.title}<span>{categories}</span>{/if}
+			{#if showPets}<span class="wrap-anywhere">{petNames(locale, row.companions)}</span>{/if}
 			{#if row.merchant}<span class="wrap-anywhere">{row.merchant}</span>{/if}
 			{#if row.source === 'supply'}<span>{t(locale, 'page.spending.fromSupplies')}</span>{/if}
 		</p>
