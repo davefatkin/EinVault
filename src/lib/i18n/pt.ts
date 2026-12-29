@@ -1762,6 +1762,8 @@ const messages = {
 	'error.productRefTooLong': 'A referência do produto deve ter no máximo {max} caracteres.',
 	'error.supplyNeedsActivePet': 'Escolha pelo menos um animal que não esteja arquivado.',
 	'error.purchaseFailed': 'Não foi possível guardar a compra. Tente novamente.',
+	'error.purchaseSaveUnconfirmed':
+		'Não foi possível confirmar se foi guardado. O que introduziu continua aqui, mas verifique o histórico desta provisão noutro separador antes de tentar novamente, caso já tenha sido guardado.',
 	'error.purchaseHasReceipt':
 		'Esta compra já tem um recibo. As suas outras alterações continuam aqui, por isso guarde novamente para as manter.',
 	'error.supplySaveFailed': 'Não foi possível salvar o suprimento. Tente novamente.',
@@ -1811,6 +1813,7 @@ const messages = {
 	'page.supplies.eventForPet': 'para {name}',
 	'page.supplies.eventBy': 'por {name}',
 	'page.supplies.receipt': 'Recibo',
+	'page.supplies.productRefShort': 'Ref. {ref}',
 	'page.supplies.productRefNote': 'Referência do produto: {ref}',
 	'page.supplies.receiptTitle': 'Recibo: {name}',
 	'page.supplies.deleteEvent': 'Eliminar do histórico',
@@ -1863,6 +1866,8 @@ const messages = {
 	'page.supplies.labelCost': 'Custo ({currency})',
 	'page.supplies.labelNewExpiry': 'Nova data de validade',
 	'page.supplies.newExpiryHint': 'Substitui a data de validade atual.',
+	'page.supplies.labelMerchant': 'Loja',
+	'page.supplies.labelProductRef': 'Referência do produto',
 	'page.supplies.labelReceipt': 'Recibo',
 	'page.supplies.receiptHint': 'Uma foto ou um PDF. Também fica guardado na página de Documentos.',
 	'page.supplies.receiptFor': 'Guardar o recibo em',

@@ -12,8 +12,10 @@
 	import { t, getLocale } from '#lib/i18n/index.js';
 	import { expenseCategoryLabel } from '#lib/i18n/labels.js';
 	import { EXPENSE_CATEGORIES } from '#lib/activityTypes.js';
+	import { MAX_MERCHANT_LEN } from '#lib/spending.js';
 	import {
 		MAX_LASTS_DAYS,
+		MAX_PRODUCT_REF_LEN,
 		MAX_PURCHASE_UNITS,
 		MAX_SUPPLY_NAME_LEN,
 		MAX_SUPPLY_UNIT_LEN,
@@ -23,8 +25,8 @@
 
 	// Add and edit form for a supply. The kind is chosen on create and fixed
 	// after (the edit form posts it back as a hidden field). Starting stock, with
-	// its cost and receipt, is create only; later stock changes are purchases
-	// and corrections.
+	// its cost, store and receipt, is create only; later stock changes are
+	// purchases and corrections.
 	let {
 		action,
 		values = null,
@@ -34,6 +36,7 @@
 		today,
 		cancelHref,
 		currency = '',
+		merchants = [],
 		paperlessEnabled = false
 	}: {
 		action: string;
@@ -46,8 +49,9 @@
 		/** Local YYYY-MM-DD, from the server so SSR and hydration agree. */
 		today: string;
 		cancelHref: string;
-		/** Create only: the first purchase's cost currency and receipt sources. */
+		/** Create only: the first purchase's cost currency, earlier stores and receipt sources. */
 		currency?: string;
+		merchants?: string[];
 		paperlessEnabled?: boolean;
 	} = $props();
 	const locale = getLocale();
@@ -190,8 +194,8 @@
 	{/if}
 
 	{#if !editing}
-		<!-- Create only: the starting stock is the first purchase, with its cost and receipt. -->
-		<fieldset class="space-y-4 rounded-xl border p-4">
+		<!-- Create only: the starting stock is the first purchase, with its details. -->
+		<fieldset class="min-w-0 space-y-4 rounded-xl border p-4">
 			<legend class="px-1 text-sm font-semibold text-foreground">
 				{t(locale, 'page.supplies.startingStock')}
 			</legend>
@@ -260,6 +264,32 @@
 						inputmode="decimal"
 						autocomplete="off"
 						value={initial?.cost ?? ''}
+					/>
+				</div>
+				<div class={field}>
+					<Label for="supply-merchant">{t(locale, 'page.supplies.labelMerchant')}</Label>
+					<datalist id="supply-merchants">
+						{#each merchants as merchant (merchant)}<option value={merchant}></option>{/each}
+					</datalist>
+					<Input
+						id="supply-merchant"
+						name="merchant"
+						type="text"
+						autocomplete="off"
+						list="supply-merchants"
+						maxlength={MAX_MERCHANT_LEN}
+						value={initial?.merchant ?? ''}
+					/>
+				</div>
+				<div class={field}>
+					<Label for="supply-productRef">{t(locale, 'page.supplies.labelProductRef')}</Label>
+					<Input
+						id="supply-productRef"
+						name="productRef"
+						type="text"
+						autocomplete="off"
+						maxlength={MAX_PRODUCT_REF_LEN}
+						value={initial?.productRef ?? ''}
 					/>
 				</div>
 			</div>

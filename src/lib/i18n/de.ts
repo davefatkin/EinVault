@@ -1768,6 +1768,8 @@ const messages = {
 	'error.productRefTooLong': 'Die Produktreferenz darf höchstens {max} Zeichen lang sein.',
 	'error.supplyNeedsActivePet': 'Wähle mindestens ein Tier, das nicht archiviert ist.',
 	'error.purchaseFailed': 'Der Kauf konnte nicht gespeichert werden. Versuch es noch einmal.',
+	'error.purchaseSaveUnconfirmed':
+		'Das Speichern konnte nicht bestätigt werden. Deine Eingaben sind noch da. Sieh aber in einem anderen Tab im Verlauf dieses Vorrats nach, bevor du es noch einmal versuchst, falls es doch geklappt hat.',
 	'error.purchaseHasReceipt':
 		'Dieser Kauf hat inzwischen einen Beleg. Deine anderen Änderungen sind noch da. Speichere erneut, um sie zu behalten.',
 	'error.supplySaveFailed': 'Der Vorrat konnte nicht gespeichert werden. Versuch es noch einmal.',
@@ -1817,6 +1819,7 @@ const messages = {
 	'page.supplies.eventForPet': 'für {name}',
 	'page.supplies.eventBy': 'von {name}',
 	'page.supplies.receipt': 'Beleg',
+	'page.supplies.productRefShort': 'Ref. {ref}',
 	'page.supplies.productRefNote': 'Produktreferenz: {ref}',
 	'page.supplies.receiptTitle': 'Beleg: {name}',
 	'page.supplies.deleteEvent': 'Aus dem Verlauf löschen',
@@ -1870,6 +1873,8 @@ const messages = {
 	'page.supplies.labelCost': 'Preis ({currency})',
 	'page.supplies.labelNewExpiry': 'Neues Ablaufdatum',
 	'page.supplies.newExpiryHint': 'Ersetzt das bisherige Ablaufdatum.',
+	'page.supplies.labelMerchant': 'Geschäft',
+	'page.supplies.labelProductRef': 'Produktreferenz',
 	'page.supplies.labelReceipt': 'Beleg',
 	'page.supplies.receiptHint':
 		'Ein Foto oder PDF. Es wird auch auf der Dokumente-Seite gespeichert.',

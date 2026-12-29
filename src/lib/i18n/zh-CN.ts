@@ -1685,6 +1685,8 @@ const messages = {
 	'error.productRefTooLong': '产品编号不得超过 {max} 个字符。',
 	'error.supplyNeedsActivePet': '请至少选择一只未归档的宠物。',
 	'error.purchaseFailed': '无法保存购买记录，请重试。',
+	'error.purchaseSaveUnconfirmed':
+		'无法确认是否已保存。你填写的内容仍在这里，但重试前请先在另一个标签页查看此用品的历史记录，以免重复保存。',
 	'error.purchaseHasReceipt':
 		'此购买记录现已有收据。你的其他更改仍在这里，请重新保存以保留这些更改。',
 	// Supplies
@@ -1731,6 +1733,7 @@ const messages = {
 	'page.supplies.eventForPet': '用于 {name}',
 	'page.supplies.eventBy': '由 {name} 记录',
 	'page.supplies.receipt': '收据',
+	'page.supplies.productRefShort': '编号：{ref}',
 	'page.supplies.productRefNote': '产品编号：{ref}',
 	'page.supplies.receiptTitle': '收据：{name}',
 	'page.supplies.deleteEvent': '从历史记录中删除',
@@ -1778,6 +1781,8 @@ const messages = {
 	'page.supplies.labelCost': '费用（{currency}）',
 	'page.supplies.labelNewExpiry': '新有效期',
 	'page.supplies.newExpiryHint': '将替换当前有效期。',
+	'page.supplies.labelMerchant': '商店',
+	'page.supplies.labelProductRef': '产品编号',
 	'page.supplies.labelReceipt': '收据',
 	'page.supplies.receiptHint': '支持照片或 PDF，也会保存到文档页面。',
 	'page.supplies.receiptFor': '将收据保存至',

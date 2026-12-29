@@ -1,5 +1,7 @@
 <script lang="ts">
+	import { tick } from 'svelte';
 	import { enhance, type SubmitFunction } from '$app/forms';
+	import { refreshAll } from '$app/navigation';
 	import Modal from '#lib/components/Modal.svelte';
 	import PaperlessPicker from '#lib/components/PaperlessPicker.svelte';
 	import ReceiptField from '#lib/components/ReceiptField.svelte';
@@ -9,11 +11,20 @@
 	import { Select } from '#lib/components/ui/select/index.js';
 	import { Textarea } from '#lib/components/ui/textarea/index.js';
 	import { t, getLocale } from '#lib/i18n/index.js';
-	import { formatRunOutAfterCount, MAX_PURCHASE_UNITS, type SupplyKind } from '#lib/supplies.js';
+	import { saveErrorKey } from '#lib/saveError.js';
+	import type { PurchaseStore } from '#lib/server/supplies.js';
+	import { MAX_MERCHANT_LEN } from '#lib/spending.js';
+	import {
+		formatRunOutAfterCount,
+		MAX_PRODUCT_REF_LEN,
+		MAX_PURCHASE_UNITS,
+		type SupplyKind
+	} from '#lib/supplies.js';
 
-	// Log purchase: date, quantity (counted), cost, new expiry, note and an
-	// optional receipt, uploaded or picked from Paperless, filed under one of
-	// the supply's pets. The page's purchase action saves it all at once.
+	// Log purchase: date, quantity (counted), cost, new expiry, store, product
+	// reference, note and an optional receipt, uploaded or picked from
+	// Paperless, filed under one of the supply's pets. The page's purchase
+	// action saves it all at once.
 	let {
 		action,
 		kind,
@@ -22,6 +33,8 @@
 		today,
 		companions,
 		companionId,
+		merchants,
+		store,
 		paperlessEnabled,
 		daysLeft,
 		onclose
@@ -35,6 +48,10 @@
 		/** Active pets the supply is linked to; the receipt goes on one of them. */
 		companions: { id: string; name: string }[];
 		companionId: string;
+		/** Earlier stores, offered as suggestions. */
+		merchants: string[];
+		/** Where the last purchase came from, to start with; null without one. */
+		store: PurchaseStore | null;
 		paperlessEnabled: boolean;
 		/** Days of stock left, for the add-to-stock hint; null when not a duration supply. */
 		daysLeft: number | null;
@@ -42,8 +59,18 @@
 	} = $props();
 	const locale = getLocale();
 
+	// Read once: a refused save refreshes the page behind the dialog, and that
+	// sets a field bound to its data again, over what was typed or chosen.
+	// svelte-ignore state_referenced_locally
+	const initial = {
+		date: today,
+		merchant: store?.merchant ?? '',
+		productRef: store?.productRef ?? '',
+		receiptCompanionId: companionId
+	};
 	let saving = $state(false);
 	let error = $state<string | null>(null);
+	let errorBox = $state<HTMLElement | null>(null);
 	let pickerOpen = $state(false);
 	let paperlessId = $state<number | null>(null);
 
@@ -59,19 +86,34 @@
 		setTimeout(() => (pickerOpen = false));
 	}
 
+	// A save that fails must leave the dialog as it is, chosen file included.
 	const submit: SubmitFunction = () => {
 		saving = true;
 		error = null;
 		return async ({ result, update }) => {
-			saving = false;
-			if (result.type === 'success') {
-				await update();
-				onclose();
-			} else if (result.type === 'failure') {
+			if (result.type === 'failure') {
 				error = String(result.data?.error ?? t(locale, 'error.purchaseFailed'));
+				// Brings in what the save was refused for, such as a new currency.
+				// update() would also repeat the message on the page behind.
+				await refreshAll();
+			} else if (result.type === 'error') {
+				// update() would swap the page for the error page. When a proxy answered,
+				// only the error itself has the status.
+				error = t(
+					locale,
+					saveErrorKey(result.status ?? result.error.status, 'error.purchaseSaveUnconfirmed')
+				);
 			} else {
-				await update();
+				// Without navigate: false the page would lose its query, and with it
+				// how far the history was opened.
+				await update({ reset: false, navigate: false });
+				if (result.type === 'success') onclose();
 			}
+			saving = false;
+			if (!error) return;
+			// The Save button can be below the fold, the message is at the top.
+			await tick();
+			errorBox?.scrollIntoView({ block: 'center' });
 		};
 	};
 
@@ -81,11 +123,20 @@
 
 <Modal title={t(locale, 'page.supplies.logPurchase')} {onclose} locked={saving || pickerOpen}>
 	<form method="POST" {action} enctype="multipart/form-data" use:enhance={submit} class="space-y-4">
-		{#if error}<p role="alert" class="text-sm text-destructive">{error}</p>{/if}
+		{#if error}
+			<p bind:this={errorBox} role="alert" class="text-sm text-destructive">{error}</p>
+		{/if}
 		<div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
 			<div class={field}>
 				<Label for="purchase-date">{t(locale, 'page.supplies.labelPurchaseDate')}</Label>
-				<Input id="purchase-date" name="date" type="date" required max={today} value={today} />
+				<Input
+					id="purchase-date"
+					name="date"
+					type="date"
+					required
+					max={today}
+					value={initial.date}
+				/>
 			</div>
 			{#if kind === 'counted'}
 				<div class={field}>
@@ -131,6 +182,32 @@
 					{t(locale, 'page.supplies.newExpiryHint')}
 				</p>
 			</div>
+			<div class={field}>
+				<Label for="purchase-merchant">{t(locale, 'page.supplies.labelMerchant')}</Label>
+				<datalist id="purchase-merchants">
+					{#each merchants as merchant (merchant)}<option value={merchant}></option>{/each}
+				</datalist>
+				<Input
+					id="purchase-merchant"
+					name="merchant"
+					type="text"
+					autocomplete="off"
+					list="purchase-merchants"
+					maxlength={MAX_MERCHANT_LEN}
+					value={initial.merchant}
+				/>
+			</div>
+			<div class={field}>
+				<Label for="purchase-productRef">{t(locale, 'page.supplies.labelProductRef')}</Label>
+				<Input
+					id="purchase-productRef"
+					name="productRef"
+					type="text"
+					autocomplete="off"
+					maxlength={MAX_PRODUCT_REF_LEN}
+					value={initial.productRef}
+				/>
+			</div>
 		</div>
 
 		{#if kind === 'duration' && (daysLeft ?? 0) > 0}
@@ -163,7 +240,11 @@
 		{#if companions.length > 1}
 			<div class={field}>
 				<Label for="purchase-receiptCompanionId">{t(locale, 'page.supplies.receiptFor')}</Label>
-				<Select id="purchase-receiptCompanionId" name="receiptCompanionId" value={companionId}>
+				<Select
+					id="purchase-receiptCompanionId"
+					name="receiptCompanionId"
+					value={initial.receiptCompanionId}
+				>
 					{#each companions as companion (companion.id)}
 						<option value={companion.id}>{companion.name}</option>
 					{/each}
@@ -178,6 +259,8 @@
 			<Textarea id="purchase-note" name="note" rows={2} />
 		</div>
 
+		<!-- Not at the top: the Modal focuses the first input. -->
+		<input type="hidden" name="currency" value={currency} />
 		<div class="flex flex-wrap gap-3">
 			<Button type="submit" disabled={saving}>
 				{saving ? t(locale, 'common.saving') : t(locale, 'page.supplies.savePurchase')}

@@ -1790,6 +1790,8 @@ const messages = {
 	'error.productRefTooLong': 'Kód produktu může mít maximálně {max} znaků.',
 	'error.supplyNeedsActivePet': 'Vyberte alespoň jednoho mazlíčka, který není archivovaný.',
 	'error.purchaseFailed': 'Nákup se nepodařilo uložit. Zkuste to znovu.',
+	'error.purchaseSaveUnconfirmed':
+		'Uložení se nepodařilo potvrdit. Zadané údaje tu zůstaly, ale než to zkusíte znovu, podívejte se na jiné kartě do historie této zásoby, jestli se nákup přece jen neuložil.',
 	'error.purchaseHasReceipt':
 		'Tento nákup už mezitím účtenku má. Vaše ostatní změny tu zůstaly. Uložte znovu, aby se zachovaly.',
 	// Supplies
@@ -1840,6 +1842,7 @@ const messages = {
 	'page.supplies.eventForPet': 'pro: {name}',
 	'page.supplies.eventBy': 'zapsal(a) {name}',
 	'page.supplies.receipt': 'Účtenka',
+	'page.supplies.productRefShort': 'Kód: {ref}',
 	'page.supplies.productRefNote': 'Kód produktu: {ref}',
 	'page.supplies.receiptTitle': 'Účtenka: {name}',
 	'page.supplies.deleteEvent': 'Smazat z historie',
@@ -1890,6 +1893,8 @@ const messages = {
 	'page.supplies.labelCost': 'Cena ({currency})',
 	'page.supplies.labelNewExpiry': 'Nové datum expirace',
 	'page.supplies.newExpiryHint': 'Nahradí aktuální datum expirace.',
+	'page.supplies.labelMerchant': 'Obchod',
+	'page.supplies.labelProductRef': 'Kód produktu',
 	'page.supplies.labelReceipt': 'Účtenka',
 	'page.supplies.receiptHint': 'Fotografie nebo PDF. Uloží se také na stránku Dokumenty.',
 	'page.supplies.receiptFor': 'Uložit účtenku k mazlíčkovi',

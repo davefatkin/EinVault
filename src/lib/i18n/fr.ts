@@ -1768,6 +1768,8 @@ const messages = {
 	'error.productRefTooLong': 'La référence du produit ne doit pas dépasser {max} caractères.',
 	'error.supplyNeedsActivePet': "Choisissez au moins un animal qui n'est pas archivé.",
 	'error.purchaseFailed': "L'achat n'a pas pu être enregistré. Réessayez.",
+	'error.purchaseSaveUnconfirmed':
+		"L'enregistrement n'a pas pu être confirmé. Votre saisie est toujours là, mais vérifiez l'historique de cette fourniture dans un autre onglet avant de réessayer, au cas où il aurait abouti.",
 	'error.purchaseHasReceipt':
 		'Cet achat a maintenant un reçu. Vos autres modifications sont toujours là : enregistrez à nouveau pour les conserver.',
 	'error.supplySaveFailed': "La fourniture n'a pas pu être enregistrée. Réessayez.",
@@ -1816,6 +1818,7 @@ const messages = {
 	'page.supplies.eventForPet': 'pour {name}',
 	'page.supplies.eventBy': 'par {name}',
 	'page.supplies.receipt': 'Reçu',
+	'page.supplies.productRefShort': 'Réf. {ref}',
 	'page.supplies.productRefNote': 'Référence du produit : {ref}',
 	'page.supplies.receiptTitle': 'Reçu : {name}',
 	'page.supplies.deleteEvent': "Supprimer de l'historique",
@@ -1868,6 +1871,8 @@ const messages = {
 	'page.supplies.labelCost': 'Prix ({currency})',
 	'page.supplies.labelNewExpiry': "Nouvelle date d'expiration",
 	'page.supplies.newExpiryHint': "Remplace la date d'expiration actuelle.",
+	'page.supplies.labelMerchant': 'Magasin',
+	'page.supplies.labelProductRef': 'Référence du produit',
 	'page.supplies.labelReceipt': 'Reçu',
 	'page.supplies.receiptHint':
 		'Une photo ou un PDF. Il est aussi enregistré sur la page Documents.',

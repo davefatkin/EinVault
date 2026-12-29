@@ -36,6 +36,14 @@ function resetCurrency(app: AppWorker) {
 	}
 }
 
+/** Changes the household currency on the admin page, which also clears the server's settings cache. */
+async function setCurrency(admin: Page, code: string) {
+	await admin.goto('/admin/users');
+	await waitForHydration(admin);
+	await admin.locator('select#currency').selectOption(code);
+	await expect(admin.getByText('Saved')).toBeVisible({ timeout: 8_000 });
+}
+
 /** Opens the add form from the list and fills what both kinds share. */
 async function startSupply(page: Page, name: string, base = BASE) {
 	await page.goto(base);
@@ -152,6 +160,8 @@ test.describe('supplies (owner)', () => {
 			await expect(asMember.locator('#supply-cost')).toHaveValue('18.75');
 
 			await asMember.locator('#supply-startingQuantity').fill('12');
+			await asMember.locator('#supply-merchant').fill('Ganymede Pet Supply');
+			await asMember.locator('#supply-productRef').fill('GPS-4471');
 			await asMember.locator('#supply-receipt').setInputFiles(pngUpload('receipt.png'));
 			await save(asMember);
 			await expect(asMember.getByText('12 tablets left').first()).toBeVisible();
@@ -160,6 +170,7 @@ test.describe('supplies (owner)', () => {
 			const bought = history.getByRole('listitem').filter({ hasText: '$18.75' });
 			await expect(bought).toHaveCount(1);
 			await expect(bought.getByRole('link', { name: 'Receipt' })).toBeVisible();
+			await expect(bought).toContainText('Ganymede Pet Supply · Ref. GPS-4471');
 			await asMember.goto(`/${EIN}/documents`);
 			await expect(asMember.getByText(`Receipt: ${name}`)).toBeVisible();
 			// The receipt links back to the supply it came from.
@@ -490,20 +501,192 @@ test.describe('medications and supplies', () => {
 	});
 });
 
+test.describe('purchase details', () => {
+	const STORE = 'Ganymede Pet Supply';
+	const REF = 'GPS-4471';
+
+	test('a purchase keeps its store and reference, and the next one starts with them', async ({
+		asMember,
+		app
+	}) => {
+		const name = `e2e-store-${Date.now()}`;
+		try {
+			await addCountedSupply(asMember, name, 5);
+			const logPurchase = asMember.getByRole('button', { name: 'Log purchase' });
+			const dialog = asMember.getByRole('dialog');
+			await logPurchase.click();
+			await expect(dialog.locator('#purchase-date')).toBeFocused();
+			await expect(dialog.getByLabel('Store')).toHaveValue('');
+			await dialog.locator('#purchase-quantity').fill('14');
+			await dialog.locator('#purchase-cost').fill('24');
+			await dialog.getByLabel('Store').fill(STORE);
+			await dialog.getByLabel('Product reference').fill(REF);
+			await dialog.getByRole('button', { name: 'Save purchase' }).click();
+			await expect(dialog).toHaveCount(0, { timeout: 8_000 });
+
+			const history = asMember.getByRole('region', { name: 'History' });
+			const bought = history.getByRole('listitem').filter({ hasText: '$24.00' });
+			await expect(bought).toContainText(`${STORE} · Ref. ${REF}`);
+			// The starting stock had neither, so it has no such line.
+			const first = history.getByRole('listitem').filter({ hasText: '+5 tablets' });
+			await expect(first).toHaveCount(1);
+			await expect(first).not.toContainText('Ref.');
+
+			await logPurchase.click();
+			await expect(dialog.locator('#purchase-merchant')).toHaveValue(STORE);
+			await expect(dialog.locator('#purchase-productRef')).toHaveValue(REF);
+			await expect(dialog.locator(`#purchase-merchants option[value="${STORE}"]`)).toHaveCount(1);
+
+			await asMember.goto(`/${EIN}/spending`);
+			const entry = asMember
+				.getByRole('region', { name: 'Entries' })
+				.getByRole('listitem')
+				.filter({ hasText: name });
+			await expect(entry).toContainText(STORE);
+			await expect(entry).not.toContainText(REF);
+			await asMember.goto(`/${EIN}/spending/new`);
+			await expect(asMember.locator(`#expense-merchants option[value="${STORE}"]`)).toHaveCount(1);
+		} finally {
+			cleanup(app, name);
+		}
+	});
+
+	test('a purchase that gets no answer stays open', async ({ asMember, app }) => {
+		const name = `e2e-offline-${Date.now()}`;
+		const purchaseUrl = /\?\/purchase$/;
+		try {
+			await addCountedSupply(asMember, name, 5);
+			await asMember.getByRole('button', { name: 'Log purchase' }).click();
+			const dialog = asMember.getByRole('dialog');
+			const date = dialog.locator('#purchase-date');
+			const today = await date.inputValue();
+			const yesterday = new Date(Date.parse(`${today}T00:00:00Z`) - 86_400_000)
+				.toISOString()
+				.slice(0, 10);
+			const typed = {
+				date: yesterday,
+				quantity: '10',
+				cost: '24',
+				expiresOn: '2030-01-31',
+				merchant: STORE,
+				productRef: REF,
+				note: 'Left at the front desk'
+			};
+			for (const [field, value] of Object.entries(typed))
+				await dialog.locator(`#purchase-${field}`).fill(value);
+			const receipt = dialog.locator('#purchase-receipt');
+			await receipt.setInputFiles(pngUpload('receipt.png'));
+
+			await asMember.route(purchaseUrl, (route) => route.abort());
+			const save = dialog.getByRole('button', { name: 'Save purchase' });
+			await save.click();
+			const alert = dialog.getByRole('alert');
+			await expect(alert).toHaveText(
+				"Couldn't confirm the save. What you entered is still here, but check this supply's history in another tab before trying again, in case it went through."
+			);
+			await expect(alert).toBeInViewport();
+			for (const [field, value] of Object.entries(typed))
+				await expect(dialog.locator(`#purchase-${field}`)).toHaveValue(value);
+			await expect(receipt).toHaveValue(/receipt\.png$/);
+
+			await asMember.unroute(purchaseUrl);
+			await save.click();
+			await expect(dialog).toHaveCount(0, { timeout: 8_000 });
+			await expect(asMember.getByText('15 tablets left').first()).toBeVisible();
+			const bought = asMember
+				.getByRole('region', { name: 'History' })
+				.getByRole('listitem')
+				.filter({ hasText: '$24.00' });
+			await expect(bought).toHaveCount(1);
+			await expect(bought.getByRole('link', { name: 'Receipt' })).toBeVisible();
+		} finally {
+			cleanup(app, name);
+		}
+	});
+
+	test('a refused purchase keeps what was typed', async ({ asAdmin, asMember, app }) => {
+		const name = `e2e-refused-${Date.now()}`;
+		try {
+			await startSupply(asMember, name);
+			await asMember.locator('#supply-unit').fill('tablets');
+			await asMember.locator('#supply-startingQuantity').fill('5');
+			await asMember.locator('#supply-merchant').fill(STORE);
+			await asMember.locator('#supply-productRef').fill(REF);
+			await asMember.getByRole('checkbox', { name: 'Edward' }).check();
+			await save(asMember);
+
+			await asMember.getByRole('button', { name: 'Log purchase' }).click();
+			const dialog = asMember.getByRole('dialog');
+			const cost = dialog.locator('#purchase-cost');
+			const receipt = dialog.locator('#purchase-receipt');
+			const receiptPet = dialog.locator('#purchase-receiptCompanionId');
+			await expect(dialog.locator('#purchase-merchant')).toHaveValue(STORE);
+			// The reference stays as it was filled in; the rest is typed.
+			const typed = {
+				quantity: '10',
+				cost: '24',
+				expiresOn: '2030-01-31',
+				merchant: 'Callisto Vet Shop',
+				note: 'Left at the front desk'
+			};
+			for (const [field, value] of Object.entries(typed))
+				await dialog.locator(`#purchase-${field}`).fill(value);
+			await receipt.setInputFiles(pngUpload('receipt.png'));
+			await receiptPet.selectOption({ label: 'Edward' });
+
+			// Meanwhile the currency changes, and so does the purchase the prefill came from.
+			await setCurrency(asAdmin, 'EUR');
+			const sqlite = new Database(path.join(app.dataDir, 'einvault.db'));
+			try {
+				const changed = sqlite
+					.prepare(
+						`UPDATE supply_events SET merchant = 'Elsewhere', product_ref = 'ELSE-1'
+						 WHERE supply_id = (SELECT id FROM supplies WHERE name = ?)`
+					)
+					.run(name);
+				expect(changed.changes).toBe(1);
+			} finally {
+				sqlite.close();
+			}
+
+			await dialog.getByRole('button', { name: 'Save purchase' }).click();
+			await expect(dialog.getByRole('alert')).toHaveText(
+				'The household currency changed while this form was open. Check the amounts and save again.'
+			);
+			await expect(dialog.getByText('Cost (EUR)', { exact: true })).toBeVisible();
+			// The page behind did refresh, and shows no second message.
+			await expect(asMember.getByText('Elsewhere · Ref. ELSE-1')).toBeVisible();
+			await expect(asMember.getByRole('alert')).toHaveCount(1);
+			for (const [field, value] of Object.entries(typed))
+				await expect(dialog.locator(`#purchase-${field}`)).toHaveValue(value);
+			await expect(dialog.locator('#purchase-productRef')).toHaveValue(REF);
+			await expect(receipt).toHaveValue(/receipt\.png$/);
+			await expect(receiptPet).toHaveValue(EDWARD);
+
+			await cost.fill('22');
+			await dialog.getByRole('button', { name: 'Save purchase' }).click();
+			await expect(dialog).toHaveCount(0, { timeout: 8_000 });
+			await expect(asMember.getByText('15 tablets left').first()).toBeVisible();
+			const bought = asMember
+				.getByRole('region', { name: 'History' })
+				.getByRole('listitem')
+				.filter({ hasText: '€22.00' });
+			await expect(bought).toContainText(`Callisto Vet Shop · Ref. ${REF}`);
+		} finally {
+			cleanup(app, name);
+			await setCurrency(asAdmin, 'USD').catch(() => resetCurrency(app));
+		}
+	});
+});
+
 test('the admin currency setting changes what new purchases show', async ({
 	asAdmin,
 	asMember,
 	app
 }) => {
 	const name = `e2e-currency-${Date.now()}`;
-	const setCurrency = async (code: string) => {
-		await asAdmin.goto('/admin/users');
-		await waitForHydration(asAdmin);
-		await asAdmin.locator('select#currency').selectOption(code);
-		await expect(asAdmin.getByText('Saved')).toBeVisible({ timeout: 8_000 });
-	};
 	try {
-		await setCurrency('EUR');
+		await setCurrency(asAdmin, 'EUR');
 		await asAdmin.reload();
 		await expect(asAdmin.locator('select#currency')).toHaveValue('EUR');
 		await expect(asAdmin.locator('select#currency option[value="CZK"]')).toHaveCount(1);
@@ -522,7 +705,7 @@ test('the admin currency setting changes what new purchases show', async ({
 		await expect(history.getByText('€7.50')).toBeVisible();
 
 		// Switching currencies affects new purchases only, not historical ones.
-		await setCurrency('CNY');
+		await setCurrency(asAdmin, 'CNY');
 		await asAdmin.reload();
 		await expect(asAdmin.locator('select#currency')).toHaveValue('CNY');
 
@@ -541,7 +724,7 @@ test('the admin currency setting changes what new purchases show', async ({
 		// The admin session and DB are shared per worker; other specs assert "$".
 		// The UI resets the server's settings cache; if the page is what broke,
 		// write the DB instead so this never hides the real failure.
-		await setCurrency('USD').catch(() => resetCurrency(app));
+		await setCurrency(asAdmin, 'USD').catch(() => resetCurrency(app));
 	}
 });
 

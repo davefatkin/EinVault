@@ -203,13 +203,40 @@ describe('supply actions', () => {
 		const id = await createSupply(input(), [EIN], USER);
 		const res = await call(
 			detailActions.purchase,
-			{ date: localDateISO(), quantity: '5', cost: '12.50', note: 'vet' },
+			{ date: localDateISO(), quantity: '5', cost: '12.50', currency: 'USD', note: 'vet' },
 			{ id }
 		);
 		expect(res.status).toBeUndefined();
 		expect((await supplyRow(id))?.quantity).toBe(15);
 		const bought = (await purchases(id)).find((e) => e.costMinor !== null);
 		expect(bought).toMatchObject({ costMinor: 1250, currency: 'USD', note: 'vet' });
+	});
+
+	it('purchase refuses a cost typed in another currency, and saves without a cost', async () => {
+		const id = await createSupply(input(), [EIN], USER);
+		const typed = { date: localDateISO(), quantity: '5', currency: 'EUR' };
+		// The second is no valid amount either, but the currency is the reason to give.
+		for (const cost of ['12.50', '1.234']) {
+			const res = await call(
+				detailActions.purchase,
+				{ ...typed, cost, receipt: await png() },
+				{ id }
+			);
+			expect(res).toMatchObject({
+				status: 400,
+				data: {
+					error:
+						'The household currency changed while this form was open. Check the amounts and save again.'
+				}
+			});
+		}
+		expect(store.puts).toEqual([]);
+		expect(await purchases(id)).toHaveLength(1);
+		expect((await supplyRow(id))?.quantity).toBe(10);
+
+		const free = await call(detailActions.purchase, { ...typed, cost: ' ' }, { id });
+		expect(free.status).toBeUndefined();
+		expect((await supplyRow(id))?.quantity).toBe(15);
 	});
 
 	it('purchase stores the store and product reference', async () => {
@@ -935,8 +962,8 @@ describe('supply actions', () => {
 		const cases: Record<string, string>[] = [
 			{ date: localDateISO(tomorrow), quantity: '5' },
 			{ date: localDateISO(), quantity: '0' },
-			{ date: localDateISO(), quantity: '5', cost: '-1' },
-			{ date: localDateISO(), quantity: '5', cost: '1.234' },
+			{ date: localDateISO(), quantity: '5', cost: '-1', currency: 'USD' },
+			{ date: localDateISO(), quantity: '5', cost: '1.234', currency: 'USD' },
 			{ date: localDateISO(), quantity: '100001' },
 			{ date: localDateISO(), quantity: '1e2' }
 		];

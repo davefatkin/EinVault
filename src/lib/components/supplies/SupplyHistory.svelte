@@ -47,6 +47,12 @@
 		return unit ? `${shown} ${unit}` : shown;
 	}
 
+	/** "Ganymede Pet Supply · Ref. GPS-4471", or whichever of the two there is. */
+	function boughtFrom({ merchant, productRef }: SupplyEventView): string {
+		const ref = productRef && t(locale, 'page.supplies.productRefShort', { ref: productRef });
+		return [merchant, ref].filter(Boolean).join(' · ');
+	}
+
 	// The entry the Delete dialog asks about; one dialog and form serve every row.
 	let pending = $state<SupplyEventView | null>(null);
 	let deleteForm = $state<HTMLFormElement | null>(null);
@@ -74,6 +80,7 @@
 		<ul class="divide-y divide-border rounded-2xl border bg-card">
 			{#each events as event (event.id)}
 				{@const amount = delta(event)}
+				{@const source = boughtFrom(event)}
 				<li class="flex items-start gap-3 px-5 py-3 text-sm">
 					<div class="min-w-0 flex-1 space-y-0.5">
 						<p class="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
@@ -113,6 +120,7 @@
 								{t(locale, 'page.supplies.eventBy', { name: event.createdBy })}
 							{/if}
 						</p>
+						{#if source}<p class="wrap-anywhere text-xs text-muted-foreground">{source}</p>{/if}
 						{#if event.note}
 							<p class="whitespace-pre-line text-xs text-muted-foreground">{event.note}</p>
 						{/if}

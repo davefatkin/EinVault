@@ -46,6 +46,7 @@
 				companionId={data.companion.id}
 				today={data.today}
 				currency={data.currency}
+				merchants={data.merchants}
 				paperlessEnabled={data.paperlessEnabled ?? false}
 				cancelHref={base}
 			/>

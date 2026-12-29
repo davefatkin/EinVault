@@ -199,6 +199,8 @@
 		today={data.today}
 		companions={receiptPets}
 		companionId={data.companion.id}
+		merchants={data.merchants}
+		store={data.lastStore}
 		paperlessEnabled={data.paperlessEnabled ?? false}
 		daysLeft={supply.daysLeft}
 		onclose={() => (purchaseOpen = false)}

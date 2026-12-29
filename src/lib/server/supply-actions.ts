@@ -80,7 +80,11 @@ export function supplyFormValues(data: FormData): SupplyFormValues {
 	};
 }
 
-/** The fields logging and editing a purchase share: `cost`, `merchant`, `productRef` and `note`. */
+/**
+ * The fields logging and editing a purchase share: `cost`, `currency` (what
+ * the cost was typed in), `merchant`, `productRef` and `note`. `currency` is
+ * what the cost would be stored in; one typed in another is refused.
+ */
 function parsePurchaseDetails(
 	data: FormData,
 	currency: string
@@ -88,6 +92,9 @@ function parsePurchaseDetails(
 	| { ok: true; value: PurchaseStore & { costMinor: number | null; note: string | null } }
 	| { ok: false; error: MessageKey; vars?: Record<string, string | number> } {
 	const text = (key: string) => String(data.get(key) ?? '').trim();
+	// Before the cost is parsed: an amount can be invalid only for being in another currency.
+	if (text('cost') && data.get('currency') !== currency)
+		return { ok: false, error: 'error.expenseCurrencyChanged' };
 	const costMinor = parseMoney(text('cost'), currency);
 	if (costMinor === 'invalid') return { ok: false, error: 'error.invalidCost' };
 	const bought = parsePurchaseStore(data);
@@ -186,12 +193,12 @@ export const createAction: Action<{ companionId: string }> = async ({
 
 /**
  * Log purchase on the supply page. Fields: `date` (not in the future),
- * `quantity` (counted, > 0), `cost`, `merchant`, `productRef`, `expiresOn`,
- * `note`, and an optional receipt: a `receipt` file or a `paperlessId`, filed
- * under `receiptCompanionId` (an active pet the supply is linked to; the
- * route's pet when blank). The receipt object is stored first; its row and the
- * purchase then share one transaction, and a failed one removes the stored
- * object.
+ * `quantity` (counted, > 0), `cost`, `currency` (what the cost was typed in),
+ * `merchant`, `productRef`, `expiresOn`, `note`, and an optional receipt: a
+ * `receipt` file or a `paperlessId`, filed under `receiptCompanionId` (an
+ * active pet the supply is linked to; the route's pet when blank). The receipt
+ * object is stored first; its row and the purchase then share one transaction,
+ * and a failed one removes the stored object.
  */
 export const purchaseAction: Action<{ companionId: string; id: string }> = async ({
 	request,
@@ -295,9 +302,6 @@ export const editPurchaseAction: Action<{ companionId: string; id: string }> = a
 	if (!purchase) return refuse(404, 'error.supplyEventNotFound');
 
 	const currency = purchase.currency ?? (await getAppSettings()).currency;
-	// Before the cost is parsed: an amount can be invalid only for being in another currency.
-	if (text('cost') && data.get('currency') !== currency)
-		return refuse(400, 'error.expenseCurrencyChanged');
 	const details = parsePurchaseDetails(data, currency);
 	if (!details.ok) return refuse(400, details.error, details.vars);
 	const receiptCompanionId = text('receiptCompanionId') || params.companionId;

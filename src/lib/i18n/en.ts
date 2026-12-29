@@ -1730,6 +1730,8 @@ const messages = {
 	'error.productRefTooLong': 'Keep the product reference to {max} characters or fewer.',
 	'error.supplyNeedsActivePet': "Choose at least one pet that isn't archived.",
 	'error.purchaseFailed': "The purchase couldn't be saved. Try again.",
+	'error.purchaseSaveUnconfirmed':
+		"Couldn't confirm the save. What you entered is still here, but check this supply's history in another tab before trying again, in case it went through.",
 	'error.purchaseHasReceipt':
 		'This purchase has a receipt by now. Your other changes are still here, so save again to keep them.',
 	// Supplies
@@ -1779,6 +1781,7 @@ const messages = {
 	'page.supplies.eventForPet': 'for {name}',
 	'page.supplies.eventBy': 'by {name}',
 	'page.supplies.receipt': 'Receipt',
+	'page.supplies.productRefShort': 'Ref. {ref}',
 	'page.supplies.productRefNote': 'Product reference: {ref}',
 	'page.supplies.receiptTitle': 'Receipt: {name}',
 	'page.supplies.deleteEvent': 'Delete from history',
@@ -1830,6 +1833,8 @@ const messages = {
 	'page.supplies.labelCost': 'Cost ({currency})',
 	'page.supplies.labelNewExpiry': 'New expiry date',
 	'page.supplies.newExpiryHint': 'Replaces the current expiry date.',
+	'page.supplies.labelMerchant': 'Store',
+	'page.supplies.labelProductRef': 'Product reference',
 	'page.supplies.labelReceipt': 'Receipt',
 	'page.supplies.receiptHint': 'A photo or PDF. It is also saved on the Documents page.',
 	'page.supplies.receiptFor': 'Save the receipt under',
