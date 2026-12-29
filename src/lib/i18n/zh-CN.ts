@@ -1729,6 +1729,7 @@ const messages = {
 	'page.supplies.eventForPet': '用于 {name}',
 	'page.supplies.eventBy': '由 {name} 记录',
 	'page.supplies.receipt': '收据',
+	'page.supplies.productRefNote': '产品编号：{ref}',
 	'page.supplies.receiptTitle': '收据：{name}',
 	'page.supplies.deleteEvent': '从历史记录中删除',
 	'page.supplies.deletePurchaseConfirm':

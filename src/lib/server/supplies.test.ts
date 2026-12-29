@@ -3,6 +3,7 @@ import { eq } from 'drizzle-orm';
 import { db, schema } from '#lib/server/db/index.js';
 import { addDaysYmd, localDateISO } from '#lib/date.js';
 import { isLowStock } from '#lib/supplies.js';
+import { MAX_NOTE_LEN } from '#lib/textLimits.js';
 import { logDose } from './medications';
 import {
 	applyDoseStock,
@@ -744,8 +745,8 @@ describe('updateSupply / deleteSupply / getSupplyForCompanion', () => {
 	it('deleting a supply unlinks its medications and Given keeps working', async () => {
 		const s = await createSupply(input({ startingQuantity: 5 }), [C1], U1);
 		const m = await med(s);
-		expect(await deleteSupply(s)).toBe(true);
-		expect(await deleteSupply(s)).toBe(false);
+		expect(await deleteSupply(s, 'en')).toBe(true);
+		expect(await deleteSupply(s, 'en')).toBe(false);
 		const medication = await db.query.medications.findFirst({
 			where: eq(schema.medications.id, m)
 		});
@@ -860,7 +861,7 @@ describe('deleteSupply keeps what was paid', () => {
 		// The pets on the purchase win over the supply's links at delete time.
 		await updateSupply(s, input({ name: 'Kept food', category: 'food' }), [C1]);
 
-		expect(await deleteSupply(s)).toBe(true);
+		expect(await deleteSupply(s, 'en')).toBe(true);
 		const kept = await expensesTitled('Kept food');
 		expect(kept).toHaveLength(1);
 		expect(kept[0]).toMatchObject({
@@ -877,6 +878,45 @@ describe('deleteSupply keeps what was paid', () => {
 		expect(kept[0].companions.map((c) => c.companionId).sort()).toEqual([C1, C2]);
 	});
 
+	it.each([
+		['en', 'Two bags', 'Product reference: GPS-4471\nTwo bags'],
+		['en', null, 'Product reference: GPS-4471'],
+		['de', 'Two bags', 'Produktreferenz: GPS-4471\nTwo bags']
+	] as const)(
+		'keeps the store and puts the reference first in the note (%s, %s)',
+		async (locale, note, kept) => {
+			const name = `Referenced ${locale} ${note}`;
+			const s = await createSupply(input({ name }), [C1], U1);
+			purchase(s, {
+				quantity: 1,
+				costMinor: 100,
+				note,
+				merchant: 'Ganymede',
+				productRef: 'GPS-4471'
+			});
+			expect(await deleteSupply(s, locale)).toBe(true);
+			const [expense] = await expensesTitled(name);
+			expect(expense).toMatchObject({ merchant: 'Ganymede', note: kept });
+		}
+	);
+
+	it('leaves the note alone without a reference', async () => {
+		const s = await createSupply(input({ name: 'No reference' }), [C1], U1);
+		purchase(s, { quantity: 1, costMinor: 100, note: 'Two bags', merchant: 'Ganymede' });
+		expect(await deleteSupply(s, 'en')).toBe(true);
+		const [expense] = await expensesTitled('No reference');
+		expect(expense).toMatchObject({ merchant: 'Ganymede', note: 'Two bags' });
+	});
+
+	it('keeps a full-length note whole after the reference', async () => {
+		const note = 'n'.repeat(MAX_NOTE_LEN);
+		const s = await createSupply(input({ name: 'Long note' }), [C1], U1);
+		purchase(s, { quantity: 1, costMinor: 100, note, productRef: 'GPS-4471' });
+		expect(await deleteSupply(s, 'en')).toBe(true);
+		const [expense] = await expensesTitled('Long note');
+		expect(expense.note).toBe(`Product reference: GPS-4471\n${note}`);
+	});
+
 	it('uses the supply’s links for a purchase with no pets recorded', async () => {
 		const s = await createSupply(input({ name: 'Unrecorded' }), [C2], U1);
 		await db.insert(schema.supplyEvents).values({
@@ -887,7 +927,7 @@ describe('deleteSupply keeps what was paid', () => {
 			costMinor: 500,
 			currency: 'USD'
 		});
-		expect(await deleteSupply(s)).toBe(true);
+		expect(await deleteSupply(s, 'en')).toBe(true);
 		const [kept] = await expensesTitled('Unrecorded');
 		expect(kept.companions.map((c) => c.companionId)).toEqual([C2]);
 	});
@@ -899,7 +939,7 @@ describe('deleteSupply keeps what was paid', () => {
 		copy.failOn = 2;
 		copy.calls = 0;
 		try {
-			await expect(deleteSupply(s)).rejects.toThrow('copy failed');
+			await expect(deleteSupply(s, 'en')).rejects.toThrow('copy failed');
 		} finally {
 			copy.failOn = 0;
 		}
@@ -1244,7 +1284,7 @@ describe('companionHasSupplies', () => {
 		expect(await companionHasSupplies(c)).toBe(false);
 		const id = await createSupply(input({ name: 'Shared' }), [C1, c], U1);
 		expect(await companionHasSupplies(c)).toBe(true);
-		await deleteSupply(id);
+		await deleteSupply(id, 'en');
 		expect(await companionHasSupplies(c)).toBe(false);
 	});
 });

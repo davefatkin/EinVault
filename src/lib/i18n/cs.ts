@@ -1838,6 +1838,7 @@ const messages = {
 	'page.supplies.eventForPet': 'pro: {name}',
 	'page.supplies.eventBy': 'zapsal(a) {name}',
 	'page.supplies.receipt': 'Účtenka',
+	'page.supplies.productRefNote': 'Kód produktu: {ref}',
 	'page.supplies.receiptTitle': 'Účtenka: {name}',
 	'page.supplies.deleteEvent': 'Smazat z historie',
 	'page.supplies.deletePurchaseConfirm':

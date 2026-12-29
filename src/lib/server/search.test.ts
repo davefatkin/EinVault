@@ -545,7 +545,7 @@ describe('supply search', () => {
 		await db.insert(schema.supplyCompanions).values({ supplyId: id, companionId: A });
 		expect(rows(id).map((r) => r.companionId)).toEqual([A]);
 
-		await deleteSupply(id);
+		await deleteSupply(id, 'en');
 		expect(rows(id)).toEqual([]);
 	});
 
@@ -561,7 +561,7 @@ describe('supply search', () => {
 			.set({ notes: 'zesterine flavor' })
 			.where(eq(schema.supplies.id, id));
 		expect(search(q({ text: 'zesterine' })).map((r) => r.id)).toEqual([id]);
-		await deleteSupply(id);
+		await deleteSupply(id, 'en');
 	});
 
 	it('shows a shared supply once, on an active pet, and on the filtered pet', async () => {
@@ -600,7 +600,7 @@ describe('supply search', () => {
 		} finally {
 			await db.update(schema.companions).set({ isActive: true }).where(eq(schema.companions.id, A));
 		}
-		await deleteSupply(id);
+		await deleteSupply(id, 'en');
 	});
 
 	it('deleting a pet drops its medication and supply rows', async () => {
@@ -623,6 +623,6 @@ describe('supply search', () => {
 			)
 			.all(id);
 		expect(left).toEqual([{ id, companionId: B }]);
-		await deleteSupply(id);
+		await deleteSupply(id, 'en');
 	});
 });

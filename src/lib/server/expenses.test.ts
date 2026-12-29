@@ -1,6 +1,7 @@
-import { describe, it, expect, beforeAll } from 'vitest';
+import { describe, it, expect, beforeAll, beforeEach } from 'vitest';
 import { eq, sql } from 'drizzle-orm';
 import { db, schema } from '#lib/server/db/index.js';
+import { generateId } from '#lib/server/utils.js';
 import { MAX_NOTE_LEN } from '#lib/textLimits.js';
 import {
 	deleteExpense,
@@ -319,8 +320,28 @@ describe('linkError', () => {
 });
 
 describe('listMerchants', () => {
-	it('lists each merchant once, most recently spent first', async () => {
+	const SUPPLY = 'sup-exp-1';
+	const bought = (
+		merchant: string | null,
+		at: Date,
+		type: 'purchase' | 'correction' = 'purchase'
+	) =>
+		db
+			.insert(schema.supplyEvents)
+			.values({ id: generateId(15), supplyId: SUPPLY, type, at, merchant });
+
+	beforeAll(async () => {
+		await db
+			.insert(schema.supplies)
+			.values({ id: SUPPLY, name: 'Kibble', kind: 'counted', category: 'food' });
+	});
+
+	beforeEach(async () => {
 		await db.delete(schema.expenses);
+		await db.delete(schema.supplyEvents);
+	});
+
+	it('lists each merchant once, most recently spent first', async () => {
 		insert({ merchant: 'Older', spentOn: '2026-01-01' });
 		insert({ merchant: 'Repeat', spentOn: '2025-06-01' });
 		insert({ merchant: 'Newer', spentOn: '2026-03-01' });
@@ -328,5 +349,35 @@ describe('listMerchants', () => {
 		insert({ merchant: null, spentOn: '2026-06-01' });
 		expect(await listMerchants()).toEqual(['Repeat', 'Newer', 'Older']);
 		expect(await listMerchants(2)).toEqual(['Repeat', 'Newer']);
+	});
+
+	it('merges purchases, with or without a cost, into the same order', async () => {
+		insert({ merchant: 'Older', spentOn: '2026-01-01' });
+		await bought('Middle', new Date(2026, 1, 1, 12));
+		insert({ merchant: 'Newer', spentOn: '2026-03-01' });
+		await bought('Older', new Date(2026, 3, 1, 12));
+		await bought(null, new Date(2026, 4, 1, 12));
+		await bought('Not bought', new Date(2026, 4, 1, 12), 'correction');
+		expect(await listMerchants()).toEqual(['Older', 'Newer', 'Middle']);
+		expect(await listMerchants(2)).toEqual(['Older', 'Newer']);
+	});
+
+	it('sorts a purchase by its local day', async () => {
+		const tz = process.env.TZ;
+		process.env.TZ = 'America/New_York';
+		try {
+			// 22:00 on April 1 is already April 2 in UTC.
+			await bought('Late purchase', new Date(2026, 3, 1, 22));
+			const id = insert({ merchant: 'Same day', spentOn: '2026-04-01' });
+			// Same local day, so the later time of entry goes first.
+			await db
+				.update(schema.expenses)
+				.set({ createdAt: new Date(2026, 3, 1, 23) })
+				.where(eq(schema.expenses.id, id));
+			expect(await listMerchants()).toEqual(['Same day', 'Late purchase']);
+		} finally {
+			if (tz === undefined) delete process.env.TZ;
+			else process.env.TZ = tz;
+		}
 	});
 });

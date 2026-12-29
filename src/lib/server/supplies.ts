@@ -20,7 +20,7 @@ import { insertExpense } from '#lib/server/expenses.js';
 import { MAX_MERCHANT_LEN } from '#lib/spending.js';
 import { EXPENSE_CATEGORIES, type ExpenseCategory } from '#lib/activityTypes.js';
 import type { Tx } from '#lib/server/db/tx.js';
-import type { MessageKey } from '#lib/i18n/index.js';
+import { t, type Locale, type MessageKey } from '#lib/i18n/index.js';
 import { addDaysYmd, localDateISO, parseYmd } from '#lib/date.js';
 import { parseLeadDays, validateLeadDays } from '#lib/reminderLeadTimes.js';
 import { MAX_NOTE_LEN } from '#lib/textLimits.js';
@@ -575,11 +575,13 @@ export async function updateSupply(
 
 /**
  * Turn each of a supply's purchases that cost something into an expense, so
- * what was paid outlives the supply.
+ * what was paid outlives the supply. Expenses have no field for a product
+ * reference, so it goes first in the note, even past the note's length limit.
  */
 function keepPurchaseCosts(
 	tx: Tx,
-	supply: { id: string; name: string; category: ExpenseCategory }
+	supply: { id: string; name: string; category: ExpenseCategory },
+	locale: Locale
 ) {
 	const purchases = tx
 		.select()
@@ -599,15 +601,17 @@ function keepPurchaseCosts(
 			.where(eq(schema.supplyPurchaseCompanions.eventId, p.id))
 			.all()
 			.map((r) => r.id);
+		const reference =
+			p.productRef && t(locale, 'page.supplies.productRefNote', { ref: p.productRef });
 		insertExpense(
 			tx,
 			{
 				title: supply.name,
-				merchant: null,
+				merchant: p.merchant,
 				spentOn: localDateISO(p.at),
 				lines: [{ category: supply.category, amountMinor: p.costMinor! }],
 				companionIds: recorded.length > 0 ? recorded : linkedCompanionIds(tx, supply.id),
-				note: p.note
+				note: reference ? [reference, p.note].filter(Boolean).join('\n') : p.note
 			},
 			{
 				// logPurchase stores a currency with every cost.
@@ -624,7 +628,7 @@ function keepPurchaseCosts(
  * Delete a supply with its links and history, keeping what was paid as
  * expenses. Linked medications keep going without one.
  */
-export async function deleteSupply(id: string): Promise<boolean> {
+export async function deleteSupply(id: string, locale: Locale): Promise<boolean> {
 	return db.transaction(
 		(tx) => {
 			const supply = tx
@@ -637,7 +641,7 @@ export async function deleteSupply(id: string): Promise<boolean> {
 				.where(eq(schema.supplies.id, id))
 				.get();
 			if (!supply) return false;
-			keepPurchaseCosts(tx, supply);
+			keepPurchaseCosts(tx, supply, locale);
 			tx.delete(schema.supplies).where(eq(schema.supplies.id, id)).run();
 			return true;
 		},

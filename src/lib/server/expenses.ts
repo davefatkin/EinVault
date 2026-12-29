@@ -1,4 +1,5 @@
 import { and, asc, desc, eq, isNotNull, ne, sql } from 'drizzle-orm';
+import { unionAll } from 'drizzle-orm/sqlite-core';
 import { db, schema } from '#lib/server/db/index.js';
 import { generateId } from '#lib/server/utils.js';
 import { exceedsLen, isValidDate, parseIdArray } from '#lib/server/validation.js';
@@ -301,18 +302,35 @@ export async function getExpense(companionId: string, id: string): Promise<Expen
 	};
 }
 
-/** Earlier merchants, each once, the most recently spent at first. */
+/**
+ * Earlier stores from expenses and supply purchases, each once, the most
+ * recently used first.
+ */
 export async function listMerchants(limit = 100): Promise<string[]> {
+	const used = unionAll(
+		db
+			.select({
+				merchant: schema.expenses.merchant,
+				day: sql<string>`${schema.expenses.spentOn}`.as('day'),
+				time: sql<number>`${schema.expenses.createdAt}`.as('time')
+			})
+			.from(schema.expenses)
+			.where(isNotNull(schema.expenses.merchant)),
+		db
+			.select({
+				merchant: schema.supplyEvents.merchant,
+				// The local day, as an expense's date is.
+				day: sql<string>`date(${schema.supplyEvents.at}, 'unixepoch', 'localtime')`.as('day'),
+				time: sql<number>`${schema.supplyEvents.at}`.as('time')
+			})
+			.from(schema.supplyEvents)
+			.where(and(eq(schema.supplyEvents.type, 'purchase'), isNotNull(schema.supplyEvents.merchant)))
+	).as('used');
 	const rows = await db
-		.select({ merchant: schema.expenses.merchant })
-		.from(schema.expenses)
-		.where(isNotNull(schema.expenses.merchant))
-		.groupBy(schema.expenses.merchant)
-		.orderBy(
-			desc(sql`max(${schema.expenses.spentOn})`),
-			desc(sql`max(${schema.expenses.createdAt})`),
-			asc(schema.expenses.merchant)
-		)
+		.select({ merchant: used.merchant })
+		.from(used)
+		.groupBy(used.merchant)
+		.orderBy(desc(sql`max(${used.day})`), desc(sql`max(${used.time})`), asc(used.merchant))
 		.limit(limit);
 	return rows.map((r) => r.merchant!);
 }

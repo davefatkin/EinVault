@@ -1804,6 +1804,7 @@ const messages = {
 	'page.supplies.eventForPet': 'per {name}',
 	'page.supplies.eventBy': 'da {name}',
 	'page.supplies.receipt': 'Ricevuta',
+	'page.supplies.productRefNote': 'Riferimento del prodotto: {ref}',
 	'page.supplies.receiptTitle': 'Ricevuta: {name}',
 	'page.supplies.deleteEvent': 'Elimina dallo storico',
 	'page.supplies.deletePurchaseConfirm':

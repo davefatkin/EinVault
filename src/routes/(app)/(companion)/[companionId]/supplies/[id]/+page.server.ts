@@ -97,7 +97,7 @@ export const actions: Actions = {
 	delete: async ({ params, locals }) => {
 		const denied = await supplyOwnerOnly(locals, params.companionId, params.id);
 		if (denied) return denied;
-		if (!(await deleteSupply(params.id)))
+		if (!(await deleteSupply(params.id, locals.locale)))
 			return fail(404, { error: t(locals.locale, 'error.supplyNotFound') });
 		redirect(303, `/${params.companionId}/supplies`);
 	}
