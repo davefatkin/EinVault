@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { enhance } from '$app/forms';
-	import { Pencil, Trash2 } from '@lucide/svelte';
+	import { refreshAll } from '$app/navigation';
+	import { Loader2, Pencil, Trash2 } from '@lucide/svelte';
 	import { Button } from '#lib/components/ui/button/index.js';
 	import ConfirmDialog from '#lib/components/ConfirmDialog.svelte';
 	import LocalTime from '#lib/components/LocalTime.svelte';
@@ -11,7 +12,8 @@
 
 	// A supply's history, newest first. Purchases and corrections can be
 	// deleted (deleteAction reverses them); uses can't: remove the dose instead.
-	// Only purchases have details to edit, which the parent does in onedit.
+	// Only purchases have details to edit, which the parent does in onedit. It
+	// gets the purchase as it is by then, not as the page loaded it.
 	let {
 		events,
 		kind,
@@ -41,6 +43,24 @@
 	function boughtFrom({ merchant, productRef }: SupplyEventView): string {
 		const ref = productRef && t(locale, 'page.supplies.productRefShort', { ref: productRef });
 		return [merchant, ref].filter(Boolean).join(' · ');
+	}
+
+	// The purchase whose pencil was clicked, while the page refreshes for it.
+	let refreshingId = $state<string | null>(null);
+
+	// Saving posts every field, so a window filled from a page left open for
+	// hours would undo what others changed since.
+	async function edit(id: string) {
+		if (refreshingId) return;
+		refreshingId = id;
+		const before = events;
+		await refreshAll();
+		refreshingId = null;
+		// Still the same list: another refresh took over, so this one brought nothing in.
+		if (events === before || pending) return;
+		// The page may have been left meanwhile, and its data with it.
+		const purchase = events?.find((e) => e.id === id);
+		if (purchase) onedit(purchase);
 	}
 
 	// The entry the Delete dialog asks about; one dialog and form serve every row.
@@ -107,15 +127,21 @@
 					{#if canEdit && event.type !== 'use'}
 						<div class="flex shrink-0 items-center gap-1">
 							{#if event.type === 'purchase'}
+								<!-- Not disabled while busy: that would drop the focus the dialog gives back. -->
 								<Button
 									variant="ghost"
 									size="icon-sm"
 									class="text-muted-foreground"
 									aria-label={t(locale, 'page.supplies.editPurchase')}
 									title={t(locale, 'page.supplies.editPurchase')}
-									onclick={() => onedit(event)}
+									aria-busy={refreshingId === event.id}
+									onclick={() => edit(event.id)}
 								>
-									<Pencil class="h-4 w-4" />
+									{#if refreshingId === event.id}
+										<Loader2 class="h-4 w-4 animate-spin" />
+									{:else}
+										<Pencil class="h-4 w-4" />
+									{/if}
 								</Button>
 							{/if}
 							<Button

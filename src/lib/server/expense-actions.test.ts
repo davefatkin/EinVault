@@ -235,8 +235,7 @@ describe('create an expense', () => {
 		expect(res).toMatchObject({
 			status: 400,
 			data: {
-				error:
-					'The household currency changed while this form was open. Check the amounts and save again.',
+				error: 'The currency for this cost has changed. Check the amount and save again.',
 				currency: 'USD',
 				values: { lines: [{ amount: '14.00', category: 'toys' }] }
 			}

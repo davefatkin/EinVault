@@ -1891,7 +1891,7 @@ const messages = {
 	'error.expenseTitleTooLong': '标题不得超过 {max} 个字符。',
 	'error.expenseMerchantTooLong': '商店名称不得超过 {max} 个字符。',
 	'error.expenseNeedsActivePet': '请至少选择一只未归档的宠物。',
-	'error.expenseCurrencyChanged': '填写此表单期间，家庭货币已更改。请检查金额后重新保存。',
+	'error.expenseCurrencyChanged': '此费用的货币已更改。请检查金额后重新保存。',
 	'error.expenseSaveFailed': '无法保存支出，请重试。',
 	'error.expenseSaveUnconfirmed':
 		'无法确认是否已保存。你填写的内容仍在这里，但重试前请先查看支出页面，以免重复保存。',

@@ -2007,7 +2007,7 @@ const messages = {
 	'error.expenseMerchantTooLong': 'Název obchodu může mít maximálně {max} znaků.',
 	'error.expenseNeedsActivePet': 'Vyberte alespoň jednoho mazlíčka, který není archivovaný.',
 	'error.expenseCurrencyChanged':
-		'Měna domácnosti se změnila, zatímco byl tento formulář otevřený. Zkontrolujte částky a uložte znovu.',
+		'Měna těchto nákladů se změnila. Zkontrolujte částku a uložte znovu.',
 	'error.expenseSaveFailed': 'Výdaj se nepodařilo uložit. Zkuste to znovu.',
 	'error.expenseSaveUnconfirmed':
 		'Uložení se nepodařilo potvrdit. Zadané údaje tu zůstaly, ale než to zkusíte znovu, podívejte se na stránku Výdaje, jestli se výdaj přece jen neuložil.',

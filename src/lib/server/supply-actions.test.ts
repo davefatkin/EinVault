@@ -225,8 +225,7 @@ describe('supply actions', () => {
 			expect(res).toMatchObject({
 				status: 400,
 				data: {
-					error:
-						'The household currency changed while this form was open. Check the amounts and save again.'
+					error: 'The currency for this cost has changed. Check the amount and save again.'
 				}
 			});
 		}
@@ -751,8 +750,7 @@ describe('supply actions', () => {
 				expect(res).toMatchObject({
 					status: 400,
 					data: {
-						error:
-							'The household currency changed while this form was open. Check the amounts and save again.'
+						error: 'The currency for this cost has changed. Check the amount and save again.'
 					}
 				});
 				expect(await snapshot(id, eventId)).toEqual(before);

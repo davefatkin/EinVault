@@ -1988,7 +1988,7 @@ const messages = {
 	'error.expenseMerchantTooLong': 'Le nom du magasin ne doit pas dépasser {max} caractères.',
 	'error.expenseNeedsActivePet': "Choisissez au moins un animal qui n'est pas archivé.",
 	'error.expenseCurrencyChanged':
-		'La devise du foyer a changé pendant que ce formulaire était ouvert. Vérifiez les montants et enregistrez à nouveau.',
+		'La devise de ce coût a changé. Vérifiez le montant et enregistrez à nouveau.',
 	'error.expenseSaveFailed': "La dépense n'a pas pu être enregistrée. Réessayez.",
 	'error.expenseSaveUnconfirmed':
 		"L'enregistrement n'a pas pu être confirmé. Votre saisie est toujours là, mais vérifiez la page Dépenses avant de réessayer, au cas où il aurait abouti.",

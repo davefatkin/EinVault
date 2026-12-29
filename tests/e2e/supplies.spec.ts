@@ -662,7 +662,7 @@ test.describe('purchase details', () => {
 
 			await dialog.getByRole('button', { name: 'Save purchase' }).click();
 			await expect(dialog.getByRole('alert')).toHaveText(
-				'The household currency changed while this form was open. Check the amounts and save again.'
+				'The currency for this cost has changed. Check the amount and save again.'
 			);
 			await expect(dialog.getByText('Cost (EUR)', { exact: true })).toBeVisible();
 			// The page behind did refresh, and shows no second message.
@@ -719,6 +719,10 @@ test.describe('purchase details', () => {
 			for (const [field, value] of Object.entries(typed))
 				await expect(dialog.locator(`#purchase-${field}`)).toHaveValue(value);
 			await expect(receipt).toHaveValue(/receipt\.png$/);
+
+			await dialog.getByRole('button', { name: 'Cancel' }).click();
+			await expect(dialog).toHaveCount(0);
+			await expect(asMember.getByText('Supply not found.')).toBeVisible();
 		} finally {
 			cleanup(app, name);
 		}
@@ -753,6 +757,18 @@ test.describe('editing a purchase', () => {
 		expect(changes).toBe(1);
 	}
 
+	/** Deletes the supply's history behind the app's back. */
+	function deletePurchase(app: AppWorker, name: string) {
+		const { changes } = withDb(app, (sqlite) =>
+			sqlite
+				.prepare(
+					'DELETE FROM supply_events WHERE supply_id = (SELECT id FROM supplies WHERE name = ?)'
+				)
+				.run(name)
+		);
+		expect(changes).toBe(1);
+	}
+
 	/** Adds uses that come after the supply's purchases in the history. */
 	function addUses(app: AppWorker, name: string, count: number) {
 		withDb(app, (sqlite) => {
@@ -768,6 +784,21 @@ test.describe('editing a purchase', () => {
 			);
 			for (let i = 0; i < count; i++) insert.run(id, at);
 		});
+	}
+
+	/** Holds back the refreshes of a supply page, and counts them. */
+	async function holdRefresh(page: Page, detailUrl: string) {
+		const hold = { count: 0, release: () => {} };
+		const released = new Promise<void>((resolve) => (hold.release = resolve));
+		await page.route(
+			(url) => url.href.startsWith(`${detailUrl}/__data.json`),
+			async (route) => {
+				hold.count++;
+				await released;
+				await route.continue();
+			}
+		);
+		return hold;
 	}
 
 	async function fillDialog(dialog: Locator, values: Record<string, string>) {
@@ -972,19 +1003,119 @@ test.describe('editing a purchase', () => {
 			const receipt = dialog.locator('#purchase-receipt');
 			await receipt.setInputFiles(pngUpload('receipt.png'));
 
-			withDb(app, (sqlite) =>
-				sqlite
-					.prepare(
-						'DELETE FROM supply_events WHERE supply_id = (SELECT id FROM supplies WHERE name = ?)'
-					)
-					.run(name)
-			);
+			deletePurchase(app, name);
 			const save = dialog.getByRole('button', { name: 'Save purchase' });
 			await save.click();
 			await expect(dialog.getByRole('alert')).toHaveText('History entry not found.');
 			await expect(save).toBeEnabled();
 			await expectValues(dialog, values);
 			await expect(receipt).toHaveValue(/receipt\.png$/);
+
+			await asMember.keyboard.press('Escape');
+			await expect(dialog).toHaveCount(0);
+			await expect(historyOf(asMember).getByRole('listitem')).toHaveCount(0);
+		} finally {
+			cleanup(app, name);
+		}
+	});
+
+	test('closing the dialog goes by the last answer', async ({ asMember, app }) => {
+		const name = `e2e-last-answer-${Date.now()}`;
+		const editUrl = /\?\/editPurchase$/;
+		try {
+			const detailUrl = await addCountedSupply(asMember, name, 30);
+			const edit = historyOf(asMember).getByRole('button', editButton);
+			await edit.click();
+			const dialog = editDialog(asMember);
+			const save = dialog.getByRole('button', { name: 'Save purchase' });
+			// Open first: deleted any sooner, no window would open.
+			await expect(dialog).toBeVisible();
+			deletePurchase(app, name);
+			await save.click();
+			await expect(dialog.getByRole('alert')).toHaveText('History entry not found.');
+			await asMember.route(editUrl, (route) => route.abort());
+			await save.click();
+			await expect(dialog.getByRole('alert')).toContainText("Couldn't confirm the save.");
+
+			let refreshes = 0;
+			asMember.on('request', (request) => {
+				if (request.url().startsWith(`${detailUrl}/__data.json`)) refreshes++;
+			});
+			await dialog.getByRole('button', { name: 'Cancel' }).click();
+			await expect(dialog).toHaveCount(0);
+			// Only the pencil refreshes, closing did not.
+			await edit.click();
+			await expect(historyOf(asMember).getByRole('listitem')).toHaveCount(0);
+			expect(refreshes).toBe(1);
+		} finally {
+			cleanup(app, name);
+		}
+	});
+
+	test('the edit window starts from what the purchase is by now', async ({ asMember, app }) => {
+		const name = `e2e-fresh-${Date.now()}`;
+		try {
+			const detailUrl = await addCountedSupply(asMember, name, 30);
+			const bought = historyOf(asMember).getByRole('listitem');
+			const edit = bought.getByRole('button', editButton);
+			const dialog = editDialog(asMember);
+			// Someone else adds a cost while the page is open.
+			changePurchase(app, name, "cost_minor = 2400, currency = 'USD'");
+
+			const refresh = await holdRefresh(asMember, detailUrl);
+			await edit.click();
+			await expect(edit).toHaveAttribute('aria-busy', 'true');
+			await edit.click();
+			await expect(dialog).toHaveCount(0);
+			refresh.release();
+			await expect(dialog.locator('#purchase-cost')).toHaveValue('24.00');
+			await expect(edit).toHaveAttribute('aria-busy', 'false');
+			expect(refresh.count).toBe(1);
+			await asMember.keyboard.press('Escape');
+			await expect(dialog).toHaveCount(0);
+			await expect(edit).toBeFocused();
+
+			await edit.click();
+			await fillDialog(dialog, { merchant: STORE });
+			await dialog.getByRole('button', { name: 'Save purchase' }).click();
+			await expect(dialog).toHaveCount(0, { timeout: 8_000 });
+			await expect(bought).toContainText(STORE);
+			await expect(bought).toContainText('$24.00');
+		} finally {
+			cleanup(app, name);
+		}
+	});
+
+	test('a dialog opened while the pencil waits stays', async ({ asMember, app }) => {
+		const name = `e2e-waiting-${Date.now()}`;
+		try {
+			const detailUrl = await addCountedSupply(asMember, name, 30);
+			const edit = historyOf(asMember).getByRole('button', editButton);
+			const refresh = await holdRefresh(asMember, detailUrl);
+			await edit.click();
+			await asMember.getByRole('button', { name: 'Log purchase' }).click();
+			const log = asMember.getByRole('dialog', { name: 'Log purchase' });
+			await fillDialog(log, { quantity: '10', note: 'Front desk' });
+			refresh.release();
+			await expect(edit).toHaveAttribute('aria-busy', 'false');
+			await expect(editDialog(asMember)).toHaveCount(0);
+			await expectValues(log, { quantity: '10', note: 'Front desk' });
+		} finally {
+			cleanup(app, name);
+		}
+	});
+
+	test('a purchase deleted before its edit window opens leaves the history', async ({
+		asMember,
+		app
+	}) => {
+		const name = `e2e-deleted-before-${Date.now()}`;
+		try {
+			await addCountedSupply(asMember, name, 30);
+			deletePurchase(app, name);
+			await historyOf(asMember).getByRole('button', editButton).click();
+			await expect(historyOf(asMember).getByRole('listitem')).toHaveCount(0);
+			await expect(asMember.getByRole('dialog')).toHaveCount(0);
 		} finally {
 			cleanup(app, name);
 		}

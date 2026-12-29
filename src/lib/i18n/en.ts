@@ -1943,7 +1943,7 @@ const messages = {
 	'error.expenseMerchantTooLong': 'Keep the store name to {max} characters or fewer.',
 	'error.expenseNeedsActivePet': "Choose at least one pet that isn't archived.",
 	'error.expenseCurrencyChanged':
-		'The household currency changed while this form was open. Check the amounts and save again.',
+		'The currency for this cost has changed. Check the amount and save again.',
 	'error.expenseSaveFailed': "Couldn't save the expense. Try again.",
 	'error.expenseSaveUnconfirmed':
 		"Couldn't confirm the save. What you entered is still here, but check the Spending page before trying again, in case it went through.",

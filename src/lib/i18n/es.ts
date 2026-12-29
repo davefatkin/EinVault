@@ -1979,7 +1979,7 @@ const messages = {
 	'error.expenseMerchantTooLong': 'El nombre de la tienda debe tener {max} caracteres como máximo.',
 	'error.expenseNeedsActivePet': 'Elige al menos una mascota que no esté archivada.',
 	'error.expenseCurrencyChanged':
-		'La moneda del hogar cambió mientras este formulario estaba abierto. Revisa los importes y vuelve a guardar.',
+		'La moneda de este coste ha cambiado. Revisa el importe y vuelve a guardar.',
 	'error.expenseSaveFailed': 'No se pudo guardar el gasto. Inténtalo de nuevo.',
 	'error.expenseSaveUnconfirmed':
 		'No se pudo confirmar si se guardó. Lo que escribiste sigue aquí, pero revisa la página de Gastos antes de volver a intentarlo, por si ya se guardó.',

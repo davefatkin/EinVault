@@ -1975,7 +1975,7 @@ const messages = {
 	'error.expenseMerchantTooLong': 'Il nome del negozio deve contenere al massimo {max} caratteri.',
 	'error.expenseNeedsActivePet': 'Scegli almeno un animale non archiviato.',
 	'error.expenseCurrencyChanged':
-		'La valuta della famiglia è cambiata mentre questo modulo era aperto. Controlla gli importi e salva di nuovo.',
+		"La valuta di questo costo è cambiata. Controlla l'importo e salva di nuovo.",
 	'error.expenseSaveFailed': 'Non è stato possibile salvare la spesa. Riprova.',
 	'error.expenseSaveUnconfirmed':
 		'Non è stato possibile confermare il salvataggio. I dati inseriti sono ancora qui, ma controlla la pagina Spese prima di riprovare, nel caso sia andato a buon fine.',

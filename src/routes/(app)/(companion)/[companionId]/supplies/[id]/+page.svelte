@@ -91,6 +91,11 @@
 	let correctOpen = $state(false);
 	let confirmDelete = $state(false);
 	let deleteForm = $state<HTMLFormElement | null>(null);
+
+	function openEdit(purchase: SupplyEventView) {
+		// The history refreshes the page first, long enough to open another dialog.
+		if (!purchaseOpen && !correctOpen && !confirmDelete) editing = purchase;
+	}
 </script>
 
 <svelte:head>
@@ -197,7 +202,7 @@
 		kind={supply.kind}
 		unit={supply.unit}
 		{canEdit}
-		onedit={(event) => (editing = event)}
+		onedit={openEdit}
 		deleteAction="?/deleteEvent"
 		moreHref={data.moreEvents ? `?history=${data.moreEvents}` : null}
 	/>

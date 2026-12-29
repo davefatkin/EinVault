@@ -1989,7 +1989,7 @@ const messages = {
 	'error.expenseMerchantTooLong': 'Der Name des Geschäfts darf höchstens {max} Zeichen lang sein.',
 	'error.expenseNeedsActivePet': 'Wähle mindestens ein Tier, das nicht archiviert ist.',
 	'error.expenseCurrencyChanged':
-		'Die Währung des Haushalts wurde geändert, während dieses Formular offen war. Prüfe die Beträge und speichere erneut.',
+		'Die Währung für diese Kosten hat sich geändert. Prüfe den Betrag und speichere erneut.',
 	'error.expenseSaveFailed': 'Die Ausgabe konnte nicht gespeichert werden. Versuch es noch einmal.',
 	'error.expenseSaveUnconfirmed':
 		'Das Speichern konnte nicht bestätigt werden. Deine Eingaben sind noch da. Sieh aber auf der Ausgaben-Seite nach, bevor du es noch einmal versuchst, falls es doch geklappt hat.',

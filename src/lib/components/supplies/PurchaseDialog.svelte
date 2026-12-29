@@ -89,6 +89,8 @@
 	let errorBox = $state<HTMLElement | null>(null);
 	let pickerOpen = $state(false);
 	let paperlessId = $state<number | null>(null);
+	// The last save was answered with a 404: the supply or the purchase is gone.
+	let gone = false;
 
 	function pickPaperless(id: number) {
 		paperlessId = id;
@@ -102,17 +104,26 @@
 		setTimeout(() => (pickerOpen = false));
 	}
 
+	function close() {
+		onclose();
+		// Nothing left to lose now, so the page can show what is gone.
+		if (gone) void refreshAll();
+	}
+
 	// A save that fails must leave the dialog as it is, chosen file included.
 	const submit: SubmitFunction = () => {
 		saving = true;
 		error = null;
+		gone = false;
 		return async ({ result, update }) => {
 			if (result.type === 'failure') {
 				error = String(result.data?.error ?? t(locale, 'error.purchaseFailed'));
 				// Brings in what the save was refused for, such as a new currency.
-				// update() would also repeat the message on the page behind. After a 404
-				// the supply may be gone, and a refresh would swap the page for the error page.
-				if (result.status !== 404) await refreshAll();
+				// update() would also repeat the message on the page behind. After a 404 the
+				// supply may be gone, and a refresh would swap the page for the error page,
+				// so that one waits until the dialog closes.
+				gone = result.status === 404;
+				if (!gone) await refreshAll();
 			} else if (result.type === 'error') {
 				// update() would swap the page for the error page. When a proxy answered,
 				// only the error itself has the status.
@@ -140,7 +151,7 @@
 
 <Modal
 	title={t(locale, purchase ? 'page.supplies.editPurchase' : 'page.supplies.logPurchase')}
-	{onclose}
+	onclose={close}
 	locked={saving || pickerOpen}
 >
 	<form method="POST" {action} enctype="multipart/form-data" use:enhance={submit} class="space-y-4">
@@ -292,7 +303,7 @@
 			<Button type="submit" disabled={saving}>
 				{saving ? t(locale, 'common.saving') : t(locale, 'page.supplies.savePurchase')}
 			</Button>
-			<Button type="button" variant="outline" disabled={saving} onclick={onclose}>
+			<Button type="button" variant="outline" disabled={saving} onclick={close}>
 				{t(locale, 'common.cancel')}
 			</Button>
 		</div>
