@@ -1758,6 +1758,8 @@ const messages = {
 		'Il riferimento del prodotto deve contenere al massimo {max} caratteri.',
 	'error.supplyNeedsActivePet': 'Scegli almeno un animale non archiviato.',
 	'error.purchaseFailed': "Non è stato possibile salvare l'acquisto. Riprova.",
+	'error.purchaseHasReceipt':
+		'Nel frattempo a questo acquisto è stata aggiunta una ricevuta. Le altre modifiche sono ancora qui: salva di nuovo per conservarle.',
 	'error.supplySaveFailed': 'Non è stato possibile salvare la scorta. Riprova.',
 	'supply.countLeft': 'rimangono {count} {unit}',
 	'supply.countLeftNoUnit': 'rimangono {count}',

@@ -1790,6 +1790,8 @@ const messages = {
 	'error.productRefTooLong': 'Kód produktu může mít maximálně {max} znaků.',
 	'error.supplyNeedsActivePet': 'Vyberte alespoň jednoho mazlíčka, který není archivovaný.',
 	'error.purchaseFailed': 'Nákup se nepodařilo uložit. Zkuste to znovu.',
+	'error.purchaseHasReceipt':
+		'Tento nákup už mezitím účtenku má. Vaše ostatní změny tu zůstaly. Uložte znovu, aby se zachovaly.',
 	// Supplies
 	'error.supplySaveFailed': 'Zásobu se nepodařilo uložit. Zkuste to znovu.',
 	'supply.countLeft': 'Zbývá {count} {unit}',

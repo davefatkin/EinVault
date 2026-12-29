@@ -1730,6 +1730,8 @@ const messages = {
 	'error.productRefTooLong': 'Keep the product reference to {max} characters or fewer.',
 	'error.supplyNeedsActivePet': "Choose at least one pet that isn't archived.",
 	'error.purchaseFailed': "The purchase couldn't be saved. Try again.",
+	'error.purchaseHasReceipt':
+		'This purchase has a receipt by now. Your other changes are still here, so save again to keep them.',
 	// Supplies
 	'error.supplySaveFailed': "The supply couldn't be saved. Try again.",
 	'supply.countLeft': '{count} {unit} left',

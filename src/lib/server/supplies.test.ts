@@ -13,7 +13,9 @@ import {
 	updateSupply,
 	deleteSupply,
 	logPurchase,
+	getPurchase,
 	lastPurchaseStore,
+	updatePurchase,
 	listSupplyEvents,
 	parsePurchaseStore,
 	correctCount,
@@ -605,6 +607,41 @@ describe('replayDurationStock', () => {
 			stockedOn: '2026-12-01',
 			stockedUnits: 3
 		});
+	});
+});
+
+describe('getPurchase / updatePurchase', () => {
+	it('finds a purchase of this supply only', async () => {
+		const s = await createSupply(input({ startingQuantity: 20 }), [C1], U1);
+		const other = await createSupply(input(), [C1], U1);
+		const id = purchase(s, { quantity: 5, costMinor: 1000, currency: 'EUR' });
+		await dose(await med(s));
+		await correctCount(s, 12, U1, null);
+		expect(getPurchase(db, s, id)).toMatchObject({
+			costMinor: 1000,
+			currency: 'EUR',
+			documentId: null
+		});
+		expect(getPurchase(db, other, id)).toBeUndefined();
+		for (const e of (await eventsOf(s)).filter((e) => e.type !== 'purchase'))
+			expect(getPurchase(db, s, e.id)).toBeUndefined();
+	});
+
+	it('writes the details, a currency only with a cost, and leaves the rest', async () => {
+		const s = await createSupply(input(), [C1], U1);
+		const id = purchase(s, { quantity: 5, companionId: C1 });
+		const supply = await supplyRow(s);
+		const [before] = await eventsOf(s);
+		const details = { merchant: 'Ganymede', productRef: 'GPS-1', note: 'vet', costMinor: 500 };
+		const update = (costMinor: number | null) =>
+			db.transaction((tx) =>
+				updatePurchase(tx, id, { ...details, costMinor, currency: 'USD', receipt: null })
+			);
+		update(500);
+		expect(await eventsOf(s)).toEqual([{ ...before, ...details, currency: 'USD' }]);
+		update(null);
+		expect(await eventsOf(s)).toEqual([{ ...before, ...details, costMinor: null }]);
+		expect(await supplyRow(s)).toEqual(supply);
 	});
 });
 

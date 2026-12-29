@@ -1768,6 +1768,8 @@ const messages = {
 	'error.productRefTooLong': 'Die Produktreferenz darf höchstens {max} Zeichen lang sein.',
 	'error.supplyNeedsActivePet': 'Wähle mindestens ein Tier, das nicht archiviert ist.',
 	'error.purchaseFailed': 'Der Kauf konnte nicht gespeichert werden. Versuch es noch einmal.',
+	'error.purchaseHasReceipt':
+		'Dieser Kauf hat inzwischen einen Beleg. Deine anderen Änderungen sind noch da. Speichere erneut, um sie zu behalten.',
 	'error.supplySaveFailed': 'Der Vorrat konnte nicht gespeichert werden. Versuch es noch einmal.',
 	'supply.countLeft': 'noch {count} {unit}',
 	'supply.countLeftNoUnit': 'noch {count}',

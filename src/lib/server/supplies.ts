@@ -396,6 +396,61 @@ export function logPurchase(
 	return id;
 }
 
+/** What editing a purchase needs of it, or undefined unless it is a purchase of this supply. */
+export function getPurchase(
+	tx: Tx | typeof db,
+	supplyId: string,
+	eventId: string
+):
+	| { at: Date; costMinor: number | null; currency: string | null; documentId: string | null }
+	| undefined {
+	return tx
+		.select({
+			at: schema.supplyEvents.at,
+			costMinor: schema.supplyEvents.costMinor,
+			currency: schema.supplyEvents.currency,
+			documentId: schema.supplyEvents.documentId
+		})
+		.from(schema.supplyEvents)
+		.where(
+			and(
+				eq(schema.supplyEvents.id, eventId),
+				eq(schema.supplyEvents.supplyId, supplyId),
+				eq(schema.supplyEvents.type, 'purchase')
+			)
+		)
+		.get();
+}
+
+/**
+ * Change the details of a logged purchase. Its date, quantity and pets stay,
+ * and so does the supply: none of these fields count toward the stock.
+ */
+export function updatePurchase(
+	tx: Tx,
+	eventId: string,
+	p: PurchaseStore & {
+		costMinor: number | null;
+		/** Stored only with a cost. */
+		currency: string;
+		note: string | null;
+		/** A receipt being added; null leaves the purchase's receipt alone. */
+		receipt: { documentId: string; companionId: string } | null;
+	}
+): void {
+	tx.update(schema.supplyEvents)
+		.set({
+			merchant: p.merchant,
+			productRef: p.productRef,
+			costMinor: p.costMinor,
+			currency: p.costMinor === null ? null : p.currency,
+			note: p.note,
+			...(p.receipt ?? {})
+		})
+		.where(eq(schema.supplyEvents.id, eventId))
+		.run();
+}
+
 function editableFields(input: SupplyInput, kind: SupplyKind) {
 	const counted = kind === 'counted';
 	return {

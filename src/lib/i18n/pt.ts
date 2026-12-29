@@ -1762,6 +1762,8 @@ const messages = {
 	'error.productRefTooLong': 'A referência do produto deve ter no máximo {max} caracteres.',
 	'error.supplyNeedsActivePet': 'Escolha pelo menos um animal que não esteja arquivado.',
 	'error.purchaseFailed': 'Não foi possível guardar a compra. Tente novamente.',
+	'error.purchaseHasReceipt':
+		'Esta compra já tem um recibo. As suas outras alterações continuam aqui, por isso guarde novamente para as manter.',
 	'error.supplySaveFailed': 'Não foi possível salvar o suprimento. Tente novamente.',
 	'supply.countLeft': 'restam {count} {unit}',
 	'supply.countLeftNoUnit': 'restam {count}',

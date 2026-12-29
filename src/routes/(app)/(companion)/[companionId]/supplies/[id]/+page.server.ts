@@ -14,7 +14,7 @@ import {
 	parseAmount,
 	toSupplySummary
 } from '#lib/server/supplies.js';
-import { purchaseAction, supplyOwnerOnly } from '#lib/server/supply-actions.js';
+import { editPurchaseAction, purchaseAction, supplyOwnerOnly } from '#lib/server/supply-actions.js';
 import { exceedsLen } from '#lib/server/validation.js';
 import { MAX_NOTE_LEN } from '#lib/textLimits.js';
 import { MAX_SUPPLY_QUANTITY } from '#lib/supplies.js';
@@ -63,6 +63,7 @@ export const load: PageServerLoad = async ({ params, locals, parent, url }) => {
 
 export const actions: Actions = {
 	purchase: purchaseAction,
+	editPurchase: editPurchaseAction,
 
 	correct: async ({ request, params, locals }) => {
 		const denied = await supplyOwnerOnly(locals, params.companionId, params.id);

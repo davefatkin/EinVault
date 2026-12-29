@@ -1768,6 +1768,8 @@ const messages = {
 	'error.productRefTooLong': 'La référence du produit ne doit pas dépasser {max} caractères.',
 	'error.supplyNeedsActivePet': "Choisissez au moins un animal qui n'est pas archivé.",
 	'error.purchaseFailed': "L'achat n'a pas pu être enregistré. Réessayez.",
+	'error.purchaseHasReceipt':
+		'Cet achat a maintenant un reçu. Vos autres modifications sont toujours là : enregistrez à nouveau pour les conserver.',
 	'error.supplySaveFailed': "La fourniture n'a pas pu être enregistrée. Réessayez.",
 	'supply.countLeft': 'reste {count} {unit}',
 	'supply.countLeftNoUnit': 'reste {count}',

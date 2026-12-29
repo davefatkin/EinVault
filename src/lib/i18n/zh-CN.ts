@@ -1685,6 +1685,8 @@ const messages = {
 	'error.productRefTooLong': '产品编号不得超过 {max} 个字符。',
 	'error.supplyNeedsActivePet': '请至少选择一只未归档的宠物。',
 	'error.purchaseFailed': '无法保存购买记录，请重试。',
+	'error.purchaseHasReceipt':
+		'此购买记录现已有收据。你的其他更改仍在这里，请重新保存以保留这些更改。',
 	// Supplies
 	'error.supplySaveFailed': '无法保存用品，请重试。',
 	'supply.countLeft': '剩余 {count} {unit}',
