@@ -52,6 +52,16 @@
 ![Supplies dark](screenshots/member_supplies_dark.png)
 ![Supplies light](screenshots/member_supplies_light.png)
 
+### Supply
+
+![Supply dark](screenshots/member_supply_dark.png)
+![Supply light](screenshots/member_supply_light.png)
+
+### Spending
+
+![Spending dark](screenshots/member_spending_dark.png)
+![Spending light](screenshots/member_spending_light.png)
+
 ### Reminders
 
 ![Reminders dark](screenshots/member_reminders_dark.png)

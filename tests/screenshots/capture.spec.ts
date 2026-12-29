@@ -61,6 +61,12 @@ const SHOTS: Shot[] = [
 	},
 	{ name: 'member_medications', role: 'member', path: `/${EIN}/medications` },
 	{ name: 'member_supplies', role: 'member', path: `/${EIN}/supplies` },
+	{
+		name: 'member_supply',
+		role: 'member',
+		path: `/${EIN}/supplies/seed-supply-ein-carprofen`
+	},
+	{ name: 'member_spending', role: 'member', path: `/${EIN}/spending` },
 	{ name: 'member_reminders', role: 'member', path: `/${EIN}/reminders` },
 	{
 		name: 'member_more_mobile',

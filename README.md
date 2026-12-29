@@ -78,6 +78,10 @@ Want a look before you self-host? There's a read-only demo at **[demo.einvault.a
 
 ![Companion overview](docs/screenshots/member_companion_dark.png)
 
+### Spending
+
+![Spending](docs/screenshots/member_spending_dark.png)
+
 ### Caretaker dashboard
 
 ![Caretaker dashboard](docs/screenshots/caretaker_dashboard_dark.png)
