@@ -5,10 +5,12 @@ import {
 	DAILY_EVENT_TYPES,
 	SPECIES,
 	type DailyEventType,
+	type ExpenseCategory,
 	type Species
 } from '#lib/activityTypes.js';
 import { SPECIES_ICON, speciesIcon, subtypesFor } from '#lib/species.js';
 import { formatDateOnly } from '#lib/date.js';
+import { formatMoney } from '#lib/money.js';
 import { SEVERITIES, type Severity } from '#lib/incidents.js';
 
 // Icons are not translatable — they stay constant across locales.
@@ -95,6 +97,41 @@ export function severityLabel(locale: Locale, severity: Severity): string {
 
 export function documentCategoryLabel(locale: Locale, category: string): string {
 	return t(locale, `documents.category.${category}` as MessageKey);
+}
+
+export function expenseCategoryLabel(locale: Locale, category: ExpenseCategory): string {
+	return t(locale, `enum.expenseCategory.${category}` as MessageKey);
+}
+
+/** An expense's title, or the names of its categories when it has none. */
+export function expenseTitle(
+	locale: Locale,
+	expense: { title: string | null; lines: { category: ExpenseCategory }[] }
+): string {
+	return (
+		expense.title ||
+		expense.lines.map((line) => expenseCategoryLabel(locale, line.category)).join(', ')
+	);
+}
+
+/** The pets a cost is for, as one list. */
+export function petNames(locale: Locale, pets: { name: string }[]): string {
+	return new Intl.ListFormat(locale, { type: 'conjunction' }).format(pets.map((p) => p.name));
+}
+
+/** "$10.00 of $20.00", or just the amount when the pet pays all of it. */
+export function shareLabel(
+	locale: Locale,
+	shareMinor: number,
+	totalMinor: number,
+	currency: string
+): string {
+	const share = formatMoney(shareMinor, currency, locale);
+	if (shareMinor === totalMinor) return share;
+	return t(locale, 'page.spending.shareOf', {
+		share,
+		total: formatMoney(totalMinor, currency, locale)
+	});
 }
 
 export function activityLabel(locale: Locale, type: string): string {

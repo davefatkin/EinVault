@@ -16,6 +16,7 @@ import {
 } from '#lib/server/incident-links.js';
 import { checkIncidentWrite } from '#lib/server/permissions.js';
 import { listAttachableDocuments } from '#lib/server/journal-day-items.js';
+import { costsOnHealthEvents } from '#lib/server/recorded-costs.js';
 import { UPLOAD_MAX_MB } from '#lib/server/env.js';
 import { localDateISO } from '#lib/date.js';
 
@@ -52,6 +53,8 @@ async function incidentRedirect(companionId: string, url: URL): Promise<string |
 
 export const load: PageServerLoad = async ({ params, locals, parent, url }) => {
 	if (!locals.user) redirect(302, '/auth/login');
+	// The route guard keeps caretakers out already; costs are for owners only.
+	if (locals.user.role === 'caretaker') redirect(302, '/care');
 	const { companion } = await parent();
 	const to = await incidentRedirect(params.companionId, url);
 	if (to) redirect(303, to);
@@ -83,10 +86,8 @@ export const load: PageServerLoad = async ({ params, locals, parent, url }) => {
 		companion.isActive === false ? [] : listAttachableDocuments(params.companionId)
 	]);
 
-	const journalDates = await getJournalDatesByEvent(
-		params.companionId,
-		healthEvents.map((e) => e.id)
-	);
+	const eventIds = healthEvents.map((e) => e.id);
+	const journalDates = await getJournalDatesByEvent(params.companionId, eventIds);
 	const journalDatesByEvent = Object.fromEntries(journalDates);
 
 	return {
@@ -95,6 +96,7 @@ export const load: PageServerLoad = async ({ params, locals, parent, url }) => {
 		weightEntries,
 		linkedDocuments,
 		journalDatesByEvent,
+		costsByEvent: await costsOnHealthEvents(params.companionId, eventIds),
 		openIncidents,
 		incidentLinksByEvent,
 		attachableDocuments,

@@ -27,6 +27,7 @@
 		footerExtra,
 		journalHref,
 		currentDate,
+		costs,
 		incidentLinks
 	}: {
 		detail: HealthDetail;
@@ -43,6 +44,8 @@
 		journalHref?: (date: string) => string;
 		/** The journal day being viewed, rendered as plain text instead of a link. */
 		currentDate?: string;
+		/** What the event cost. Owners only. */
+		costs?: Snippet;
 		/** "About incident…": the incidents this event belongs to, with link/unlink. Owners only. */
 		incidentLinks?: {
 			companionId: string;
@@ -55,10 +58,12 @@
 	const locale = getLocale();
 
 	let dialogEl = $state<HTMLElement | null>(null);
+	let bodyEl = $state<HTMLElement | null>(null);
 
-	// Parents mount this only while open, so focusing on mount is enough.
+	// Parents mount this only while open, so focusing on mount is enough. The
+	// body rather than the dialog, so the arrow keys scroll a tall event.
 	$effect(() => {
-		dialogEl?.focus();
+		bodyEl?.focus();
 	});
 
 	function handleWindowKey(e: KeyboardEvent) {
@@ -69,16 +74,23 @@
 		if (!dialogEl || e.key !== 'Tab') return;
 		const focusable = Array.from(
 			dialogEl.querySelectorAll<HTMLElement>(
-				'button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])'
+				'button, [href], input:not([type="hidden"]), select, textarea, [tabindex]:not([tabindex="-1"])'
 			)
 		).filter((el) => !el.hasAttribute('disabled'));
 		if (!focusable.length) return;
 		const first = focusable[0];
 		const last = focusable[focusable.length - 1];
-		if (e.shiftKey && document.activeElement === first) {
+		const active = document.activeElement;
+		if (active && !focusable.some((el) => el === active)) {
+			// On the body or the dialog itself: go to the control beside it.
+			const side = e.shiftKey ? Node.DOCUMENT_POSITION_PRECEDING : Node.DOCUMENT_POSITION_FOLLOWING;
+			const beside = focusable.filter((el) => active.compareDocumentPosition(el) & side);
+			e.preventDefault();
+			(e.shiftKey ? (beside.at(-1) ?? last) : (beside[0] ?? first)).focus();
+		} else if (e.shiftKey && active === first) {
 			e.preventDefault();
 			last.focus();
-		} else if (!e.shiftKey && document.activeElement === last) {
+		} else if (!e.shiftKey && active === last) {
 			e.preventDefault();
 			first.focus();
 		}
@@ -126,7 +138,7 @@
 		aria-labelledby="health-detail-title"
 		tabindex="-1"
 		onkeydown={trapFocus}
-		class="relative z-10 w-full max-w-md rounded-xl border bg-card text-card-foreground shadow-xl focus:outline-none
+		class="relative z-10 flex max-h-full w-full max-w-md flex-col rounded-xl border bg-card text-card-foreground shadow-xl focus:outline-none
 			animate-in fade-in-0 zoom-in-95 slide-in-from-bottom-4 sm:slide-in-from-bottom-0 duration-200"
 	>
 		<div class="flex items-center justify-between px-5 pt-5 pb-3">
@@ -148,7 +160,11 @@
 
 		<Separator />
 
-		<div class="px-5 py-4 space-y-3 text-sm">
+		<div
+			bind:this={bodyEl}
+			tabindex="-1"
+			class="overflow-y-auto px-5 py-4 space-y-3 text-sm focus:outline-none"
+		>
 			{#if detail.kind === 'weight'}
 				{@const w = detail}
 				<div class="flex items-center gap-3">
@@ -233,6 +249,7 @@
 						</div>
 					</div>
 				{/if}
+				{@render costs?.()}
 				{#if h.journalDates?.length && journalHref}
 					<div class="pt-1" data-testid="health-detail-journal">
 						<p class="text-xs font-medium text-muted-foreground mb-1">{t(locale, 'nav.journal')}</p>
@@ -332,7 +349,7 @@
 
 		{#if footer}
 			<Separator />
-			<div class="flex gap-2 px-5 py-4">{@render footer()}</div>
+			<div class="flex flex-wrap gap-2 px-5 py-4">{@render footer()}</div>
 		{:else if healthHref}
 			<Separator />
 			<div class="flex flex-wrap items-start gap-2 px-5 py-4">

@@ -2,6 +2,7 @@ import Database from 'better-sqlite3';
 import path from 'node:path';
 import type { Page } from '@playwright/test';
 import { test, expect, type AppWorker } from '../lib/fixtures';
+import { archiveCompanion, createCompanionViaUi, deleteCompanionByName } from '../lib/companions';
 import { pdfUpload } from '../lib/files';
 import { waitForHydration } from '../lib/hydration';
 
@@ -454,6 +455,107 @@ test.describe('health events and weight log', () => {
 		await expect(asMember.getByText(bad)).toHaveCount(0);
 		await expect(asMember.getByRole('button', { name: new RegExp(title) })).toBeVisible();
 		await expect(otherEdit).toBeEnabled();
+	});
+
+	test('a tall event keeps its title and buttons in view while it scrolls', async ({
+		asMember,
+		app
+	}) => {
+		const id = `e2e-tall-${Date.now()}`;
+		const sqlite = workerDb(app);
+		sqlite
+			.prepare(
+				`INSERT INTO health_events (id, companion_id, type, title, occurred_at, notes)
+				 VALUES (?, ?, 'other', ?, unixepoch(), ?)`
+			)
+			.run(id, COMP, id, Array.from({ length: 60 }, (_, i) => `Line ${i + 1}`).join('\n\n'));
+		try {
+			await asMember.setViewportSize({ width: 360, height: 640 });
+			await asMember.goto(`/${COMP}/health?detailHealth=${id}`);
+			await waitForHydration(asMember);
+			const dialog = asMember.getByRole('dialog', { name: id });
+			const last = dialog.getByText('Line 60', { exact: true });
+			await expect(last).not.toBeInViewport();
+			// Keys scroll it without a click first.
+			await asMember.keyboard.press('End');
+			await expect(last).toBeInViewport();
+			await expect(dialog.getByRole('heading', { name: id })).toBeInViewport({ ratio: 1 });
+			await expect(dialog.getByRole('button', { name: 'Close' })).toBeInViewport({ ratio: 1 });
+			await expect(dialog.getByRole('button', { name: 'Edit' })).toBeInViewport({ ratio: 1 });
+		} finally {
+			sqlite.prepare('DELETE FROM health_events WHERE id = ?').run(id);
+			sqlite.close();
+		}
+	});
+
+	test('Tab stays inside an open event, also on an archived pet', async ({ asMember, app }) => {
+		const stamp = Date.now();
+		const pet = `Tabby ${stamp}`;
+		const id = `e2e-tab-${stamp}`;
+		const day = new Date(stamp - 86_400_000).toISOString().slice(0, 10);
+		const dialog = asMember.getByRole('dialog', { name: id });
+		const close = dialog.getByRole('button', { name: 'Close' });
+		const press = async (key: 'Tab' | 'Shift+Tab') => {
+			await asMember.keyboard.press(key);
+			await expect(dialog.locator(':focus'), key).toHaveCount(1);
+		};
+		/** From where focus starts, from the dialog itself, and through every control. */
+		const staysInside = async (open: () => Promise<unknown>) => {
+			for (const key of ['Tab', 'Shift+Tab'] as const) {
+				await open();
+				await expect(dialog).toBeVisible();
+				for (let i = 0; i < 8; i++) await press(key);
+				await dialog.getByRole('heading', { name: id }).click();
+				await expect(dialog).toBeFocused();
+				await press(key);
+			}
+		};
+		const openOn = (path: string) => async () => {
+			await asMember.goto(path);
+			await waitForHydration(asMember);
+			if (!path.includes('?')) await asMember.getByRole('button', { name: id }).first().click();
+		};
+		try {
+			const petId = await createCompanionViaUi(asMember, pet);
+			const sqlite = workerDb(app);
+			sqlite
+				.prepare(
+					`INSERT INTO health_events (id, companion_id, type, title, occurred_at)
+					 VALUES (?, ?, 'other', ?, ?)`
+				)
+				.run(id, petId, id, Date.parse(`${day}T12:00:00Z`) / 1000);
+			sqlite
+				.prepare(
+					`INSERT INTO health_events (id, companion_id, type, title, occurred_at)
+					 VALUES (?, ?, 'incident', 'Limping', unixepoch())`
+				)
+				.run(`${id}-incident`, petId);
+			sqlite.close();
+			const health = openOn(`/${petId}/health?detailHealth=${id}`);
+			await staysInside(health);
+			await staysInside(openOn(`/${petId}/journal/${day}`));
+			await staysInside(openOn(`/${petId}/journal`));
+
+			// The picker's first field is a hidden one, which can't take focus.
+			await health();
+			await dialog.getByRole('button', { name: 'Link to an incident' }).click();
+			await expect(dialog.getByRole('button', { name: 'Limping' })).toBeVisible();
+			await dialog.getByText('Type', { exact: true }).click();
+			await press('Tab');
+			await expect(dialog.getByRole('button', { name: 'Limping' })).toBeFocused();
+
+			// Once archived, the event has no buttons after its text.
+			archiveCompanion(app.dataDir, petId);
+			await staysInside(health);
+			await health();
+			await expect(dialog.getByRole('button')).toHaveCount(1);
+			await press('Tab');
+			await expect(close).toBeFocused();
+			await asMember.keyboard.press('Escape');
+			await expect(dialog).toHaveCount(0);
+		} finally {
+			deleteCompanionByName(app.dataDir, pet);
+		}
 	});
 
 	test('title required', async ({ asMember }) => {

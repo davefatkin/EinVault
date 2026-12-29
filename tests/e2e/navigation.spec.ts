@@ -165,7 +165,14 @@ test.describe('More sheet', () => {
 		await expect(dialog).toBeVisible();
 		await expect(dialog.getByRole('heading')).toHaveText(['Care', 'Records']);
 		const rows = dialog.getByRole('link');
-		await expect(rows).toHaveText(['Health', 'Medications', 'Supplies', 'Documents', 'Notes']);
+		await expect(rows).toHaveText([
+			'Health',
+			'Medications',
+			'Supplies',
+			'Spending',
+			'Documents',
+			'Notes'
+		]);
 		await expect(rows.filter({ hasText: 'Medications' })).toHaveAttribute('aria-current', 'page');
 		await expect(rows.filter({ hasText: 'Supplies' })).not.toHaveAttribute('aria-current');
 	});
@@ -658,6 +665,7 @@ test.describe('pet switcher', () => {
 				'Health',
 				'Medications',
 				'Supplies',
+				'Spending',
 				'Documents',
 				'Notes'
 			]);

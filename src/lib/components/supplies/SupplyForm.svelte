@@ -3,11 +3,15 @@
 	import { Button } from '#lib/components/ui/button/index.js';
 	import { Input } from '#lib/components/ui/input/index.js';
 	import { Label } from '#lib/components/ui/label/index.js';
+	import { Select } from '#lib/components/ui/select/index.js';
 	import { Textarea } from '#lib/components/ui/textarea/index.js';
+	import CompanionChecks from '#lib/components/CompanionChecks.svelte';
 	import LeadDaysPicker from '#lib/components/reminders/LeadDaysPicker.svelte';
 	import PaperlessPicker from '#lib/components/PaperlessPicker.svelte';
-	import ReceiptField from '#lib/components/supplies/ReceiptField.svelte';
+	import ReceiptField from '#lib/components/ReceiptField.svelte';
 	import { t, getLocale } from '#lib/i18n/index.js';
+	import { expenseCategoryLabel } from '#lib/i18n/labels.js';
+	import { EXPENSE_CATEGORIES } from '#lib/activityTypes.js';
 	import {
 		MAX_LASTS_DAYS,
 		MAX_PURCHASE_UNITS,
@@ -54,8 +58,6 @@
 	let kind = $state(initial?.kind === 'duration' ? 'duration' : 'counted');
 	let runOutLeadDays = $state(initial?.runOutLeadDays ?? [7]);
 	let expiryLeadDays = $state(initial?.expiryLeadDays ?? [14]);
-	// svelte-ignore state_referenced_locally
-	const checked = new Set(initial?.companionIds ?? [companionId]);
 	let submitting = $state(false);
 	let paperlessId = $state<number | null>(null);
 	let pickerOpen = $state(false);
@@ -89,6 +91,22 @@
 			placeholder={t(locale, 'page.supplies.placeholderName')}
 			value={initial?.name ?? ''}
 		/>
+	</div>
+
+	<div class={field}>
+		<Label for="supply-category">{t(locale, 'page.supplies.labelCategory')}</Label>
+		<Select
+			id="supply-category"
+			name="category"
+			class="sm:max-w-xs"
+			aria-describedby="supply-category-hint"
+			value={initial?.category || 'other'}
+		>
+			{#each EXPENSE_CATEGORIES as category (category)}
+				<option value={category}>{expenseCategoryLabel(locale, category)}</option>
+			{/each}
+		</Select>
+		<p id="supply-category-hint" class={hint}>{t(locale, 'page.supplies.categoryHint')}</p>
 	</div>
 
 	{#if editing}
@@ -261,27 +279,11 @@
 		</div>
 	</div>
 
-	<fieldset class="space-y-2">
-		<legend class="text-sm font-medium text-foreground">
-			{t(locale, 'page.supplies.labelPets')}
-		</legend>
-		<div class="flex flex-wrap gap-x-5 gap-y-2">
-			{#each companions as companion (companion.id)}
-				<label class="flex cursor-pointer items-center gap-2 text-sm text-foreground">
-					<input
-						type="checkbox"
-						name="companionIds"
-						value={companion.id}
-						checked={checked.has(companion.id)}
-						class="rounded border-input"
-					/>
-					{companion.isActive
-						? companion.name
-						: t(locale, 'page.supplies.archivedPet', { name: companion.name })}
-				</label>
-			{/each}
-		</div>
-	</fieldset>
+	<CompanionChecks
+		{companions}
+		checkedIds={initial?.companionIds ?? [companionId]}
+		legend={t(locale, 'page.supplies.labelPets')}
+	/>
 
 	<div class={field}>
 		<Label for="supply-notes">{t(locale, 'page.supplies.labelNotes')}</Label>

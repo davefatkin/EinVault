@@ -110,6 +110,18 @@ const messages = {
 	'enum.sex.female': 'Weiblich',
 	'enum.sex.unknown': 'Unbekannt',
 
+	// Enum: Expense categories
+	'enum.expenseCategory.food': 'Futter',
+	'enum.expenseCategory.treats': 'Leckerlis',
+	'enum.expenseCategory.toys': 'Spielzeug',
+	'enum.expenseCategory.medical': 'Gesundheit',
+	'enum.expenseCategory.insurance': 'Versicherung',
+	'enum.expenseCategory.grooming': 'Fellpflege',
+	'enum.expenseCategory.boarding': 'Tierpension',
+	'enum.expenseCategory.daycare': 'Tagesbetreuung',
+	'enum.expenseCategory.supplies': 'Zubehör',
+	'enum.expenseCategory.other': 'Sonstiges',
+
 	// Errors: Auth & setup
 	'error.unauthorized': 'Nicht autorisiert.',
 	'error.forbidden': 'Zugriff verweigert',
@@ -250,6 +262,7 @@ const messages = {
 	'nav.notes': 'Notizen',
 	'nav.medications': 'Medikamente',
 	'nav.supplies': 'Vorräte',
+	'nav.spending': 'Ausgaben',
 	'nav.home': 'Start',
 	'nav.group.care': 'Pflege',
 	'nav.group.records': 'Unterlagen',
@@ -269,6 +282,7 @@ const messages = {
 	'nav.fab.logHealth': 'Gesundheitsereignis erfassen',
 	'nav.fab.addReminder': 'Erinnerung hinzufügen',
 	'nav.fab.recordWeight': 'Gewicht erfassen',
+	'nav.fab.addExpense': 'Ausgabe hinzufügen',
 
 	// Layout: app
 	'layout.companionsHeading': 'Begleiter',
@@ -1719,6 +1733,7 @@ const messages = {
 	'error.supplyUnitTooLong': 'Die Einheit darf höchstens 50 Zeichen lang sein.',
 	'error.supplyNotesTooLong': 'Notizen dürfen höchstens 5000 Zeichen lang sein.',
 	'error.invalidSupplyKind': 'Wähle aus, wie dieser Vorrat erfasst wird.',
+	'error.invalidCategory': 'Wähle eine gültige Kategorie.',
 	'error.invalidQuantity': 'Gib eine Zahl von 0 oder mehr ein.',
 	'error.quantityTooLarge': 'Gib eine Zahl bis höchstens {max} ein.',
 	'error.invalidLastsDays': 'Gib an, wie viele Tage eine Packung reicht (1 bis 365).',
@@ -1789,7 +1804,7 @@ const messages = {
 	'page.supplies.logPurchase': 'Kauf erfassen',
 	'page.supplies.correctCount': 'Bestand korrigieren',
 	'page.supplies.deleteConfirm':
-		'{name} und den Verlauf löschen? Belege bleiben auf der Dokumente-Seite, und Medikamente, die ihn nutzen, laufen ohne ihn weiter. Das kann nicht rückgängig gemacht werden.',
+		'{name} und den Verlauf löschen? Was du bezahlt hast, bleibt auf der Ausgaben-Seite, Belege bleiben auf der Dokumente-Seite, und Medikamente, die ihn nutzen, laufen ohne ihn weiter. Das kann nicht rückgängig gemacht werden.',
 	'page.supplies.history': 'Verlauf',
 	'page.supplies.noHistory': 'Noch nichts erfasst.',
 	'page.supplies.showMore': 'Mehr anzeigen',
@@ -1808,6 +1823,9 @@ const messages = {
 	'page.supplies.deleteCorrectionConfirm':
 		'Diese Korrektur aus dem Verlauf löschen? Der Bestand ändert sich um denselben Wert zurück.',
 	'page.supplies.labelName': 'Name',
+	'page.supplies.labelCategory': 'Ausgabenkategorie',
+	'page.supplies.categoryHint':
+		'Unter dieser Kategorie erscheinen die Kosten auf der Ausgaben-Seite.',
 	'page.supplies.placeholderName': 'z. B. Kotbeutel',
 	'page.supplies.labelKind': 'Art der Erfassung',
 	'page.supplies.kindCounted': 'Stückzahl',
@@ -1860,6 +1878,58 @@ const messages = {
 		'Zähl nach, was wirklich da ist. Der Unterschied kommt in den Verlauf.',
 	'page.supplies.labelActual': 'Tatsächliche Menge',
 	'page.supplies.saveCount': 'Menge speichern',
+
+	// Page: spending
+	'page.spending.title': 'Ausgaben',
+	'page.spending.periodMonth': 'Monat',
+	'page.spending.periodYear': 'Jahr',
+	'page.spending.periodAll': 'Gesamt',
+	'page.spending.previous': 'Vorheriger Zeitraum',
+	'page.spending.next': 'Nächster Zeitraum',
+	'page.spending.byCategory': 'Nach Kategorie',
+	'page.spending.byPet': 'Nach Begleiter',
+	'page.spending.allPets': 'Alle Begleiter',
+	'page.spending.scopeLabel': 'Wessen Kosten',
+	'page.spending.entries': 'Einträge',
+	'page.spending.clearFilter': 'Alle Kategorien anzeigen',
+	'page.spending.shareOf': '{share} von {total}',
+	'page.spending.fromSupplies': 'aus Vorräten',
+	'page.spending.moreCategories': '+{count}',
+	'page.spending.empty': 'Noch keine Ausgaben',
+	'page.spending.emptyBody':
+		'Trage ein, was du für {name} ausgibst, und sieh, wohin das Geld geht. Kosten aus Vorratskäufen erscheinen hier ebenfalls.',
+	'page.spending.emptyPeriod': 'In diesem Zeitraum ist nichts eingetragen.',
+	'page.spending.emptyCategory': 'In dieser Kategorie ist in diesem Zeitraum nichts eingetragen.',
+	'page.spending.archivedNotice': '{name} ist archiviert. Nur-Lese-Modus.',
+	'page.spending.showMore': 'Mehr anzeigen',
+	'page.spending.add': 'Ausgabe hinzufügen',
+	'page.spending.newTitle': 'Ausgabe hinzufügen',
+	'page.spending.editTitle': 'Ausgabe bearbeiten',
+	'page.spending.labelAmount': 'Betrag ({currency})',
+	'page.spending.labelCategory': 'Kategorie',
+	'page.spending.chooseCategory': 'Auswählen',
+	'page.spending.labelDate': 'Datum',
+	'page.spending.labelTitle': 'Was war es? (optional)',
+	'page.spending.labelMerchant': 'Geschäft (optional)',
+	'page.spending.labelPets': 'Für',
+	'page.spending.labelNote': 'Notiz (optional)',
+	'page.spending.split': 'Nach Kategorie aufteilen',
+	'page.spending.addLine': 'Zeile hinzufügen',
+	'page.spending.removeLine': 'Zeile entfernen',
+	'page.spending.splitTotal': 'Summe',
+	'page.spending.linkedDocument': 'Verknüpftes Dokument',
+	'page.spending.linkedEvent': 'Verknüpftes Gesundheitsereignis',
+	'page.spending.removeLink': 'Verknüpfung entfernen',
+	'page.spending.save': 'Ausgabe speichern',
+	'page.spending.logAgain': 'Erneut erfassen',
+	'page.spending.deleteConfirm': 'Diese Ausgabe löschen? Ein Beleg bleibt auf der Dokumente-Seite.',
+	'page.spending.backToList': 'Ausgaben',
+	'page.spending.addCost': 'Kosten hinzufügen',
+	'page.spending.addCostTo': 'Kosten zu {title} hinzufügen',
+	'page.spending.alreadyRecorded': 'Bereits erfasst:',
+	'page.spending.otherCosts': 'Auch zum selben Dokument oder Besuch erfasst:',
+	'page.spending.costs': 'Kosten',
+
 	'gettingStarted.title': 'Erste Schritte',
 	'gettingStarted.subtitle':
 		'So hängen die Teile zusammen. Schritte haken sich ab, während du EinVault nutzt.',
@@ -1894,7 +1964,31 @@ const messages = {
 	'gettingStarted.short.quickLog': 'Schnell-Logs',
 	'gettingStarted.short.journal': 'Tagebuch',
 	'gettingStarted.short.health': 'Gesundheit',
-	'gettingStarted.short.medication': 'Medikamente'
+	'gettingStarted.short.medication': 'Medikamente',
+	// Expenses
+	'error.expenseNotFound': 'Ausgabe nicht gefunden.',
+	'error.expenseAmount': 'Gib einen Betrag über 0 ein.',
+	'error.expenseAmountTooLarge': 'Dieser Betrag ist zu groß.',
+	'error.expenseCategory': 'Wähle für jeden Betrag eine Kategorie.',
+	'error.expenseDuplicateCategory':
+		'Verwende jede Kategorie nur einmal. Addiere stattdessen die Beträge.',
+	'error.expenseInFuture': 'Das Datum darf nicht in der Zukunft liegen.',
+	'error.expenseTitleTooLong': 'Der Titel darf höchstens {max} Zeichen lang sein.',
+	'error.expenseMerchantTooLong': 'Der Name des Geschäfts darf höchstens {max} Zeichen lang sein.',
+	'error.expenseNeedsActivePet': 'Wähle mindestens ein Tier, das nicht archiviert ist.',
+	'error.expenseCurrencyChanged':
+		'Die Währung des Haushalts wurde geändert, während dieses Formular offen war. Prüfe die Beträge und speichere erneut.',
+	'error.expenseSaveFailed': 'Die Ausgabe konnte nicht gespeichert werden. Versuch es noch einmal.',
+	'error.expenseSaveUnconfirmed':
+		'Das Speichern konnte nicht bestätigt werden. Deine Eingaben sind noch da. Sieh aber auf der Ausgaben-Seite nach, bevor du es noch einmal versuchst, falls es doch geklappt hat.',
+	'error.expenseSaveSignedOut':
+		'Zum Speichern musst du dich erneut anmelden. Melde dich in einem anderen Tab an, komm hierher zurück und speichere. Deine Eingaben sind noch da.',
+	'error.expenseFileTooLarge':
+		'Die Datei ist zu groß zum Hochladen. Wähle eine kleinere und speichere erneut. Deine Eingaben sind noch da.',
+	'error.expenseLinkGone':
+		'Das verknüpfte Dokument oder Gesundheitsereignis gibt es nicht mehr. Entferne die Verknüpfung und speichere erneut.',
+	'error.expenseLinkPet':
+		'Das verknüpfte Dokument oder Gesundheitsereignis gehört zu einem Tier, das nicht ausgewählt ist. Wähle dieses Tier aus oder entferne zuerst die Verknüpfung.'
 } satisfies Catalog;
 
 export default messages;

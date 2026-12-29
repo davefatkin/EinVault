@@ -1,6 +1,7 @@
 import { t, tp, type Locale } from '#lib/i18n/index.js';
 import { addDaysYmd, daysBetweenYmd } from '#lib/date.js';
 import { repeatPeriodDays } from '#lib/reminderLeadTimes.js';
+import type { CompanionOption } from '#lib/server/companion-options.js';
 
 export type SupplyKind = 'counted' | 'duration';
 
@@ -161,13 +162,13 @@ export function supplyStockLine(
 	return `${left} · ${formatRunOutAfterCount(locale, s.daysLeft)}`;
 }
 
-/** A pet the add/edit form offers: active ones, plus archived ones already linked. */
-export type SupplyCompanionOption = { id: string; name: string; isActive: boolean };
+export type SupplyCompanionOption = CompanionOption;
 
 /** What the add/edit form shows, and what a failed save sends back. */
 export type SupplyFormValues = {
 	name: string;
 	kind: string;
+	category: string;
 	unit: string;
 	startingQuantity: string;
 	/** Create only: units in the first purchase of a duration supply. */

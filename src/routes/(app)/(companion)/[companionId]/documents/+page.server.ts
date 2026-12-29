@@ -3,6 +3,7 @@ import type { PageServerLoad } from './$types';
 import { db, schema } from '#lib/server/db/index.js';
 import { and, eq, inArray } from 'drizzle-orm';
 import { UPLOAD_MAX_MB } from '#lib/server/env.js';
+import { costsOnDocuments } from '#lib/server/recorded-costs.js';
 
 export const load: PageServerLoad = async ({ params, locals, parent }) => {
 	if (!locals.user) redirect(302, '/auth/login');
@@ -27,12 +28,24 @@ export const load: PageServerLoad = async ({ params, locals, parent }) => {
 		})
 	]);
 
+	const costsByDocument = await costsOnDocuments(
+		params.companionId,
+		documents.map((d) => d.id)
+	);
+	const listed = new Set(
+		Object.values(costsByDocument)
+			.flat()
+			.map((c) => c.key)
+	);
+
 	// Receipts recorded with a supply purchase link back to that supply, while
-	// the supply is still linked to this pet (its page 404s otherwise).
+	// the supply is still linked to this pet (its page 404s otherwise). A
+	// purchase already listed as a cost is left out.
 	const purchaseByDocument: Record<string, { supplyId: string; supplyName: string }> = {};
 	if (documents.length > 0) {
 		const purchases = db
 			.select({
+				id: schema.supplyEvents.id,
 				documentId: schema.supplyEvents.documentId,
 				supplyId: schema.supplies.id,
 				supplyName: schema.supplies.name
@@ -54,11 +67,18 @@ export const load: PageServerLoad = async ({ params, locals, parent }) => {
 			)
 			.all();
 		for (const p of purchases) {
-			if (p.documentId) {
+			if (p.documentId && !listed.has(`supply:${p.id}`)) {
 				purchaseByDocument[p.documentId] ??= { supplyId: p.supplyId, supplyName: p.supplyName };
 			}
 		}
 	}
 
-	return { companion, documents, healthEvents, purchaseByDocument, uploadMaxMb: UPLOAD_MAX_MB };
+	return {
+		companion,
+		documents,
+		healthEvents,
+		costsByDocument,
+		purchaseByDocument,
+		uploadMaxMb: UPLOAD_MAX_MB
+	};
 };

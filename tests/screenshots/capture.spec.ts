@@ -12,6 +12,7 @@ import {
 	seedDemoIncidents,
 	seedDemoMedications,
 	seedDemoReminderHeadsUps,
+	seedDemoSpending,
 	seedDemoSupplies
 } from '../../src/lib/server/db/demo-seed';
 
@@ -121,7 +122,7 @@ async function themedPage(
 test('capture screenshots', async ({ app, browser }) => {
 	test.setTimeout(300_000);
 
-	// The demo instance's medications, supplies, incidents and heads-ups. The e2e
+	// The demo instance's medications, supplies, spending, incidents and heads-ups. The e2e
 	// seed leaves them out so specs stay simple; this database is thrown away.
 	const { sqlite, db } = openDb(app.dataDir);
 	const now = Date.now();
@@ -129,6 +130,7 @@ test('capture screenshots', async ({ app, browser }) => {
 	seedDemoReminderHeadsUps(db as never, { now });
 	seedDemoMedications(db as never, { now });
 	seedDemoSupplies(db as never, { now });
+	seedDemoSpending(db as never, { now });
 	sqlite.close();
 
 	for (const shot of SHOTS) {

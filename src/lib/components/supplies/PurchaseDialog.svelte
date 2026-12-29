@@ -2,7 +2,7 @@
 	import { enhance, type SubmitFunction } from '$app/forms';
 	import Modal from '#lib/components/Modal.svelte';
 	import PaperlessPicker from '#lib/components/PaperlessPicker.svelte';
-	import ReceiptField from '#lib/components/supplies/ReceiptField.svelte';
+	import ReceiptField from '#lib/components/ReceiptField.svelte';
 	import { Button } from '#lib/components/ui/button/index.js';
 	import { Input } from '#lib/components/ui/input/index.js';
 	import { Label } from '#lib/components/ui/label/index.js';

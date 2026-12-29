@@ -1,17 +1,6 @@
 import { fail, redirect, type Action, type ActionFailure, type RequestEvent } from '@sveltejs/kit';
-import { asc, eq, inArray, or } from 'drizzle-orm';
-import { t, type Locale, type MessageKey } from '#lib/i18n/index.js';
-import { db, schema } from '#lib/server/db/index.js';
+import { t, type MessageKey } from '#lib/i18n/index.js';
 import { getAppSettings } from '#lib/server/app-settings.js';
-import {
-	discardStored,
-	insertDocumentRow,
-	preparePaperless,
-	prepareUpload,
-	storePrepared,
-	type StoredDocument
-} from '#lib/server/documents.js';
-import { MAX_DOCUMENTS_PER_COMPANION, UPLOAD_MAX_MB } from '#lib/server/env.js';
 import { ownerOnly } from '#lib/server/medication-actions.js';
 import {
 	firstPurchaseDateOf,
@@ -23,18 +12,20 @@ import {
 	parseUnits,
 	parseSupplyForm
 } from '#lib/server/supplies.js';
-import type { Tx } from '#lib/server/db/tx.js';
+import {
+	commitWithReceipt,
+	hasReceipt,
+	insertReceipt,
+	receiptTitle,
+	stageReceipt
+} from '#lib/server/receipts.js';
+import { companionOptions, companionsError, homeCompanion } from '#lib/server/companion-options.js';
 import { exceedsLen, isValidDate } from '#lib/server/validation.js';
 import { localDateISO } from '#lib/date.js';
 import { parseMoney } from '#lib/money.js';
 import { parseLeadDays } from '#lib/reminderLeadTimes.js';
 import { MAX_NOTE_LEN } from '#lib/textLimits.js';
-import {
-	MAX_PURCHASE_UNITS,
-	MAX_SUPPLY_QUANTITY,
-	type SupplyCompanionOption,
-	type SupplyFormValues
-} from '#lib/supplies.js';
+import { MAX_PURCHASE_UNITS, MAX_SUPPLY_QUANTITY, type SupplyFormValues } from '#lib/supplies.js';
 
 type Locals = RequestEvent['locals'];
 type Failure = ActionFailure<{ error: string }>;
@@ -56,63 +47,13 @@ export async function supplyOwnerOnly(
 	return null;
 }
 
-/** The pets the form offers: active ones, plus archived ones already linked, by name. */
-export async function supplyCompanionOptions(
-	linkedIds: string[] = []
-): Promise<SupplyCompanionOption[]> {
-	const { id, name, isActive } = schema.companions;
-	return db
-		.select({ id, name, isActive })
-		.from(schema.companions)
-		.where(
-			linkedIds.length > 0 ? or(eq(isActive, true), inArray(id, linkedIds)) : eq(isActive, true)
-		)
-		.orderBy(asc(name), asc(id));
-}
-
-export async function linkedCompanionIds(supplyId: string): Promise<string[]> {
-	const rows = await db
-		.select({ id: schema.supplyCompanions.companionId })
-		.from(schema.supplyCompanions)
-		.where(eq(schema.supplyCompanions.supplyId, supplyId));
-	return rows.map((r) => r.id);
-}
-
-/**
- * Checked pets must all be on offer (an unknown id, or an archived pet that
- * wasn't linked, is refused) and at least one must be active, so the supply
- * stays reachable and warns.
- */
-export function refuseCompanions(
-	ids: string[],
-	options: SupplyCompanionOption[],
-	locale: Locale,
-	values: SupplyFormValues
-) {
-	const offered = new Map(options.map((o) => [o.id, o]));
-	if (!ids.every((id) => offered.has(id)))
-		return fail(400, { error: t(locale, 'error.companionNotFound'), values });
-	if (!ids.some((id) => offered.get(id)?.isActive))
-		return fail(400, { error: t(locale, 'error.supplyNeedsActivePet'), values });
-	return null;
-}
-
-/** Where a saved supply opens: the route's pet while linked, else the first active linked pet. */
-export function supplyHome(
-	routeCompanionId: string,
-	ids: string[],
-	options: SupplyCompanionOption[]
-): string {
-	if (ids.includes(routeCompanionId)) return routeCompanionId;
-	return options.find((o) => o.isActive && ids.includes(o.id))?.id ?? routeCompanionId;
-}
-
 /** What was typed, so a failed save re-renders the form with it. */
 export function supplyFormValues(data: FormData): SupplyFormValues {
 	const field = (name: string) => String(data.get(name) ?? '');
 	return {
 		name: field('name'),
 		kind: field('kind'),
+		category: field('category'),
 		unit: field('unit'),
 		startingQuantity: field('startingQuantity'),
 		firstPurchaseUnits: field('firstPurchaseUnits'),
@@ -127,127 +68,6 @@ export function supplyFormValues(data: FormData): SupplyFormValues {
 		notes: field('notes'),
 		companionIds: data.getAll('companionIds').map(String)
 	};
-}
-
-/** A receipt stored before its transaction, waiting for its document row. */
-interface StagedReceipt {
-	stored: StoredDocument;
-	originalName: string | null;
-	companionId: string;
-}
-
-/** Whether the form carries a receipt: a non-empty file (an empty input still posts one) or a Paperless pick. */
-function receiptFile(data: FormData): File | null {
-	const file = data.get('receipt');
-	return file instanceof File && file.size > 0 ? file : null;
-}
-
-function hasReceipt(data: FormData): boolean {
-	return receiptFile(data) !== null || String(data.get('paperlessId') ?? '').trim() !== '';
-}
-
-/**
- * Store the posted receipt (a `receipt` file or a `paperlessId`) under
- * `companionId`, before any transaction. `receipt` is null when none was
- * posted. Callers discard it on every failure after this.
- */
-async function stageReceipt(
-	data: FormData,
-	companionId: string,
-	locale: Locale
-): Promise<{ receipt: StagedReceipt | null } | { status: number; error: string }> {
-	const upload = receiptFile(data);
-	const paperlessId = String(data.get('paperlessId') ?? '').trim();
-	try {
-		if (upload) {
-			const prep = await prepareUpload(upload);
-			if (!prep.ok)
-				return {
-					status: 400,
-					error:
-						prep.error === 'tooLarge'
-							? t(locale, 'error.fileTooLarge', { max: UPLOAD_MAX_MB })
-							: t(locale, 'error.invalidFileType')
-				};
-			const stored = await storePrepared(companionId, prep.prepared);
-			return { receipt: { stored, originalName: prep.prepared.originalName, companionId } };
-		}
-		if (paperlessId) {
-			const prep = await preparePaperless(paperlessId);
-			if (!prep.ok)
-				return {
-					status: 400,
-					error: t(
-						locale,
-						prep.error === 'invalidType' ? 'error.invalidFileType' : 'error.notFound'
-					)
-				};
-			return { receipt: { stored: prep.stored, originalName: null, companionId } };
-		}
-		return { receipt: null };
-	} catch (err) {
-		console.error('[supplies] receipt storage failed:', err);
-		return { status: 502, error: t(locale, 'error.purchaseFailed') };
-	}
-}
-
-/**
- * The staged receipt's document row, in the purchase's transaction. Returns
- * the document id, or 'capReached' with nothing written.
- */
-function insertReceipt(
-	tx: Tx,
-	receipt: StagedReceipt,
-	p: { supplyName: string; date: string; locale: Locale; uploadedBy: string }
-): string | 'capReached' {
-	const inserted = insertDocumentRow(tx, receipt.companionId, receipt.stored, {
-		title: t(p.locale, 'page.supplies.receiptTitle', { name: p.supplyName }).slice(0, 255),
-		category: 'receipt',
-		documentDate: p.date,
-		healthEventId: null,
-		originalName: receipt.originalName,
-		uploadedBy: p.uploadedBy
-	});
-	if (inserted === 'capReached') return 'capReached';
-	// A Paperless document already on this pet is linked, not imported twice.
-	return inserted === 'inserted' ? receipt.stored.id : inserted.existingId;
-}
-
-/**
- * Run `write` (the receipt row and the purchase) in one transaction. A throw
- * or the document cap removes the stored receipt and becomes a failure.
- */
-async function commitWithReceipt<T>(
-	receipt: StagedReceipt | null,
-	locale: Locale,
-	failKey: MessageKey,
-	extra: Record<string, unknown>,
-	write: (tx: Tx) => T | 'capReached'
-): Promise<
-	{ ok: true; value: T } | { ok: false; failure: ActionFailure<Record<string, unknown>> }
-> {
-	let outcome: T | 'capReached';
-	try {
-		outcome = db.transaction(write, { behavior: 'immediate' });
-	} catch (err) {
-		console.error(`[supplies] save failed (${failKey}):`, err);
-		if (receipt) await discardStored(receipt.stored);
-		return {
-			ok: false,
-			failure: fail(400, { error: t(locale, failKey), ...extra })
-		};
-	}
-	if (outcome === 'capReached') {
-		if (receipt) await discardStored(receipt.stored);
-		return {
-			ok: false,
-			failure: fail(400, {
-				error: t(locale, 'error.maxDocumentsExceeded', { max: MAX_DOCUMENTS_PER_COMPANION }),
-				...extra
-			})
-		};
-	}
-	return { ok: true, value: outcome };
 }
 
 /**
@@ -272,9 +92,9 @@ export const createAction: Action<{ companionId: string }> = async ({
 	const today = localDateISO();
 	const parsed = parseSupplyForm(data, today);
 	if (!parsed.ok) return bad(parsed.error, parsed.vars);
-	const options = await supplyCompanionOptions();
-	const refused = refuseCompanions(parsed.companionIds, options, locale, values);
-	if (refused) return refused;
+	const options = await companionOptions();
+	const refused = companionsError(parsed.companionIds, options, 'error.supplyNeedsActivePet');
+	if (refused) return fail(400, { error: t(locale, refused), values });
 	const { currency } = await getAppSettings();
 	const cost = parseMoney(String(data.get('cost') ?? '').trim(), currency);
 	if (cost === 'invalid') return bad('error.invalidCost');
@@ -284,8 +104,8 @@ export const createAction: Action<{ companionId: string }> = async ({
 			parsed.value.kind === 'counted' ? 'error.purchaseNeedsStock' : 'error.purchaseNeedsDate'
 		);
 
-	const home = supplyHome(params.companionId, parsed.companionIds, options);
-	const staged = await stageReceipt(data, home, locale);
+	const home = homeCompanion(params.companionId, parsed.companionIds, options);
+	const staged = await stageReceipt(data, home, locale, 'error.purchaseFailed');
 	if ('error' in staged) return fail(staged.status, { error: staged.error, values });
 	const { receipt } = staged;
 
@@ -300,9 +120,8 @@ export const createAction: Action<{ companionId: string }> = async ({
 			let documentId: string | null = null;
 			if (receipt) {
 				const inserted = insertReceipt(tx, receipt, {
-					supplyName: parsed.value.name,
+					title: receiptTitle(locale, parsed.value.name),
 					date: date!,
-					locale,
 					uploadedBy: locals.user!.id
 				});
 				if (inserted === 'capReached') return 'capReached';
@@ -373,7 +192,7 @@ export const purchaseAction: Action<{ companionId: string; id: string }> = async
 	if (!supply.companions.some((c) => c.isActive && c.id === receiptCompanionId))
 		return bad('error.companionNotFound');
 
-	const staged = await stageReceipt(data, receiptCompanionId, locale);
+	const staged = await stageReceipt(data, receiptCompanionId, locale, 'error.purchaseFailed');
 	if ('error' in staged) return fail(staged.status, { error: staged.error });
 	const { receipt } = staged;
 
@@ -381,9 +200,8 @@ export const purchaseAction: Action<{ companionId: string; id: string }> = async
 		let documentId: string | null = null;
 		if (receipt) {
 			const inserted = insertReceipt(tx, receipt, {
-				supplyName: supply.name,
+				title: receiptTitle(locale, supply.name),
 				date,
-				locale,
 				uploadedBy: locals.user!.id
 			});
 			if (inserted === 'capReached') return 'capReached';

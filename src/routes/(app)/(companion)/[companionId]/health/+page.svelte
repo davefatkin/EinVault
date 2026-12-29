@@ -11,7 +11,16 @@
 	import { Badge } from '#lib/components/ui/badge/index.js';
 	import { Alert, AlertDescription } from '#lib/components/ui/alert/index.js';
 	import { Select } from '#lib/components/ui/select/index.js';
-	import { Scale, Plus, Pencil, Trash2, FileText, HeartPulse, Bandage } from '@lucide/svelte';
+	import {
+		Scale,
+		Plus,
+		Pencil,
+		Trash2,
+		FileText,
+		HeartPulse,
+		Bandage,
+		Wallet
+	} from '@lucide/svelte';
 	import PageHeader from '#lib/components/PageHeader.svelte';
 	import EmptyState from '#lib/components/EmptyState.svelte';
 	import WeightChart from '#lib/components/WeightChart.svelte';
@@ -24,6 +33,7 @@
 	import AttachmentFailures from '#lib/components/health/AttachmentFailures.svelte';
 	import PaperlessPicker from '#lib/components/PaperlessPicker.svelte';
 	import WeightForm from '#lib/components/health/WeightForm.svelte';
+	import RecordedCosts from '#lib/components/spending/RecordedCosts.svelte';
 	import OpenIncidentsList from '#lib/components/incidents/OpenIncidentsList.svelte';
 	import { incidentPath } from '#lib/incidents.js';
 	import { stripMarkdown } from '#lib/markdown.js';
@@ -283,6 +293,7 @@
 		onPreviewDocument={(doc) => (previewDoc = doc)}
 		footer={data.companion.isActive !== false ? detailActions : undefined}
 		journalHref={(d) => `/${data.companion.id}/journal/${d}`}
+		costs={detailCosts}
 		incidentLinks={selected.kind === 'health' && data.companion.isActive !== false
 			? {
 					companionId: data.companion.id,
@@ -293,6 +304,15 @@
 			: undefined}
 	/>
 {/if}
+
+{#snippet detailCosts()}
+	{#if selected?.kind === 'health'}
+		<RecordedCosts
+			costs={data.costsByEvent[selected.item.id] ?? []}
+			label={t(locale, 'page.spending.costs')}
+		/>
+	{/if}
+{/snippet}
 
 {#snippet detailActions()}
 	{#if selected?.kind === 'weight'}
@@ -353,6 +373,14 @@
 		>
 			<Plus class="h-3.5 w-3.5 mr-1.5" />
 			{t(locale, 'page.reminders.addReminder')}
+		</Button>
+		<Button
+			variant="soft"
+			size="sm"
+			href="/{data.companion.id}/spending/new?healthEvent={selected.item.id}"
+		>
+			<Wallet class="h-3.5 w-3.5 mr-1.5" />
+			{t(locale, 'page.spending.addCost')}
 		</Button>
 		<Button
 			variant="softDestructive"

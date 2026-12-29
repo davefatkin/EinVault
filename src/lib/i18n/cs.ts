@@ -110,6 +110,18 @@ const messages = {
 	'enum.sex.female': 'Samice',
 	'enum.sex.unknown': 'Neznámé',
 
+	// Enum: Expense categories
+	'enum.expenseCategory.food': 'Krmivo',
+	'enum.expenseCategory.treats': 'Pamlsky',
+	'enum.expenseCategory.toys': 'Hračky',
+	'enum.expenseCategory.medical': 'Zdravotní péče',
+	'enum.expenseCategory.insurance': 'Pojištění',
+	'enum.expenseCategory.grooming': 'Péče o srst',
+	'enum.expenseCategory.boarding': 'Hlídání s ubytováním',
+	'enum.expenseCategory.daycare': 'Denní hlídání',
+	'enum.expenseCategory.supplies': 'Potřeby',
+	'enum.expenseCategory.other': 'Ostatní',
+
 	// Errors: Auth & setup
 	'error.unauthorized': 'Neoprávněný přístup.',
 	'error.forbidden': 'Přístup odepřen',
@@ -238,6 +250,7 @@ const messages = {
 	'nav.notes': 'Poznámky',
 	'nav.medications': 'Léky',
 	'nav.supplies': 'Zásoby',
+	'nav.spending': 'Výdaje',
 	'nav.home': 'Domů',
 	'nav.group.care': 'Péče',
 	'nav.group.records': 'Záznamy',
@@ -257,6 +270,7 @@ const messages = {
 	'nav.fab.logHealth': 'Zapsat zdravotní událost',
 	'nav.fab.addReminder': 'Přidat připomínku',
 	'nav.fab.recordWeight': 'Zapsat hmotnost',
+	'nav.fab.addExpense': 'Přidat výdaj',
 
 	// Layout: app
 	'layout.companionsHeading': 'Mazlíčci',
@@ -1743,6 +1757,7 @@ const messages = {
 	'error.supplyUnitTooLong': 'Jednotka může mít maximálně 50 znaků.',
 	'error.supplyNotesTooLong': 'Poznámky mohou mít maximálně 5000 znaků.',
 	'error.invalidSupplyKind': 'Vyberte způsob sledování této zásoby.',
+	'error.invalidCategory': 'Vyberte platnou kategorii.',
 	'error.invalidQuantity': 'Zadejte číslo 0 nebo větší.',
 	'error.quantityTooLarge': 'Zadejte číslo nejvýše {max}.',
 	'error.invalidLastsDays': 'Zadejte, kolik dnů jedno balení vydrží (od 1 do 365).',
@@ -1813,7 +1828,7 @@ const messages = {
 	'page.supplies.logPurchase': 'Zapsat nákup',
 	'page.supplies.correctCount': 'Upravit stav',
 	'page.supplies.deleteConfirm':
-		'Smazat zásobu {name} a její historii? Účtenky zůstanou na stránce Dokumenty a léky, které ji využívají, budou pokračovat bez ní. Tuto akci nelze vrátit zpět.',
+		'Smazat zásobu {name} a její historii? Zaplacené částky zůstanou na stránce Výdaje, účtenky na stránce Dokumenty a léky, které ji využívají, budou pokračovat bez ní. Tuto akci nelze vrátit zpět.',
 	'page.supplies.history': 'Historie',
 	'page.supplies.noHistory': 'Zatím nebylo nic zapsáno.',
 	'page.supplies.showMore': 'Zobrazit více',
@@ -1832,6 +1847,8 @@ const messages = {
 	'page.supplies.deleteCorrectionConfirm':
 		'Smazat tuto úpravu stavu z historie? Stav se vrátí o stejnou hodnotu zpět.',
 	'page.supplies.labelName': 'Název',
+	'page.supplies.labelCategory': 'Kategorie výdajů',
+	'page.supplies.categoryHint': 'Pod touto kategorií se její náklady zobrazí na stránce Výdaje.',
 	'page.supplies.placeholderName': 'např. Sáčky na exkrementy',
 	'page.supplies.labelKind': 'Způsob sledování',
 	'page.supplies.kindCounted': 'Počítat kusy',
@@ -1880,6 +1897,59 @@ const messages = {
 	'page.supplies.correctHint': 'Spočítejte skutečný stav. Rozdíl se zapíše do historie.',
 	'page.supplies.labelActual': 'Skutečný počet',
 	'page.supplies.saveCount': 'Uložit počet',
+
+	// Page: spending
+	'page.spending.title': 'Výdaje',
+	'page.spending.periodMonth': 'Měsíc',
+	'page.spending.periodYear': 'Rok',
+	'page.spending.periodAll': 'Vše',
+	'page.spending.previous': 'Předchozí období',
+	'page.spending.next': 'Další období',
+	'page.spending.byCategory': 'Podle kategorie',
+	'page.spending.byPet': 'Podle mazlíčka',
+	'page.spending.allPets': 'Všichni mazlíčci',
+	'page.spending.scopeLabel': 'Čí náklady',
+	'page.spending.entries': 'Položky',
+	'page.spending.clearFilter': 'Zobrazit všechny kategorie',
+	'page.spending.shareOf': '{share} z {total}',
+	'page.spending.fromSupplies': 'ze Zásob',
+	'page.spending.moreCategories': '+{count}',
+	'page.spending.empty': 'Zatím žádné výdaje',
+	'page.spending.emptyBody':
+		'Zapisujte, kolik vás {name} stojí, a uvidíte, za co utrácíte. Zobrazí se tu i náklady na nákupy zásob.',
+	'page.spending.emptyPeriod': 'V tomto období není nic zapsáno.',
+	'page.spending.emptyCategory': 'V této kategorii není v tomto období nic zapsáno.',
+	'page.spending.archivedNotice': '{name} je v archivu. Zobrazeno v režimu pouze pro čtení.',
+	'page.spending.showMore': 'Zobrazit více',
+	'page.spending.add': 'Přidat výdaj',
+	'page.spending.newTitle': 'Přidat výdaj',
+	'page.spending.editTitle': 'Upravit výdaj',
+	'page.spending.labelAmount': 'Částka ({currency})',
+	'page.spending.labelCategory': 'Kategorie',
+	'page.spending.chooseCategory': 'Vyberte',
+	'page.spending.labelDate': 'Datum',
+	'page.spending.labelTitle': 'Co to bylo? (nepovinné)',
+	'page.spending.labelMerchant': 'Obchod (nepovinné)',
+	'page.spending.labelPets': 'Pro',
+	'page.spending.labelNote': 'Poznámka (nepovinné)',
+	'page.spending.split': 'Rozdělit podle kategorií',
+	'page.spending.addLine': 'Přidat řádek',
+	'page.spending.removeLine': 'Odebrat řádek',
+	'page.spending.splitTotal': 'Celkem',
+	'page.spending.linkedDocument': 'Propojený dokument',
+	'page.spending.linkedEvent': 'Propojená zdravotní událost',
+	'page.spending.removeLink': 'Odebrat propojení',
+	'page.spending.save': 'Uložit výdaj',
+	'page.spending.logAgain': 'Zapsat znovu',
+	'page.spending.deleteConfirm':
+		'Smazat tento výdaj? Případná účtenka zůstane na stránce Dokumenty.',
+	'page.spending.backToList': 'Výdaje',
+	'page.spending.addCost': 'Přidat náklady',
+	'page.spending.addCostTo': 'Přidat náklady: {title}',
+	'page.spending.alreadyRecorded': 'Už zapsáno:',
+	'page.spending.otherCosts': 'Také zapsáno u stejného dokumentu nebo návštěvy:',
+	'page.spending.costs': 'Náklady',
+
 	'gettingStarted.title': 'Začínáme',
 	'gettingStarted.subtitle':
 		'Podívejte se, jak vše funguje dohromady. Kroky se odškrtávají při používání EinVault.',
@@ -1913,7 +1983,30 @@ const messages = {
 	'gettingStarted.short.quickLog': 'rychlé záznamy',
 	'gettingStarted.short.journal': 'deník',
 	'gettingStarted.short.health': 'zdraví',
-	'gettingStarted.short.medication': 'léky'
+	'gettingStarted.short.medication': 'léky',
+	// Expenses
+	'error.expenseNotFound': 'Výdaj nenalezen.',
+	'error.expenseAmount': 'Zadejte částku větší než 0.',
+	'error.expenseAmountTooLarge': 'Tato částka je příliš velká.',
+	'error.expenseCategory': 'Ke každé částce vyberte kategorii.',
+	'error.expenseDuplicateCategory': 'Každou kategorii použijte jen jednou. Částky raději sečtěte.',
+	'error.expenseInFuture': 'Datum nemůže být v budoucnosti.',
+	'error.expenseTitleTooLong': 'Název může mít maximálně {max} znaků.',
+	'error.expenseMerchantTooLong': 'Název obchodu může mít maximálně {max} znaků.',
+	'error.expenseNeedsActivePet': 'Vyberte alespoň jednoho mazlíčka, který není archivovaný.',
+	'error.expenseCurrencyChanged':
+		'Měna domácnosti se změnila, zatímco byl tento formulář otevřený. Zkontrolujte částky a uložte znovu.',
+	'error.expenseSaveFailed': 'Výdaj se nepodařilo uložit. Zkuste to znovu.',
+	'error.expenseSaveUnconfirmed':
+		'Uložení se nepodařilo potvrdit. Zadané údaje tu zůstaly, ale než to zkusíte znovu, podívejte se na stránku Výdaje, jestli se výdaj přece jen neuložil.',
+	'error.expenseSaveSignedOut':
+		'Pro uložení se musíte znovu přihlásit. Přihlaste se na jiné kartě, vraťte se sem a uložte. Zadané údaje tu zůstaly.',
+	'error.expenseFileTooLarge':
+		'Soubor je příliš velký a nelze ho nahrát. Vyberte menší a uložte znovu. Zadané údaje tu zůstaly.',
+	'error.expenseLinkGone':
+		'Propojený dokument nebo zdravotní událost už neexistuje. Odeberte propojení a uložte znovu.',
+	'error.expenseLinkPet':
+		'Propojený dokument nebo zdravotní událost patří mazlíčkovi, který není zaškrtnutý. Zaškrtněte ho, nebo nejprve odeberte propojení.'
 } satisfies Catalog;
 
 export default messages;

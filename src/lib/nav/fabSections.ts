@@ -19,7 +19,7 @@ export function currentFabSection(pathname: string): string | null {
 	const { audience, companionId, section } = parseNavPath(pathname);
 	if (!companionId) return null;
 	const allowed =
-		audience === 'caretaker' ? ['log', 'journal'] : ['journal', 'health', 'reminders'];
+		audience === 'caretaker' ? ['log', 'journal'] : ['journal', 'health', 'reminders', 'spending'];
 	return allowed.includes(section) ? section : null;
 }
 
@@ -31,6 +31,7 @@ const SECTION_TO_ACTION_KEYS: Record<string, string[]> = {
 	journal: ['journal'],
 	health: ['health', 'weight'],
 	reminders: ['reminders'],
+	spending: ['expense'],
 	log: ['log']
 };
 

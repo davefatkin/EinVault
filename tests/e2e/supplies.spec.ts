@@ -18,6 +18,8 @@ function cleanup(app: AppWorker, name: string) {
 		sqlite.pragma('foreign_keys = ON');
 		sqlite.prepare('DELETE FROM medications WHERE name = ?').run(`${name} med`);
 		sqlite.prepare('DELETE FROM supplies WHERE name = ?').run(name);
+		// Deleting a supply in the app keeps its costs as expenses.
+		sqlite.prepare('DELETE FROM expenses WHERE title = ?').run(name);
 		sqlite.prepare('DELETE FROM documents WHERE title = ?').run(`Receipt: ${name}`);
 	} finally {
 		sqlite.close();
@@ -162,9 +164,62 @@ test.describe('supplies (owner)', () => {
 			await expect(asMember.getByText(`Receipt: ${name}`)).toBeVisible();
 			// The receipt links back to the supply it came from.
 			await waitForHydration(asMember);
-			await asMember.getByRole('link', { name: `From the ${name} purchase` }).click();
+			const costs = asMember.getByRole('list', { name: 'Costs' });
+			const cost = costs.getByRole('listitem').filter({ hasText: name });
+			await expect(cost).toContainText('$18.75');
+			await expect(cost).toContainText('from Supplies');
+			await cost.getByRole('link', { name }).click();
 			await expect(asMember).toHaveURL(new RegExp(`${BASE}/(?!new$)[^/]+$`), { timeout: 8_000 });
 			await expect(asMember.getByRole('heading', { name })).toBeVisible();
+		} finally {
+			cleanup(app, name);
+		}
+	});
+
+	test('a receipt for a purchase without a cost leads back to its supply', async ({
+		asMember,
+		app
+	}) => {
+		const name = `e2e-free-${Date.now()}`;
+		try {
+			await startSupply(asMember, name);
+			await asMember.locator('#supply-startingQuantity').fill('12');
+			await asMember.locator('#supply-receipt').setInputFiles(pngUpload('receipt.png'));
+			await save(asMember);
+			const detailUrl = asMember.url();
+			await asMember.goto(`/${EIN}/documents`);
+			await waitForHydration(asMember);
+			const row = asMember.getByRole('main').getByRole('listitem').filter({ hasText: name });
+			await expect(row).toContainText(`Receipt: ${name}`);
+			await expect(row.getByRole('list', { name: 'Costs' })).toHaveCount(0);
+			await row.getByRole('link', { name: `From the ${name} purchase` }).click();
+			await expect(asMember).toHaveURL(detailUrl);
+			await expect(asMember.getByRole('heading', { name })).toBeVisible();
+		} finally {
+			cleanup(app, name);
+		}
+	});
+
+	test('a spending category is chosen on create and changed on edit', async ({ asMember, app }) => {
+		const name = `e2e-category-${Date.now()}`;
+		try {
+			await startSupply(asMember, name);
+			const category = asMember.locator('#supply-category');
+			await expect(category).toHaveValue('other');
+			await category.selectOption({ label: 'Food' });
+			await save(asMember);
+			const detailUrl = asMember.url();
+
+			await asMember.goto(`${detailUrl}/edit`);
+			await waitForHydration(asMember);
+			await expect(category).toHaveValue('food');
+			await category.selectOption({ label: 'Medical' });
+			await asMember.getByRole('button', { name: 'Save supply' }).click();
+			await expect(asMember).toHaveURL(detailUrl, { timeout: 8_000 });
+
+			await asMember.goto(`${detailUrl}/edit`);
+			await asMember.reload();
+			await expect(category).toHaveValue('medical');
 		} finally {
 			cleanup(app, name);
 		}

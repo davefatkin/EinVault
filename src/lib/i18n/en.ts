@@ -108,6 +108,18 @@ const messages = {
 	'enum.sex.female': 'Female',
 	'enum.sex.unknown': 'Unknown',
 
+	// Enum: Expense categories
+	'enum.expenseCategory.food': 'Food',
+	'enum.expenseCategory.treats': 'Treats',
+	'enum.expenseCategory.toys': 'Toys',
+	'enum.expenseCategory.medical': 'Medical',
+	'enum.expenseCategory.insurance': 'Insurance',
+	'enum.expenseCategory.grooming': 'Grooming',
+	'enum.expenseCategory.boarding': 'Boarding',
+	'enum.expenseCategory.daycare': 'Daycare',
+	'enum.expenseCategory.supplies': 'Supplies',
+	'enum.expenseCategory.other': 'Other',
+
 	// Errors: Auth & setup
 	'error.unauthorized': 'Unauthorized.',
 	'error.forbidden': 'Forbidden',
@@ -236,6 +248,7 @@ const messages = {
 	'nav.notes': 'Notes',
 	'nav.medications': 'Medications',
 	'nav.supplies': 'Supplies',
+	'nav.spending': 'Spending',
 	'nav.home': 'Home',
 	'nav.group.care': 'Care',
 	'nav.group.records': 'Records',
@@ -255,6 +268,7 @@ const messages = {
 	'nav.fab.logHealth': 'Log health event',
 	'nav.fab.addReminder': 'Add reminder',
 	'nav.fab.recordWeight': 'Record weight',
+	'nav.fab.addExpense': 'Add expense',
 
 	// Layout: app
 	'layout.companionsHeading': 'Companions',
@@ -1684,6 +1698,7 @@ const messages = {
 	'error.supplyUnitTooLong': 'Unit must be 50 characters or fewer.',
 	'error.supplyNotesTooLong': 'Notes must be 5000 characters or fewer.',
 	'error.invalidSupplyKind': 'Choose how to track this supply.',
+	'error.invalidCategory': 'Choose a valid category.',
 	'error.invalidQuantity': 'Enter a number of 0 or more.',
 	'error.quantityTooLarge': 'Enter a number up to {max}.',
 	'error.invalidLastsDays': 'Enter how many days one lasts, from 1 to 365.',
@@ -1751,7 +1766,7 @@ const messages = {
 	'page.supplies.logPurchase': 'Log purchase',
 	'page.supplies.correctCount': 'Correct count',
 	'page.supplies.deleteConfirm':
-		'Delete {name} and its history? Receipts stay on the Documents page, and medications that use it keep going without it. This cannot be undone.',
+		'Delete {name} and its history? What you paid stays on the Spending page, receipts stay on the Documents page, and medications that use it keep going without it. This cannot be undone.',
 	'page.supplies.history': 'History',
 	'page.supplies.noHistory': 'Nothing logged yet.',
 	'page.supplies.showMore': 'Show more',
@@ -1770,6 +1785,8 @@ const messages = {
 	'page.supplies.deleteCorrectionConfirm':
 		'Delete this correction from the history? The count goes back by the same amount.',
 	'page.supplies.labelName': 'Name',
+	'page.supplies.labelCategory': 'Spending category',
+	'page.supplies.categoryHint': 'Where its costs show up on the Spending page.',
 	'page.supplies.placeholderName': 'e.g. Poop bags',
 	'page.supplies.labelKind': 'How to track it',
 	'page.supplies.kindCounted': 'Count them',
@@ -1819,6 +1836,58 @@ const messages = {
 	'page.supplies.correctHint': "Count what's really there. The difference goes into the history.",
 	'page.supplies.labelActual': 'Actual count',
 	'page.supplies.saveCount': 'Save count',
+
+	// Page: spending
+	'page.spending.title': 'Spending',
+	'page.spending.periodMonth': 'Month',
+	'page.spending.periodYear': 'Year',
+	'page.spending.periodAll': 'All time',
+	'page.spending.previous': 'Previous period',
+	'page.spending.next': 'Next period',
+	'page.spending.byCategory': 'By category',
+	'page.spending.byPet': 'By pet',
+	'page.spending.allPets': 'All pets',
+	'page.spending.scopeLabel': 'Whose costs',
+	'page.spending.entries': 'Entries',
+	'page.spending.clearFilter': 'Show all categories',
+	'page.spending.shareOf': '{share} of {total}',
+	'page.spending.fromSupplies': 'from Supplies',
+	'page.spending.moreCategories': '+{count}',
+	'page.spending.empty': 'No costs yet',
+	'page.spending.emptyBody':
+		'Add what you spend on {name} and see where it goes. Costs from supply purchases show up here too.',
+	'page.spending.emptyPeriod': 'Nothing recorded in this period.',
+	'page.spending.emptyCategory': 'Nothing in this category in this period.',
+	'page.spending.archivedNotice': '{name} is archived. Viewing in read-only mode.',
+	'page.spending.showMore': 'Show more',
+	'page.spending.add': 'Add expense',
+	'page.spending.newTitle': 'Add expense',
+	'page.spending.editTitle': 'Edit expense',
+	'page.spending.labelAmount': 'Amount ({currency})',
+	'page.spending.labelCategory': 'Category',
+	'page.spending.chooseCategory': 'Choose one',
+	'page.spending.labelDate': 'Date',
+	'page.spending.labelTitle': 'What was it? (optional)',
+	'page.spending.labelMerchant': 'Store (optional)',
+	'page.spending.labelPets': 'For',
+	'page.spending.labelNote': 'Note (optional)',
+	'page.spending.split': 'Split by category',
+	'page.spending.addLine': 'Add line',
+	'page.spending.removeLine': 'Remove line',
+	'page.spending.splitTotal': 'Total',
+	'page.spending.linkedDocument': 'Linked document',
+	'page.spending.linkedEvent': 'Linked health event',
+	'page.spending.removeLink': 'Remove link',
+	'page.spending.save': 'Save expense',
+	'page.spending.logAgain': 'Log again',
+	'page.spending.deleteConfirm': 'Delete this expense? A receipt stays on the Documents page.',
+	'page.spending.backToList': 'Spending',
+	'page.spending.addCost': 'Add cost',
+	'page.spending.addCostTo': 'Add cost to {title}',
+	'page.spending.alreadyRecorded': 'Already recorded:',
+	'page.spending.otherCosts': 'Also recorded on the same document or visit:',
+	'page.spending.costs': 'Costs',
+
 	'gettingStarted.title': 'Getting started',
 	'gettingStarted.subtitle': 'See how the pieces connect. Steps tick off as you use EinVault.',
 	'gettingStarted.subtitleOneLeft': "One link you haven't used yet.",
@@ -1850,7 +1919,30 @@ const messages = {
 	'gettingStarted.short.quickLog': 'quick logs',
 	'gettingStarted.short.journal': 'journal',
 	'gettingStarted.short.health': 'health',
-	'gettingStarted.short.medication': 'medications'
+	'gettingStarted.short.medication': 'medications',
+	// Expenses
+	'error.expenseNotFound': 'Expense not found.',
+	'error.expenseAmount': 'Enter an amount above 0.',
+	'error.expenseAmountTooLarge': 'That amount is too large.',
+	'error.expenseCategory': 'Choose a category for each amount.',
+	'error.expenseDuplicateCategory': 'Use each category once. Combine the amounts instead.',
+	'error.expenseInFuture': "The date can't be in the future.",
+	'error.expenseTitleTooLong': 'Keep the title to {max} characters or fewer.',
+	'error.expenseMerchantTooLong': 'Keep the store name to {max} characters or fewer.',
+	'error.expenseNeedsActivePet': "Choose at least one pet that isn't archived.",
+	'error.expenseCurrencyChanged':
+		'The household currency changed while this form was open. Check the amounts and save again.',
+	'error.expenseSaveFailed': "Couldn't save the expense. Try again.",
+	'error.expenseSaveUnconfirmed':
+		"Couldn't confirm the save. What you entered is still here, but check the Spending page before trying again, in case it went through.",
+	'error.expenseSaveSignedOut':
+		'You need to sign in again to save this. Sign in from another tab, then come back and save. What you entered is still here.',
+	'error.expenseFileTooLarge':
+		'The file is too large to upload. Choose a smaller one and save again. What you entered is still here.',
+	'error.expenseLinkGone':
+		'The linked document or health event no longer exists. Remove the link and save again.',
+	'error.expenseLinkPet':
+		"The linked document or health event belongs to a pet that isn't checked. Check that pet, or remove the link first."
 } as const;
 
 export type Messages = typeof messages;

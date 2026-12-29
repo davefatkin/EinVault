@@ -67,6 +67,14 @@ export const OWNER_SECTIONS: readonly OwnerSection[] = [
 		mobile: 'more'
 	},
 	{
+		key: 'spending',
+		path: 'spending',
+		labelKey: 'nav.spending',
+		audience: 'owner',
+		group: 'health',
+		mobile: 'more'
+	},
+	{
 		key: 'documents',
 		path: 'documents',
 		labelKey: 'nav.documents',

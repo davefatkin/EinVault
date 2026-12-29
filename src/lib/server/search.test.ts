@@ -473,6 +473,7 @@ describe('supply search', () => {
 	const supplyInput = (p: Partial<SupplyInput> = {}): SupplyInput => ({
 		name: 'Glimmerkibble',
 		kind: 'counted',
+		category: 'other',
 		unit: 'cups',
 		startingQuantity: null,
 		firstPurchaseDate: null,

@@ -110,6 +110,18 @@ const messages = {
 	'enum.sex.female': 'Femmina',
 	'enum.sex.unknown': 'Sconosciuto',
 
+	// Enum: Expense categories
+	'enum.expenseCategory.food': 'Cibo',
+	'enum.expenseCategory.treats': 'Snack e premi',
+	'enum.expenseCategory.toys': 'Giocattoli',
+	'enum.expenseCategory.medical': 'Salute',
+	'enum.expenseCategory.insurance': 'Assicurazione',
+	'enum.expenseCategory.grooming': 'Toelettatura',
+	'enum.expenseCategory.boarding': 'Pensione',
+	'enum.expenseCategory.daycare': 'Asilo diurno',
+	'enum.expenseCategory.supplies': 'Scorte',
+	'enum.expenseCategory.other': 'Altro',
+
 	// Errors: Auth & setup
 	'error.unauthorized': 'Non autorizzato.',
 	'error.forbidden': 'Accesso negato',
@@ -245,6 +257,7 @@ const messages = {
 	'nav.notes': 'Note',
 	'nav.medications': 'Farmaci',
 	'nav.supplies': 'Scorte',
+	'nav.spending': 'Spese',
 	'nav.home': 'Home',
 	'nav.group.care': 'Cura',
 	'nav.group.records': 'Archivio',
@@ -264,6 +277,7 @@ const messages = {
 	'nav.fab.logHealth': 'Registra evento sanitario',
 	'nav.fab.addReminder': 'Aggiungi promemoria',
 	'nav.fab.recordWeight': 'Registra peso',
+	'nav.fab.addExpense': 'Aggiungi spesa',
 
 	// Layout: app
 	'layout.companionsHeading': 'Compagni',
@@ -1708,6 +1722,7 @@ const messages = {
 	'error.supplyUnitTooLong': "L'unità deve contenere al massimo 50 caratteri.",
 	'error.supplyNotesTooLong': 'Le note devono contenere al massimo 5000 caratteri.',
 	'error.invalidSupplyKind': 'Scegli come tenere traccia di questa scorta.',
+	'error.invalidCategory': 'Scegli una categoria valida.',
 	'error.invalidQuantity': 'Inserisci un numero pari o superiore a 0.',
 	'error.quantityTooLarge': 'Inserisci un numero fino a {max}.',
 	'error.invalidLastsDays': 'Indica quanti giorni dura una confezione, da 1 a 365.',
@@ -1777,7 +1792,7 @@ const messages = {
 	'page.supplies.logPurchase': 'Registra acquisto',
 	'page.supplies.correctCount': 'Correggi quantità',
 	'page.supplies.deleteConfirm':
-		'Eliminare {name} e il suo storico? Le ricevute restano nella pagina Documenti e i farmaci che la usano continuano senza. Non si può annullare.',
+		'Eliminare {name} e il suo storico? Quanto hai pagato resta nella pagina Spese, le ricevute restano nella pagina Documenti e i farmaci che la usano continuano senza. Non si può annullare.',
 	'page.supplies.history': 'Storico',
 	'page.supplies.noHistory': 'Ancora niente di registrato.',
 	'page.supplies.showMore': 'Mostra altro',
@@ -1796,6 +1811,8 @@ const messages = {
 	'page.supplies.deleteCorrectionConfirm':
 		'Eliminare questa correzione dallo storico? La quantità torna indietro dello stesso valore.',
 	'page.supplies.labelName': 'Nome',
+	'page.supplies.labelCategory': 'Categoria di spesa',
+	'page.supplies.categoryHint': 'Dove compaiono i suoi costi nella pagina Spese.',
 	'page.supplies.placeholderName': 'es. Sacchetti igienici',
 	'page.supplies.labelKind': 'Come seguirla',
 	'page.supplies.kindCounted': 'Contare',
@@ -1846,6 +1863,59 @@ const messages = {
 	'page.supplies.correctHint': "Conta quello che c'è davvero. La differenza finisce nello storico.",
 	'page.supplies.labelActual': 'Quantità reale',
 	'page.supplies.saveCount': 'Salva quantità',
+
+	// Page: spending
+	'page.spending.title': 'Spese',
+	'page.spending.periodMonth': 'Mese',
+	'page.spending.periodYear': 'Anno',
+	'page.spending.periodAll': 'Tutto',
+	'page.spending.previous': 'Periodo precedente',
+	'page.spending.next': 'Periodo successivo',
+	'page.spending.byCategory': 'Per categoria',
+	'page.spending.byPet': 'Per compagno',
+	'page.spending.allPets': 'Tutti i compagni',
+	'page.spending.scopeLabel': 'Spese di chi',
+	'page.spending.entries': 'Voci',
+	'page.spending.clearFilter': 'Mostra tutte le categorie',
+	'page.spending.shareOf': '{share} di {total}',
+	'page.spending.fromSupplies': 'da Scorte',
+	'page.spending.moreCategories': '+{count}',
+	'page.spending.empty': 'Ancora nessuna spesa',
+	'page.spending.emptyBody':
+		'Aggiungi quanto spendi per {name} e guarda dove vanno i soldi. Qui compaiono anche i costi degli acquisti di scorte.',
+	'page.spending.emptyPeriod': 'Nessuna spesa registrata in questo periodo.',
+	'page.spending.emptyCategory': 'Nessuna spesa registrata in questa categoria in questo periodo.',
+	'page.spending.archivedNotice': '{name} è archiviato. Visualizzazione in sola lettura.',
+	'page.spending.showMore': 'Mostra altro',
+	'page.spending.add': 'Aggiungi spesa',
+	'page.spending.newTitle': 'Aggiungi spesa',
+	'page.spending.editTitle': 'Modifica spesa',
+	'page.spending.labelAmount': 'Importo ({currency})',
+	'page.spending.labelCategory': 'Categoria',
+	'page.spending.chooseCategory': 'Scegli',
+	'page.spending.labelDate': 'Data',
+	'page.spending.labelTitle': "Che cos'era? (facoltativo)",
+	'page.spending.labelMerchant': 'Negozio (facoltativo)',
+	'page.spending.labelPets': 'Per',
+	'page.spending.labelNote': 'Nota (facoltativa)',
+	'page.spending.split': 'Dividi per categoria',
+	'page.spending.addLine': 'Aggiungi riga',
+	'page.spending.removeLine': 'Rimuovi riga',
+	'page.spending.splitTotal': 'Totale',
+	'page.spending.linkedDocument': 'Documento collegato',
+	'page.spending.linkedEvent': 'Evento sanitario collegato',
+	'page.spending.removeLink': 'Rimuovi collegamento',
+	'page.spending.save': 'Salva spesa',
+	'page.spending.logAgain': 'Registra di nuovo',
+	'page.spending.deleteConfirm':
+		"Eliminare questa spesa? L'eventuale ricevuta resta nella pagina Documenti.",
+	'page.spending.backToList': 'Spese',
+	'page.spending.addCost': 'Aggiungi costo',
+	'page.spending.addCostTo': 'Aggiungi costo a {title}',
+	'page.spending.alreadyRecorded': 'Già registrato:',
+	'page.spending.otherCosts': 'Registrato anche per lo stesso documento o la stessa visita:',
+	'page.spending.costs': 'Costi',
+
 	'gettingStarted.title': 'Per iniziare',
 	'gettingStarted.subtitle':
 		'Scopri come si collegano le parti. I passi si spuntano da soli mentre usi EinVault.',
@@ -1880,7 +1950,30 @@ const messages = {
 	'gettingStarted.short.quickLog': 'registri rapidi',
 	'gettingStarted.short.journal': 'diario',
 	'gettingStarted.short.health': 'salute',
-	'gettingStarted.short.medication': 'farmaci'
+	'gettingStarted.short.medication': 'farmaci',
+	// Expenses
+	'error.expenseNotFound': 'Spesa non trovata.',
+	'error.expenseAmount': 'Inserisci un importo maggiore di 0.',
+	'error.expenseAmountTooLarge': 'Questo importo è troppo grande.',
+	'error.expenseCategory': 'Scegli una categoria per ogni importo.',
+	'error.expenseDuplicateCategory': 'Usa ogni categoria una sola volta. Somma invece gli importi.',
+	'error.expenseInFuture': 'La data non può essere nel futuro.',
+	'error.expenseTitleTooLong': 'Il titolo deve contenere al massimo {max} caratteri.',
+	'error.expenseMerchantTooLong': 'Il nome del negozio deve contenere al massimo {max} caratteri.',
+	'error.expenseNeedsActivePet': 'Scegli almeno un animale non archiviato.',
+	'error.expenseCurrencyChanged':
+		'La valuta della famiglia è cambiata mentre questo modulo era aperto. Controlla gli importi e salva di nuovo.',
+	'error.expenseSaveFailed': 'Non è stato possibile salvare la spesa. Riprova.',
+	'error.expenseSaveUnconfirmed':
+		'Non è stato possibile confermare il salvataggio. I dati inseriti sono ancora qui, ma controlla la pagina Spese prima di riprovare, nel caso sia andato a buon fine.',
+	'error.expenseSaveSignedOut':
+		"Per salvare devi accedere di nuovo. Accedi da un'altra scheda, poi torna qui e salva. I dati inseriti sono ancora qui.",
+	'error.expenseFileTooLarge':
+		'Il file è troppo grande per essere caricato. Scegline uno più piccolo e salva di nuovo. I dati inseriti sono ancora qui.',
+	'error.expenseLinkGone':
+		"Il documento o l'evento sanitario collegato non esiste più. Rimuovi il collegamento e salva di nuovo.",
+	'error.expenseLinkPet':
+		"Il documento o l'evento sanitario collegato appartiene a un animale non selezionato. Seleziona quell'animale o rimuovi prima il collegamento."
 } satisfies Catalog;
 
 export default messages;

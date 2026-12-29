@@ -11,7 +11,13 @@ import {
 	type AnySQLiteColumn
 } from 'drizzle-orm/sqlite-core';
 // Relative, not #lib: this file is loaded outside Vite (drizzle-kit, Playwright seed).
-import { DAILY_EVENT_TYPES, WEIGHT_UNITS, SPECIES, DOCUMENT_CATEGORIES } from '../../activityTypes';
+import {
+	DAILY_EVENT_TYPES,
+	WEIGHT_UNITS,
+	SPECIES,
+	DOCUMENT_CATEGORIES,
+	EXPENSE_CATEGORIES
+} from '../../activityTypes';
 import { TIME_FORMATS } from '../../timeFormat';
 
 // users
@@ -705,6 +711,8 @@ export const supplies = sqliteTable('supplies', {
 	id: text('id').primaryKey(),
 	name: text('name').notNull(),
 	kind: text('kind', { enum: ['counted', 'duration'] }).notNull(),
+	// Where its purchases count on the Spending page, past ones included.
+	category: text('category', { enum: EXPENSE_CATEGORIES }).notNull().default('other'),
 	// Counted only.
 	unit: text('unit'),
 	quantity: real('quantity'),
@@ -777,6 +785,97 @@ export const supplyEvents = sqliteTable(
 	(t) => ({
 		supplyAtIdx: index('supply_event_supply_at_idx').on(t.supplyId, t.at),
 		doseUnique: uniqueIndex('supply_event_dose_uniq').on(t.doseId)
+	})
+);
+
+// The pets a purchase was for, recorded at purchase time so that linking a pet
+// to the supply later doesn't change earlier totals.
+// Deleting a pet cascades here: a shared purchase then costs the other pets
+// more, and one for that pet alone is left without any, so repairPurchasePets
+// would give it to whoever is linked. Only the demo reset deletes pets today;
+// anything else that does must settle their costs first.
+export const supplyPurchaseCompanions = sqliteTable(
+	'supply_purchase_companions',
+	{
+		eventId: text('event_id')
+			.notNull()
+			.references(() => supplyEvents.id, { onDelete: 'cascade' }),
+		companionId: text('companion_id')
+			.notNull()
+			.references(() => companions.id, { onDelete: 'cascade' })
+	},
+	(t) => ({
+		pk: primaryKey({ columns: [t.eventId, t.companionId] }),
+		companionIdx: index('supply_purchase_companion_companion_idx').on(t.companionId)
+	})
+);
+
+// spending (issue #286): expenses that aren't supply purchases
+
+export const expenses = sqliteTable(
+	'expenses',
+	{
+		id: text('id').primaryKey(),
+		title: text('title'),
+		merchant: text('merchant'),
+		// Local date, YYYY-MM-DD.
+		spentOn: text('spent_on').notNull(),
+		// ISO code copied from app settings at creation; editing keeps it.
+		currency: text('currency').notNull(),
+		documentId: text('document_id').references(() => documents.id, { onDelete: 'set null' }),
+		healthEventId: text('health_event_id').references(() => healthEvents.id, {
+			onDelete: 'set null'
+		}),
+		note: text('note'),
+		createdAt: integer('created_at', { mode: 'timestamp' })
+			.notNull()
+			.default(sql`(unixepoch())`),
+		createdBy: text('created_by').references(() => users.id, { onDelete: 'set null' })
+	},
+	(t) => ({
+		spentOnIdx: index('expense_spent_on_idx').on(t.spentOn),
+		documentIdx: index('expense_document_idx').on(t.documentId),
+		healthEventIdx: index('expense_health_event_idx').on(t.healthEventId)
+	})
+);
+
+// An expense's total is the sum of its lines and is not stored.
+export const expenseLines = sqliteTable(
+	'expense_lines',
+	{
+		id: text('id').primaryKey(),
+		expenseId: text('expense_id')
+			.notNull()
+			.references(() => expenses.id, { onDelete: 'cascade' }),
+		category: text('category', { enum: EXPENSE_CATEGORIES }).notNull(),
+		// Minor units (cents) of the expense's currency, above 0.
+		amountMinor: integer('amount_minor').notNull(),
+		position: integer('position').notNull()
+	},
+	(t) => ({
+		categoryUnique: uniqueIndex('expense_line_category_uniq').on(t.expenseId, t.category),
+		// Bare column name on purpose, as in media_one_parent.
+		amountPositive: check('expense_line_amount_positive', sql`amount_minor > 0`)
+	})
+);
+
+// Deleting a pet cascades here: a shared expense then costs the other pets more,
+// and one for that pet alone is left without any, so no page lists it. Only the
+// demo reset deletes pets today; anything else that does must settle their costs
+// first.
+export const expenseCompanions = sqliteTable(
+	'expense_companions',
+	{
+		expenseId: text('expense_id')
+			.notNull()
+			.references(() => expenses.id, { onDelete: 'cascade' }),
+		companionId: text('companion_id')
+			.notNull()
+			.references(() => companions.id, { onDelete: 'cascade' })
+	},
+	(t) => ({
+		pk: primaryKey({ columns: [t.expenseId, t.companionId] }),
+		companionIdx: index('expense_companion_companion_idx').on(t.companionId)
 	})
 );
 
@@ -1190,9 +1289,44 @@ export const supplyCompanionsRelations = relations(supplyCompanions, ({ one }) =
 	})
 }));
 
-export const supplyEventsRelations = relations(supplyEvents, ({ one }) => ({
+export const supplyEventsRelations = relations(supplyEvents, ({ one, many }) => ({
 	supply: one(supplies, { fields: [supplyEvents.supplyId], references: [supplies.id] }),
-	companion: one(companions, { fields: [supplyEvents.companionId], references: [companions.id] })
+	companion: one(companions, { fields: [supplyEvents.companionId], references: [companions.id] }),
+	purchaseCompanions: many(supplyPurchaseCompanions)
+}));
+
+export const supplyPurchaseCompanionsRelations = relations(supplyPurchaseCompanions, ({ one }) => ({
+	event: one(supplyEvents, {
+		fields: [supplyPurchaseCompanions.eventId],
+		references: [supplyEvents.id]
+	}),
+	companion: one(companions, {
+		fields: [supplyPurchaseCompanions.companionId],
+		references: [companions.id]
+	})
+}));
+
+export const expensesRelations = relations(expenses, ({ one, many }) => ({
+	lines: many(expenseLines),
+	companions: many(expenseCompanions),
+	document: one(documents, { fields: [expenses.documentId], references: [documents.id] }),
+	healthEvent: one(healthEvents, {
+		fields: [expenses.healthEventId],
+		references: [healthEvents.id]
+	}),
+	creator: one(users, { fields: [expenses.createdBy], references: [users.id] })
+}));
+
+export const expenseLinesRelations = relations(expenseLines, ({ one }) => ({
+	expense: one(expenses, { fields: [expenseLines.expenseId], references: [expenses.id] })
+}));
+
+export const expenseCompanionsRelations = relations(expenseCompanions, ({ one }) => ({
+	expense: one(expenses, { fields: [expenseCompanions.expenseId], references: [expenses.id] }),
+	companion: one(companions, {
+		fields: [expenseCompanions.companionId],
+		references: [companions.id]
+	})
 }));
 
 export const medicationsRelations = relations(medications, ({ one, many }) => ({

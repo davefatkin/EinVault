@@ -150,6 +150,7 @@ describe('parseMedicationForm supply link', () => {
 			{
 				name: 'Tablets',
 				kind: 'counted',
+				category: 'other',
 				unit: 'tablets',
 				startingQuantity: 10,
 				firstPurchaseDate: null,
@@ -219,6 +220,7 @@ describe('listMedicationSummaries supply', () => {
 			{
 				name: 'Tablets',
 				kind: 'counted',
+				category: 'other',
 				unit: 'tablets',
 				startingQuantity: 10,
 				firstPurchaseDate: null,

@@ -19,6 +19,7 @@
 	import { t, getLocale } from '#lib/i18n/index.js';
 	import { speciesLabels } from '#lib/i18n/labels.js';
 	import { toSpecies } from '#lib/species.js';
+	import { localDateISO } from '#lib/date.js';
 	import { WEIGHT_UNITS } from '#lib/activityTypes.js';
 
 	let { data, form }: { data: PageData; form: ActionData } = $props();
@@ -502,7 +503,7 @@
 								name="archivedAt"
 								type="date"
 								autocomplete="off"
-								value={new Date().toISOString().slice(0, 10)}
+								value={localDateISO()}
 							/>
 						</div>
 						<div class="space-y-1.5">

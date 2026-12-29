@@ -110,6 +110,18 @@ const messages = {
 	'enum.sex.female': 'Femelle',
 	'enum.sex.unknown': 'Inconnu',
 
+	// Enum: Expense categories
+	'enum.expenseCategory.food': 'Alimentation',
+	'enum.expenseCategory.treats': 'Friandises',
+	'enum.expenseCategory.toys': 'Jouets',
+	'enum.expenseCategory.medical': 'Santé',
+	'enum.expenseCategory.insurance': 'Assurance',
+	'enum.expenseCategory.grooming': 'Toilettage',
+	'enum.expenseCategory.boarding': 'Pension',
+	'enum.expenseCategory.daycare': 'Garderie',
+	'enum.expenseCategory.supplies': 'Fournitures',
+	'enum.expenseCategory.other': 'Autre',
+
 	// Errors: Auth & setup
 	'error.unauthorized': 'Non autorisé.',
 	'error.forbidden': 'Accès refusé',
@@ -248,6 +260,7 @@ const messages = {
 	'nav.notes': 'Notes',
 	'nav.medications': 'Médicaments',
 	'nav.supplies': 'Fournitures',
+	'nav.spending': 'Dépenses',
 	'nav.home': 'Accueil',
 	'nav.group.care': 'Soins',
 	'nav.group.records': 'Dossiers',
@@ -267,6 +280,7 @@ const messages = {
 	'nav.fab.logHealth': 'Consigner un événement de santé',
 	'nav.fab.addReminder': 'Ajouter un rappel',
 	'nav.fab.recordWeight': 'Enregistrer le poids',
+	'nav.fab.addExpense': 'Ajouter une dépense',
 
 	// Layout: app
 	'layout.companionsHeading': 'Compagnons',
@@ -1719,6 +1733,7 @@ const messages = {
 	'error.supplyUnitTooLong': "L'unité ne doit pas dépasser 50 caractères.",
 	'error.supplyNotesTooLong': 'Les notes ne doivent pas dépasser 5000 caractères.',
 	'error.invalidSupplyKind': 'Choisissez comment suivre cette fourniture.',
+	'error.invalidCategory': 'Choisissez une catégorie valide.',
 	'error.invalidQuantity': 'Saisissez un nombre supérieur ou égal à 0.',
 	'error.quantityTooLarge': 'Saisissez un nombre inférieur ou égal à {max}.',
 	'error.invalidLastsDays': 'Indiquez combien de jours dure une unité, de 1 à 365.',
@@ -1788,7 +1803,7 @@ const messages = {
 	'page.supplies.logPurchase': 'Noter un achat',
 	'page.supplies.correctCount': 'Corriger le stock',
 	'page.supplies.deleteConfirm':
-		"Supprimer {name} et son historique ? Les reçus restent sur la page Documents, et les médicaments qui l'utilisent continuent sans. Cette action est irréversible.",
+		"Supprimer {name} et son historique ? Ce que vous avez payé reste sur la page Dépenses, les reçus restent sur la page Documents, et les médicaments qui l'utilisent continuent sans. Cette action est irréversible.",
 	'page.supplies.history': 'Historique',
 	'page.supplies.noHistory': "Rien n'a encore été noté.",
 	'page.supplies.showMore': 'Afficher plus',
@@ -1807,6 +1822,8 @@ const messages = {
 	'page.supplies.deleteCorrectionConfirm':
 		"Supprimer cette correction de l'historique ? Le stock revient en arrière d'autant.",
 	'page.supplies.labelName': 'Nom',
+	'page.supplies.labelCategory': 'Catégorie de dépense',
+	'page.supplies.categoryHint': 'Là où ses coûts apparaissent sur la page Dépenses.',
 	'page.supplies.placeholderName': 'p. ex. Sacs à crottes',
 	'page.supplies.labelKind': 'Comment le suivre',
 	'page.supplies.kindCounted': 'Compter',
@@ -1859,6 +1876,59 @@ const messages = {
 		"Comptez ce qu'il reste vraiment. La différence est notée dans l'historique.",
 	'page.supplies.labelActual': 'Quantité réelle',
 	'page.supplies.saveCount': 'Enregistrer le stock',
+
+	// Page: spending
+	'page.spending.title': 'Dépenses',
+	'page.spending.periodMonth': 'Mois',
+	'page.spending.periodYear': 'Année',
+	'page.spending.periodAll': 'Tout',
+	'page.spending.previous': 'Période précédente',
+	'page.spending.next': 'Période suivante',
+	'page.spending.byCategory': 'Par catégorie',
+	'page.spending.byPet': 'Par compagnon',
+	'page.spending.allPets': 'Tous les compagnons',
+	'page.spending.scopeLabel': 'Dépenses de qui',
+	'page.spending.entries': 'Entrées',
+	'page.spending.clearFilter': 'Afficher toutes les catégories',
+	'page.spending.shareOf': '{share} sur {total}',
+	'page.spending.fromSupplies': 'depuis Fournitures',
+	'page.spending.moreCategories': '+{count}',
+	'page.spending.empty': 'Aucune dépense pour le moment',
+	'page.spending.emptyBody':
+		"Ajoutez ce que vous dépensez pour {name} et voyez où va l'argent. Les coûts des achats de fournitures apparaissent aussi ici.",
+	'page.spending.emptyPeriod': "Rien n'est enregistré pour cette période.",
+	'page.spending.emptyCategory': "Rien n'est enregistré dans cette catégorie pour cette période.",
+	'page.spending.archivedNotice': '{name} est archivé. Mode lecture seule.',
+	'page.spending.showMore': 'Afficher plus',
+	'page.spending.add': 'Ajouter une dépense',
+	'page.spending.newTitle': 'Ajouter une dépense',
+	'page.spending.editTitle': 'Modifier la dépense',
+	'page.spending.labelAmount': 'Montant ({currency})',
+	'page.spending.labelCategory': 'Catégorie',
+	'page.spending.chooseCategory': 'Choisir',
+	'page.spending.labelDate': 'Date',
+	'page.spending.labelTitle': "Qu'est-ce que c'était ? (facultatif)",
+	'page.spending.labelMerchant': 'Magasin (facultatif)',
+	'page.spending.labelPets': 'Pour',
+	'page.spending.labelNote': 'Note (facultatif)',
+	'page.spending.split': 'Répartir par catégorie',
+	'page.spending.addLine': 'Ajouter une ligne',
+	'page.spending.removeLine': 'Retirer la ligne',
+	'page.spending.splitTotal': 'Total',
+	'page.spending.linkedDocument': 'Document lié',
+	'page.spending.linkedEvent': 'Événement de santé lié',
+	'page.spending.removeLink': 'Retirer le lien',
+	'page.spending.save': 'Enregistrer la dépense',
+	'page.spending.logAgain': 'Noter à nouveau',
+	'page.spending.deleteConfirm':
+		'Supprimer cette dépense ? Un éventuel reçu reste sur la page Documents.',
+	'page.spending.backToList': 'Dépenses',
+	'page.spending.addCost': 'Ajouter un coût',
+	'page.spending.addCostTo': 'Ajouter un coût à {title}',
+	'page.spending.alreadyRecorded': 'Déjà enregistré :',
+	'page.spending.otherCosts': 'Aussi enregistré pour le même document ou la même visite :',
+	'page.spending.costs': 'Coûts',
+
 	'gettingStarted.title': 'Prise en main',
 	'gettingStarted.subtitle':
 		'Voyez comment les éléments se relient. Les étapes se cochent à mesure que vous utilisez EinVault.',
@@ -1893,7 +1963,31 @@ const messages = {
 	'gettingStarted.short.quickLog': 'saisies rapides',
 	'gettingStarted.short.journal': 'journal',
 	'gettingStarted.short.health': 'santé',
-	'gettingStarted.short.medication': 'médicaments'
+	'gettingStarted.short.medication': 'médicaments',
+	// Expenses
+	'error.expenseNotFound': 'Dépense introuvable.',
+	'error.expenseAmount': 'Saisissez un montant supérieur à 0.',
+	'error.expenseAmountTooLarge': 'Ce montant est trop élevé.',
+	'error.expenseCategory': 'Choisissez une catégorie pour chaque montant.',
+	'error.expenseDuplicateCategory':
+		"N'utilisez chaque catégorie qu'une fois. Additionnez plutôt les montants.",
+	'error.expenseInFuture': 'La date ne peut pas être dans le futur.',
+	'error.expenseTitleTooLong': 'Le titre ne doit pas dépasser {max} caractères.',
+	'error.expenseMerchantTooLong': 'Le nom du magasin ne doit pas dépasser {max} caractères.',
+	'error.expenseNeedsActivePet': "Choisissez au moins un animal qui n'est pas archivé.",
+	'error.expenseCurrencyChanged':
+		'La devise du foyer a changé pendant que ce formulaire était ouvert. Vérifiez les montants et enregistrez à nouveau.',
+	'error.expenseSaveFailed': "La dépense n'a pas pu être enregistrée. Réessayez.",
+	'error.expenseSaveUnconfirmed':
+		"L'enregistrement n'a pas pu être confirmé. Votre saisie est toujours là, mais vérifiez la page Dépenses avant de réessayer, au cas où il aurait abouti.",
+	'error.expenseSaveSignedOut':
+		'Vous devez vous reconnecter pour enregistrer. Connectez-vous dans un autre onglet, puis revenez ici et enregistrez. Votre saisie est toujours là.',
+	'error.expenseFileTooLarge':
+		'Le fichier est trop volumineux pour être envoyé. Choisissez-en un plus petit et enregistrez à nouveau. Votre saisie est toujours là.',
+	'error.expenseLinkGone':
+		"Le document ou l'événement de santé lié n'existe plus. Retirez le lien et enregistrez à nouveau.",
+	'error.expenseLinkPet':
+		"Le document ou l'événement de santé lié appartient à un animal qui n'est pas coché. Cochez cet animal ou retirez d'abord le lien."
 } satisfies Catalog;
 
 export default messages;
