@@ -1821,6 +1821,9 @@ const messages = {
 	'page.supplies.productRefShort': 'Réf. {ref}',
 	'page.supplies.productRefNote': 'Référence du produit : {ref}',
 	'page.supplies.receiptTitle': 'Reçu : {name}',
+	'page.supplies.editPurchase': "Modifier l'achat",
+	'page.supplies.editPurchaseHint':
+		'La date et la quantité ne peuvent pas être modifiées ici. Si vous supprimez cet achat et le notez à nouveau, il comptera pour les animaux qui utilisent la fourniture maintenant, et il faudra rajouter le reçu.',
 	'page.supplies.deleteEvent': "Supprimer de l'historique",
 	'page.supplies.deletePurchaseConfirm':
 		"Supprimer cet achat de l'historique ? Sa quantité est retirée du stock. Un reçu reste sur la page Documents.",

@@ -1736,6 +1736,9 @@ const messages = {
 	'page.supplies.productRefShort': '编号：{ref}',
 	'page.supplies.productRefNote': '产品编号：{ref}',
 	'page.supplies.receiptTitle': '收据：{name}',
+	'page.supplies.editPurchase': '编辑购买记录',
+	'page.supplies.editPurchaseHint':
+		'此处无法更改日期和数量。如果删除此购买记录后重新记录，费用将计入目前使用此用品的宠物，收据也需要重新添加。',
 	'page.supplies.deleteEvent': '从历史记录中删除',
 	'page.supplies.deletePurchaseConfirm':
 		'确定从历史记录中删除此次购买？相应数量将从库存中扣除，收据仍保留在文档页面。',

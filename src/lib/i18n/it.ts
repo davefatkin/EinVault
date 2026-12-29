@@ -1811,6 +1811,9 @@ const messages = {
 	'page.supplies.productRefShort': 'Rif. {ref}',
 	'page.supplies.productRefNote': 'Riferimento del prodotto: {ref}',
 	'page.supplies.receiptTitle': 'Ricevuta: {name}',
+	'page.supplies.editPurchase': 'Modifica acquisto',
+	'page.supplies.editPurchaseHint':
+		'La data e la quantità non si possono cambiare qui. Se elimini questo acquisto e lo registri di nuovo, conterà per gli animali che usano la scorta adesso e la ricevuta andrà aggiunta di nuovo.',
 	'page.supplies.deleteEvent': 'Elimina dallo storico',
 	'page.supplies.deletePurchaseConfirm':
 		'Eliminare questo acquisto dallo storico? La sua quantità viene tolta dal totale. Una ricevuta resta nella pagina Documenti.',

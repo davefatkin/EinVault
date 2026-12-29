@@ -20,7 +20,12 @@
 	import MedicationStatusBadge from '#lib/components/medications/MedicationStatusBadge.svelte';
 	import { formatDateOnly } from '#lib/date.js';
 	import { todayInZone } from '#lib/medications.js';
-	import { formatAmount, formatLastsDays, supplyStockLine } from '#lib/supplies.js';
+	import {
+		formatAmount,
+		formatLastsDays,
+		supplyStockLine,
+		type SupplyEventView
+	} from '#lib/supplies.js';
 	import { t, getLocale } from '#lib/i18n/index.js';
 
 	let { data, form } = $props();
@@ -76,6 +81,13 @@
 	);
 
 	let purchaseOpen = $state(false);
+	let editing = $state<SupplyEventView | null>(null);
+	// As the page has it now, so a refresh brings in a receipt added meanwhile.
+	// Once it is off the page (deleted, or pushed past the last row) the one the
+	// dialog opened with stands in, so the dialog stays.
+	const editedPurchase = $derived(
+		editing && (data.events.find((e) => e.id === editing?.id) ?? editing)
+	);
 	let correctOpen = $state(false);
 	let confirmDelete = $state(false);
 	let deleteForm = $state<HTMLFormElement | null>(null);
@@ -185,14 +197,16 @@
 		kind={supply.kind}
 		unit={supply.unit}
 		{canEdit}
+		onedit={(event) => (editing = event)}
 		deleteAction="?/deleteEvent"
 		moreHref={data.moreEvents ? `?history=${data.moreEvents}` : null}
 	/>
 </div>
 
-{#if purchaseOpen}
+{#if purchaseOpen || editedPurchase}
 	<PurchaseDialog
-		action="?/purchase"
+		action={editedPurchase ? '?/editPurchase' : '?/purchase'}
+		purchase={editedPurchase}
 		kind={supply.kind}
 		unit={supply.unit}
 		currency={data.currency}
@@ -203,7 +217,10 @@
 		store={data.lastStore}
 		paperlessEnabled={data.paperlessEnabled ?? false}
 		daysLeft={supply.daysLeft}
-		onclose={() => (purchaseOpen = false)}
+		onclose={() => {
+			purchaseOpen = false;
+			editing = null;
+		}}
 	/>
 {/if}
 {#if correctOpen}

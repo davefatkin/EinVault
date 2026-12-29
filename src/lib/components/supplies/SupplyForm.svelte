@@ -9,13 +9,12 @@
 	import LeadDaysPicker from '#lib/components/reminders/LeadDaysPicker.svelte';
 	import PaperlessPicker from '#lib/components/PaperlessPicker.svelte';
 	import ReceiptField from '#lib/components/ReceiptField.svelte';
+	import StoreFields from '#lib/components/supplies/StoreFields.svelte';
 	import { t, getLocale } from '#lib/i18n/index.js';
 	import { expenseCategoryLabel } from '#lib/i18n/labels.js';
 	import { EXPENSE_CATEGORIES } from '#lib/activityTypes.js';
-	import { MAX_MERCHANT_LEN } from '#lib/spending.js';
 	import {
 		MAX_LASTS_DAYS,
-		MAX_PRODUCT_REF_LEN,
 		MAX_PURCHASE_UNITS,
 		MAX_SUPPLY_NAME_LEN,
 		MAX_SUPPLY_UNIT_LEN,
@@ -266,32 +265,12 @@
 						value={initial?.cost ?? ''}
 					/>
 				</div>
-				<div class={field}>
-					<Label for="supply-merchant">{t(locale, 'page.supplies.labelMerchant')}</Label>
-					<datalist id="supply-merchants">
-						{#each merchants as merchant (merchant)}<option value={merchant}></option>{/each}
-					</datalist>
-					<Input
-						id="supply-merchant"
-						name="merchant"
-						type="text"
-						autocomplete="off"
-						list="supply-merchants"
-						maxlength={MAX_MERCHANT_LEN}
-						value={initial?.merchant ?? ''}
-					/>
-				</div>
-				<div class={field}>
-					<Label for="supply-productRef">{t(locale, 'page.supplies.labelProductRef')}</Label>
-					<Input
-						id="supply-productRef"
-						name="productRef"
-						type="text"
-						autocomplete="off"
-						maxlength={MAX_PRODUCT_REF_LEN}
-						value={initial?.productRef ?? ''}
-					/>
-				</div>
+				<StoreFields
+					idPrefix="supply"
+					{merchants}
+					merchant={initial?.merchant ?? ''}
+					productRef={initial?.productRef ?? ''}
+				/>
 			</div>
 			<ReceiptField
 				idPrefix="supply"

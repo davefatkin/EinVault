@@ -1784,6 +1784,9 @@ const messages = {
 	'page.supplies.productRefShort': 'Ref. {ref}',
 	'page.supplies.productRefNote': 'Product reference: {ref}',
 	'page.supplies.receiptTitle': 'Receipt: {name}',
+	'page.supplies.editPurchase': 'Edit purchase',
+	'page.supplies.editPurchaseHint':
+		"The date and quantity can't be changed here. If you delete this purchase and log it again, it counts for the pets using the supply now, and its receipt has to be added again.",
 	'page.supplies.deleteEvent': 'Delete from history',
 	'page.supplies.deletePurchaseConfirm':
 		'Delete this purchase from the history? Its quantity comes off the count. A receipt stays on the Documents page.',

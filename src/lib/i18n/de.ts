@@ -1822,6 +1822,9 @@ const messages = {
 	'page.supplies.productRefShort': 'Ref. {ref}',
 	'page.supplies.productRefNote': 'Produktreferenz: {ref}',
 	'page.supplies.receiptTitle': 'Beleg: {name}',
+	'page.supplies.editPurchase': 'Kauf bearbeiten',
+	'page.supplies.editPurchaseHint':
+		'Datum und Menge lassen sich hier nicht ändern. Wenn du diesen Kauf löschst und neu erfasst, zählt er für die Tiere, die den Vorrat jetzt nutzen, und der Beleg muss neu hinzugefügt werden.',
 	'page.supplies.deleteEvent': 'Aus dem Verlauf löschen',
 	'page.supplies.deletePurchaseConfirm':
 		'Diesen Kauf aus dem Verlauf löschen? Seine Menge wird vom Bestand abgezogen. Ein Beleg bleibt auf der Dokumente-Seite.',

@@ -2,31 +2,37 @@
 	import { tick } from 'svelte';
 	import { enhance, type SubmitFunction } from '$app/forms';
 	import { refreshAll } from '$app/navigation';
+	import LocalTime from '#lib/components/LocalTime.svelte';
 	import Modal from '#lib/components/Modal.svelte';
 	import PaperlessPicker from '#lib/components/PaperlessPicker.svelte';
 	import ReceiptField from '#lib/components/ReceiptField.svelte';
+	import ReceiptLink from '#lib/components/supplies/ReceiptLink.svelte';
+	import StoreFields from '#lib/components/supplies/StoreFields.svelte';
 	import { Button } from '#lib/components/ui/button/index.js';
 	import { Input } from '#lib/components/ui/input/index.js';
 	import { Label } from '#lib/components/ui/label/index.js';
 	import { Select } from '#lib/components/ui/select/index.js';
 	import { Textarea } from '#lib/components/ui/textarea/index.js';
 	import { t, getLocale } from '#lib/i18n/index.js';
+	import { moneyInput } from '#lib/money.js';
 	import { saveErrorKey } from '#lib/saveError.js';
 	import type { PurchaseStore } from '#lib/server/supplies.js';
-	import { MAX_MERCHANT_LEN } from '#lib/spending.js';
 	import {
+		eventAmount,
 		formatRunOutAfterCount,
-		MAX_PRODUCT_REF_LEN,
 		MAX_PURCHASE_UNITS,
+		type SupplyEventView,
 		type SupplyKind
 	} from '#lib/supplies.js';
 
 	// Log purchase: date, quantity (counted), cost, new expiry, store, product
 	// reference, note and an optional receipt, uploaded or picked from
 	// Paperless, filed under one of the supply's pets. The page's purchase
-	// action saves it all at once.
+	// action saves it all at once. With a `purchase` it edits that one instead:
+	// only the details that don't touch the stock, and a receipt if it has none.
 	let {
 		action,
+		purchase = null,
 		kind,
 		unit,
 		currency,
@@ -40,6 +46,8 @@
 		onclose
 	}: {
 		action: string;
+		/** The logged purchase to edit, as the page has it now; null logs a new one. */
+		purchase?: SupplyEventView | null;
 		kind: SupplyKind;
 		unit: string | null;
 		currency: string;
@@ -64,10 +72,18 @@
 	// svelte-ignore state_referenced_locally
 	const initial = {
 		date: today,
-		merchant: store?.merchant ?? '',
-		productRef: store?.productRef ?? '',
+		cost:
+			purchase?.currency && purchase.costMinor !== null
+				? moneyInput(purchase.costMinor, purchase.currency)
+				: '',
+		merchant: (purchase ?? store)?.merchant ?? '',
+		productRef: (purchase ?? store)?.productRef ?? '',
+		note: purchase?.note ?? '',
 		receiptCompanionId: companionId
 	};
+	// Live, unlike the fields: the server refuses a cost in another currency.
+	const costCurrency = $derived(purchase?.currency ?? currency);
+	const amount = $derived(purchase && eventAmount(locale, purchase, kind, unit));
 	let saving = $state(false);
 	let error = $state<string | null>(null);
 	let errorBox = $state<HTMLElement | null>(null);
@@ -122,96 +138,101 @@
 	const hint = 'text-xs text-muted-foreground';
 </script>
 
-<Modal title={t(locale, 'page.supplies.logPurchase')} {onclose} locked={saving || pickerOpen}>
+<Modal
+	title={t(locale, purchase ? 'page.supplies.editPurchase' : 'page.supplies.logPurchase')}
+	{onclose}
+	locked={saving || pickerOpen}
+>
 	<form method="POST" {action} enctype="multipart/form-data" use:enhance={submit} class="space-y-4">
 		{#if error}
 			<p bind:this={errorBox} role="alert" class="text-sm text-destructive">{error}</p>
 		{/if}
-		<div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
-			<div class={field}>
-				<Label for="purchase-date">{t(locale, 'page.supplies.labelPurchaseDate')}</Label>
-				<Input
-					id="purchase-date"
-					name="date"
-					type="date"
-					required
-					max={today}
-					value={initial.date}
-				/>
+		{#if purchase}
+			<div class="space-y-1">
+				<p class="wrap-anywhere text-sm text-foreground">
+					<LocalTime date={purchase.at} format="date" />{amount ? ` · ${amount}` : ''}
+				</p>
+				<p class={hint}>{t(locale, 'page.supplies.editPurchaseHint')}</p>
 			</div>
-			{#if kind === 'counted'}
+		{/if}
+		<div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+			{#if !purchase}
 				<div class={field}>
-					<Label for="purchase-quantity">
-						{t(locale, 'page.supplies.labelQuantity')}{unit ? ` (${unit})` : ''}
-					</Label>
+					<Label for="purchase-date">{t(locale, 'page.supplies.labelPurchaseDate')}</Label>
 					<Input
-						id="purchase-quantity"
-						name="quantity"
-						type="text"
-						inputmode="decimal"
-						autocomplete="off"
+						id="purchase-date"
+						name="date"
+						type="date"
 						required
+						max={today}
+						value={initial.date}
 					/>
 				</div>
-			{:else}
-				<div class={field}>
-					<Label for="purchase-units">{t(locale, 'page.supplies.labelUnits')}</Label>
-					<Input
-						id="purchase-units"
-						name="units"
-						type="number"
-						min={1}
-						max={MAX_PURCHASE_UNITS}
-						step={1}
-						value={1}
-					/>
-				</div>
+				{#if kind === 'counted'}
+					<div class={field}>
+						<Label for="purchase-quantity">
+							{t(locale, 'page.supplies.labelQuantity')}{unit ? ` (${unit})` : ''}
+						</Label>
+						<Input
+							id="purchase-quantity"
+							name="quantity"
+							type="text"
+							inputmode="decimal"
+							autocomplete="off"
+							required
+						/>
+					</div>
+				{:else}
+					<div class={field}>
+						<Label for="purchase-units">{t(locale, 'page.supplies.labelUnits')}</Label>
+						<Input
+							id="purchase-units"
+							name="units"
+							type="number"
+							min={1}
+							max={MAX_PURCHASE_UNITS}
+							step={1}
+							value={1}
+						/>
+					</div>
+				{/if}
 			{/if}
 			<div class={field}>
-				<Label for="purchase-cost">{t(locale, 'page.supplies.labelCost', { currency })}</Label>
-				<Input id="purchase-cost" name="cost" type="text" inputmode="decimal" autocomplete="off" />
-			</div>
-			<div class={field}>
-				<Label for="purchase-expiresOn">{t(locale, 'page.supplies.labelNewExpiry')}</Label>
+				<Label for="purchase-cost">
+					{t(locale, 'page.supplies.labelCost', { currency: costCurrency })}
+				</Label>
 				<Input
-					id="purchase-expiresOn"
-					name="expiresOn"
-					type="date"
-					aria-describedby="purchase-expiresOn-hint"
-				/>
-				<p id="purchase-expiresOn-hint" class={hint}>
-					{t(locale, 'page.supplies.newExpiryHint')}
-				</p>
-			</div>
-			<div class={field}>
-				<Label for="purchase-merchant">{t(locale, 'page.supplies.labelMerchant')}</Label>
-				<datalist id="purchase-merchants">
-					{#each merchants as merchant (merchant)}<option value={merchant}></option>{/each}
-				</datalist>
-				<Input
-					id="purchase-merchant"
-					name="merchant"
+					id="purchase-cost"
+					name="cost"
 					type="text"
+					inputmode="decimal"
 					autocomplete="off"
-					list="purchase-merchants"
-					maxlength={MAX_MERCHANT_LEN}
-					value={initial.merchant}
+					value={initial.cost}
 				/>
 			</div>
-			<div class={field}>
-				<Label for="purchase-productRef">{t(locale, 'page.supplies.labelProductRef')}</Label>
-				<Input
-					id="purchase-productRef"
-					name="productRef"
-					type="text"
-					autocomplete="off"
-					maxlength={MAX_PRODUCT_REF_LEN}
-					value={initial.productRef}
-				/>
-			</div>
+			{#if !purchase}
+				<div class={field}>
+					<Label for="purchase-expiresOn">{t(locale, 'page.supplies.labelNewExpiry')}</Label>
+					<Input
+						id="purchase-expiresOn"
+						name="expiresOn"
+						type="date"
+						aria-describedby="purchase-expiresOn-hint"
+					/>
+					<p id="purchase-expiresOn-hint" class={hint}>
+						{t(locale, 'page.supplies.newExpiryHint')}
+					</p>
+				</div>
+			{/if}
+			<StoreFields
+				idPrefix="purchase"
+				{merchants}
+				merchant={initial.merchant}
+				productRef={initial.productRef}
+			/>
 		</div>
 
-		{#if kind === 'duration' && (daysLeft ?? 0) > 0}
+		{#if !purchase && kind === 'duration' && (daysLeft ?? 0) > 0}
 			<div class="space-y-1">
 				<label class="flex cursor-pointer items-center gap-2">
 					<input
@@ -231,37 +252,42 @@
 			</div>
 		{/if}
 
-		<ReceiptField
-			idPrefix="purchase"
-			{paperlessEnabled}
-			bind:paperlessId
-			onbrowse={() => (pickerOpen = true)}
-		/>
-
-		{#if companions.length > 1}
-			<div class={field}>
-				<Label for="purchase-receiptCompanionId">{t(locale, 'page.supplies.receiptFor')}</Label>
-				<Select
-					id="purchase-receiptCompanionId"
-					name="receiptCompanionId"
-					value={initial.receiptCompanionId}
-				>
-					{#each companions as companion (companion.id)}
-						<option value={companion.id}>{companion.name}</option>
-					{/each}
-				</Select>
-			</div>
+		{#if purchase?.receipt}
+			<p class="text-sm"><ReceiptLink receipt={purchase.receipt} /></p>
 		{:else}
-			<input type="hidden" name="receiptCompanionId" value={companionId} />
+			<ReceiptField
+				idPrefix="purchase"
+				{paperlessEnabled}
+				bind:paperlessId
+				onbrowse={() => (pickerOpen = true)}
+			/>
+
+			{#if companions.length > 1}
+				<div class={field}>
+					<Label for="purchase-receiptCompanionId">{t(locale, 'page.supplies.receiptFor')}</Label>
+					<Select
+						id="purchase-receiptCompanionId"
+						name="receiptCompanionId"
+						value={initial.receiptCompanionId}
+					>
+						{#each companions as companion (companion.id)}
+							<option value={companion.id}>{companion.name}</option>
+						{/each}
+					</Select>
+				</div>
+			{:else}
+				<input type="hidden" name="receiptCompanionId" value={companionId} />
+			{/if}
 		{/if}
 
 		<div class={field}>
 			<Label for="purchase-note">{t(locale, 'page.supplies.labelNote')}</Label>
-			<Textarea id="purchase-note" name="note" rows={2} />
+			<Textarea id="purchase-note" name="note" rows={2} value={initial.note} />
 		</div>
 
 		<!-- Not at the top: the Modal focuses the first input. -->
-		<input type="hidden" name="currency" value={currency} />
+		<input type="hidden" name="currency" value={costCurrency} />
+		{#if purchase}<input type="hidden" name="eventId" value={purchase.id} />{/if}
 		<div class="flex flex-wrap gap-3">
 			<Button type="submit" disabled={saving}>
 				{saving ? t(locale, 'common.saving') : t(locale, 'page.supplies.savePurchase')}

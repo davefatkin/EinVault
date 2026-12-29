@@ -1845,6 +1845,9 @@ const messages = {
 	'page.supplies.productRefShort': 'Kód: {ref}',
 	'page.supplies.productRefNote': 'Kód produktu: {ref}',
 	'page.supplies.receiptTitle': 'Účtenka: {name}',
+	'page.supplies.editPurchase': 'Upravit nákup',
+	'page.supplies.editPurchaseHint':
+		'Datum a množství tady změnit nelze. Pokud tento nákup smažete a zapíšete znovu, započítá se mazlíčkům, kteří zásobu používají teď, a účtenku bude potřeba přidat znovu.',
 	'page.supplies.deleteEvent': 'Smazat z historie',
 	'page.supplies.deletePurchaseConfirm':
 		'Smazat tento nákup z historie? Jeho množství se odečte od aktuálního stavu. Účtenka zůstane na stránce Dokumenty.',

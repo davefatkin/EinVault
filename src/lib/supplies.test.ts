@@ -8,7 +8,9 @@ import {
 	supplyAttention,
 	formatRunOut,
 	formatLastsDays,
-	supplyStockLine
+	supplyStockLine,
+	eventAmount,
+	type SupplyEventView
 } from './supplies';
 
 describe('dailyUse', () => {
@@ -181,5 +183,34 @@ describe('formatLastsDays', () => {
 		expect(formatLastsDays('en', 30)).toBe('One lasts about 30 days');
 		expect(formatLastsDays('de', 1)).toBe('Eine Packung reicht etwa 1 Tag');
 		expect(formatLastsDays('es', 1)).toBe('Uno dura aproximadamente 1 día');
+	});
+});
+
+describe('eventAmount', () => {
+	const event = (type: SupplyEventView['type'], quantityDelta: number | null): SupplyEventView => ({
+		id: 'e',
+		type,
+		at: new Date('2026-12-21T12:00:00Z'),
+		quantityDelta,
+		costMinor: null,
+		currency: null,
+		note: null,
+		merchant: null,
+		productRef: null,
+		companionName: null,
+		createdBy: null,
+		receipt: null,
+		addsToStock: false
+	});
+	it('signs a counted purchase and correction, but not a use', () => {
+		expect(eventAmount('en', event('purchase', 14), 'counted', 'tablets')).toBe('+14 tablets');
+		expect(eventAmount('en', event('correction', -2.5), 'counted', 'tablets')).toBe('-2.5 tablets');
+		expect(eventAmount('en', event('use', -1), 'counted', 'tablets')).toBe('1 tablets');
+		expect(eventAmount('en', event('purchase', 14), 'counted', null)).toBe('+14');
+		expect(eventAmount('en', event('purchase', null), 'counted', 'tablets')).toBeNull();
+	});
+	it('shows the units of a duration purchase only from two', () => {
+		expect(eventAmount('en', event('purchase', 1), 'duration', null)).toBeNull();
+		expect(eventAmount('en', event('purchase', 3), 'duration', null)).toBe('×3');
 	});
 });

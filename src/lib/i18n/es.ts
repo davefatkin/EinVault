@@ -1815,6 +1815,9 @@ const messages = {
 	'page.supplies.productRefShort': 'Ref. {ref}',
 	'page.supplies.productRefNote': 'Referencia del producto: {ref}',
 	'page.supplies.receiptTitle': 'Recibo: {name}',
+	'page.supplies.editPurchase': 'Editar compra',
+	'page.supplies.editPurchaseHint':
+		'La fecha y la cantidad no se pueden cambiar aquí. Si eliminas esta compra y la registras de nuevo, contará para las mascotas que usan el suministro ahora, y habrá que volver a añadir el recibo.',
 	'page.supplies.deleteEvent': 'Eliminar del historial',
 	'page.supplies.deletePurchaseConfirm':
 		'¿Eliminar esta compra del historial? Su cantidad se resta del total. El recibo se queda en la página de Documentos.',

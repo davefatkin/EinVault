@@ -175,6 +175,23 @@ test('a supply purchase takes its receipt from Paperless', async ({ world, page 
 	expect(first).toBe(second);
 	expect(first).toMatch(new RegExp(`^/api/documents/${ein}/`));
 
+	// The starting stock has no receipt yet; the edit window can pick one too.
+	const start = page
+		.getByRole('region', { name: 'History' })
+		.getByRole('listitem')
+		.filter({ hasText: '+10' });
+	await start.getByRole('button', { name: 'Edit purchase' }).click();
+	const edit = page.getByRole('dialog', { name: 'Edit purchase' });
+	await edit.getByRole('button', { name: /add from paperless/i }).click();
+	await page
+		.getByRole('dialog', { name: /paperless/i })
+		.getByRole('button', { name: /vaccination record/i })
+		.click();
+	await expect(edit.getByText('Paperless document 1')).toBeVisible();
+	await edit.getByRole('button', { name: 'Save purchase' }).click();
+	await expect(edit).toHaveCount(0, { timeout: 10_000 });
+	await expect(start.getByRole('link', { name: 'Receipt' })).toHaveAttribute('href', first!);
+
 	await page.goto(base + EIN_DOCS_URL);
 	await expect(page.getByText('Receipt: Paperless tablets')).toHaveCount(1);
 });

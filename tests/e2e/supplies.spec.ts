@@ -1,15 +1,17 @@
 import Database from 'better-sqlite3';
 import path from 'node:path';
-import type { Page } from '@playwright/test';
+import type { Locator, Page } from '@playwright/test';
 import { test, expect, type AppWorker } from '../lib/fixtures';
 import { SEED } from '../lib/seed';
 import { pngUpload } from '../lib/files';
 import { waitForHydration } from '../lib/hydration';
-import { createCompanionViaUi, deleteCompanionByName } from '../lib/companions';
+import { archiveCompanion, createCompanionViaUi, deleteCompanionByName } from '../lib/companions';
 
 const EIN = SEED.companions.ein.id;
 const EDWARD = SEED.companions.edward.id;
 const BASE = `/${EIN}/supplies`;
+const STORE = 'Ganymede Pet Supply';
+const REF = 'GPS-4471';
 
 /** Remove what a test created even when it failed halfway, receipts included. */
 function cleanup(app: AppWorker, name: string) {
@@ -283,6 +285,18 @@ test.describe('supplies (owner)', () => {
 				timeZone: 'UTC'
 			}).format(new Date(`${today}T00:00:00Z`));
 			await expect(asMember.getByText(`Last bought ${lastBought}`)).toBeVisible();
+
+			// Editing the first one names its units, but can't change them or how they stack.
+			const stacked = history.getByRole('listitem').filter({ hasText: '×2' });
+			await stacked.getByRole('button', { name: 'Edit purchase' }).click();
+			const edit = asMember.getByRole('dialog', { name: 'Edit purchase' });
+			await expect(edit).toContainText('×2');
+			await expect(edit.locator('#purchase-units, #purchase-addsToStock')).toHaveCount(0);
+			await edit.locator('#purchase-cost').fill('31');
+			await edit.getByRole('button', { name: 'Save purchase' }).click();
+			await expect(edit).toHaveCount(0, { timeout: 8_000 });
+			await expect(stacked).toContainText('$31.00');
+			await expect(asMember.getByText('About 3 left', { exact: true })).toBeVisible();
 		} finally {
 			cleanup(app, name);
 		}
@@ -502,9 +516,6 @@ test.describe('medications and supplies', () => {
 });
 
 test.describe('purchase details', () => {
-	const STORE = 'Ganymede Pet Supply';
-	const REF = 'GPS-4471';
-
 	test('a purchase keeps its store and reference, and the next one starts with them', async ({
 		asMember,
 		app
@@ -710,6 +721,356 @@ test.describe('purchase details', () => {
 			await expect(receipt).toHaveValue(/receipt\.png$/);
 		} finally {
 			cleanup(app, name);
+		}
+	});
+});
+
+test.describe('editing a purchase', () => {
+	const historyOf = (page: Page) => page.getByRole('region', { name: 'History' });
+	const editDialog = (page: Page) => page.getByRole('dialog', { name: 'Edit purchase' });
+	const editButton = { name: 'Edit purchase' };
+
+	function withDb<T>(app: AppWorker, run: (sqlite: Database.Database) => T): T {
+		const sqlite = new Database(path.join(app.dataDir, 'einvault.db'));
+		try {
+			sqlite.pragma('foreign_keys = ON');
+			return run(sqlite);
+		} finally {
+			sqlite.close();
+		}
+	}
+
+	/** Changes the supply's one purchase behind the app's back. */
+	function changePurchase(app: AppWorker, name: string, set: string) {
+		const { changes } = withDb(app, (sqlite) =>
+			sqlite
+				.prepare(
+					`UPDATE supply_events SET ${set}
+					 WHERE type = 'purchase' AND supply_id = (SELECT id FROM supplies WHERE name = ?)`
+				)
+				.run(name)
+		);
+		expect(changes).toBe(1);
+	}
+
+	/** Adds uses that come after the supply's purchases in the history. */
+	function addUses(app: AppWorker, name: string, count: number) {
+		withDb(app, (sqlite) => {
+			const { id, at } = sqlite
+				.prepare(
+					`SELECT s.id, max(e.at) AS at FROM supplies s
+					 JOIN supply_events e ON e.supply_id = s.id WHERE s.name = ?`
+				)
+				.get(name) as { id: string; at: number };
+			const insert = sqlite.prepare(
+				`INSERT INTO supply_events (id, supply_id, type, at, quantity_delta)
+				 VALUES (lower(hex(randomblob(8))), ?, 'use', ?, -1)`
+			);
+			for (let i = 0; i < count; i++) insert.run(id, at);
+		});
+	}
+
+	async function fillDialog(dialog: Locator, values: Record<string, string>) {
+		for (const [field, value] of Object.entries(values))
+			await dialog.locator(`#purchase-${field}`).fill(value);
+	}
+
+	async function expectValues(dialog: Locator, values: Record<string, string>) {
+		for (const [field, value] of Object.entries(values))
+			await expect(dialog.locator(`#purchase-${field}`)).toHaveValue(value);
+	}
+
+	test('a logged purchase can be edited', async ({ asMember, app }) => {
+		const name = `e2e-edit-${Date.now()}`;
+		try {
+			await startSupply(asMember, name);
+			await asMember.locator('#supply-unit').fill('tablets');
+			await asMember.locator('#supply-startingQuantity').fill('30');
+			await asMember.getByRole('checkbox', { name: 'Edward' }).check();
+			await save(asMember);
+			const detailUrl = asMember.url();
+			await asMember.getByRole('button', { name: 'Correct count' }).click();
+			await asMember.locator('#correct-actual').fill('27');
+			await asMember.getByRole('button', { name: 'Save count' }).click();
+			await expect(asMember.getByText('27 tablets left').first()).toBeVisible();
+
+			const history = historyOf(asMember);
+			// Only the purchase can be edited, not the correction.
+			await expect(history.getByRole('listitem')).toHaveCount(2);
+			await expect(history.getByRole('button', editButton)).toHaveCount(1);
+			const bought = history.getByRole('listitem').filter({ hasText: '+30 tablets' });
+			await bought.getByRole('button', editButton).click();
+			const dialog = editDialog(asMember);
+			await expect(dialog.locator('#purchase-cost')).toBeFocused();
+			await expect(dialog).toContainText('+30 tablets');
+			await expect(dialog.locator('time')).toHaveText(await bought.locator('time').innerText());
+			await expect(
+				dialog.locator('#purchase-date, #purchase-quantity, #purchase-units, #purchase-expiresOn')
+			).toHaveCount(0);
+
+			const values = { cost: '24.00', merchant: STORE, productRef: REF, note: 'Front desk' };
+			await expectValues(dialog, { cost: '', merchant: '', productRef: '', note: '' });
+			await fillDialog(dialog, values);
+			await dialog.locator('#purchase-receipt').setInputFiles(pngUpload('receipt.png'));
+			await dialog.getByLabel('Save the receipt under').selectOption({ label: 'Edward' });
+			await dialog.getByRole('button', { name: 'Save purchase' }).click();
+			await expect(dialog).toHaveCount(0, { timeout: 8_000 });
+
+			await expect(bought).toContainText('$24.00');
+			await expect(bought).toContainText(`${STORE} · Ref. ${REF}`);
+			await expect(bought).toContainText('Front desk');
+			const receiptUrl = await bought.getByRole('link', { name: 'Receipt' }).getAttribute('href');
+			expect(receiptUrl).toMatch(new RegExp(`^/api/documents/${EDWARD}/`));
+			await expect(asMember.getByText('27 tablets left').first()).toBeVisible();
+
+			// Opened again it links the receipt, and saving it as it is changes nothing.
+			const row = await bought.innerText();
+			await bought.getByRole('button', editButton).click();
+			await expectValues(dialog, values);
+			await expect(dialog.getByRole('link', { name: 'Receipt' })).toHaveAttribute(
+				'href',
+				receiptUrl!
+			);
+			await expect(dialog.locator('#purchase-receipt')).toHaveCount(0);
+			await expect(dialog.getByLabel('Save the receipt under')).toHaveCount(0);
+			await dialog.getByRole('button', { name: 'Save purchase' }).click();
+			await expect(dialog).toHaveCount(0, { timeout: 8_000 });
+			await expect(asMember.getByRole('alert')).toHaveCount(0);
+			expect(await bought.innerText()).toBe(row);
+
+			await asMember.goto(`/${EIN}/spending`);
+			const entry = asMember
+				.getByRole('region', { name: 'Entries' })
+				.getByRole('listitem')
+				.filter({ hasText: name });
+			await expect(entry).toContainText('$24.00');
+			await expect(entry).toContainText(STORE);
+
+			// The count still holds after a full load.
+			await asMember.goto(detailUrl);
+			await expect(asMember.getByText('27 tablets left').first()).toBeVisible();
+		} finally {
+			cleanup(app, name);
+		}
+	});
+
+	test('logging and editing keep the place in a long history', async ({ asMember, app }) => {
+		const name = `e2e-older-${Date.now()}`;
+		try {
+			const detailUrl = await addCountedSupply(asMember, name, 100);
+			addUses(app, name, 60);
+			const history = historyOf(asMember);
+			const older = history.getByRole('listitem').filter({ hasText: '+100 tablets' });
+			await asMember.goto(detailUrl);
+			await expect(history.getByRole('listitem')).toHaveCount(50);
+			await expect(older).toHaveCount(0);
+
+			await asMember.goto(`${detailUrl}?history=2`);
+			await waitForHydration(asMember);
+			await expect(history.getByRole('listitem')).toHaveCount(61);
+			// None of the 60 uses can be edited.
+			await expect(history.getByRole('button', editButton)).toHaveCount(1);
+
+			await asMember.getByRole('button', { name: 'Log purchase' }).click();
+			const log = asMember.getByRole('dialog', { name: 'Log purchase' });
+			await fillDialog(log, { quantity: '10', merchant: 'Callisto Vet Shop' });
+			await log.getByRole('button', { name: 'Save purchase' }).click();
+			await expect(log).toHaveCount(0, { timeout: 8_000 });
+			await expect(history.getByRole('listitem')).toHaveCount(62);
+			expect(asMember.url()).toBe(`${detailUrl}?history=2`);
+
+			await older.getByRole('button', editButton).click();
+			const dialog = editDialog(asMember);
+			// Its own store, which it has none of, not the last purchase's.
+			await expectValues(dialog, { merchant: '', productRef: '' });
+			await fillDialog(dialog, { merchant: STORE });
+			await dialog.getByRole('button', { name: 'Save purchase' }).click();
+			await expect(dialog).toHaveCount(0, { timeout: 8_000 });
+			await expect(older).toContainText(STORE);
+			await expect(history.getByRole('listitem')).toHaveCount(62);
+			expect(asMember.url()).toBe(`${detailUrl}?history=2`);
+
+			// New events push the purchase off the page while it is being edited.
+			await older.getByRole('button', editButton).click();
+			await fillDialog(dialog, { cost: 'abc', note: 'Front desk' });
+			addUses(app, name, 45);
+			await dialog.getByRole('button', { name: 'Save purchase' }).click();
+			await expect(dialog.getByRole('alert')).toHaveText('Enter a valid cost.');
+			await expect(older).toHaveCount(0);
+			await expectValues(dialog, { cost: 'abc', merchant: STORE, note: 'Front desk' });
+			await fillDialog(dialog, { cost: '24' });
+			await dialog.getByRole('button', { name: 'Save purchase' }).click();
+			await expect(dialog).toHaveCount(0, { timeout: 8_000 });
+			await asMember.goto(`${detailUrl}?history=3`);
+			await expect(older).toContainText('$24.00');
+		} finally {
+			cleanup(app, name);
+		}
+	});
+
+	test('an edit whose answer got lost can be saved again', async ({ asMember, app }) => {
+		const name = `e2e-lost-${Date.now()}`;
+		const editUrl = /\?\/editPurchase$/;
+		try {
+			await addCountedSupply(asMember, name, 30);
+			const bought = historyOf(asMember).getByRole('listitem');
+			await bought.getByRole('button', editButton).click();
+			const dialog = editDialog(asMember);
+			const values = { cost: '24', merchant: STORE, productRef: REF, note: 'Front desk' };
+			await fillDialog(dialog, values);
+			await dialog.locator('#purchase-receipt').setInputFiles(pngUpload('receipt.png'));
+
+			// The server gets the request, the page never gets the answer.
+			await asMember.route(editUrl, async (route) => {
+				await route.fetch();
+				await route.abort();
+			});
+			const save = dialog.getByRole('button', { name: 'Save purchase' });
+			const alert = dialog.getByRole('alert');
+			await save.click();
+			await expect(alert).toContainText("Couldn't confirm the save.");
+			await expectValues(dialog, values);
+			await asMember.unroute(editUrl);
+
+			// Someone else edits it too, so what the page loads isn't what was typed.
+			changePurchase(
+				app,
+				name,
+				"merchant = 'Elsewhere', product_ref = 'ELSE-1', note = 'Theirs', cost_minor = 100"
+			);
+			await save.click();
+			await expect(alert).toHaveText(
+				'This purchase has a receipt by now. Your other changes are still here, so save again to keep them.'
+			);
+			await expect(bought).toContainText('Elsewhere · Ref. ELSE-1');
+			await expect(dialog.getByRole('link', { name: 'Receipt' })).toBeVisible();
+			await expect(dialog.locator('#purchase-receipt')).toHaveCount(0);
+			await expectValues(dialog, values);
+
+			await save.click();
+			await expect(dialog).toHaveCount(0, { timeout: 8_000 });
+			await expect(bought).toContainText('$24.00');
+			await expect(bought).toContainText(`${STORE} · Ref. ${REF}`);
+			await expect(bought).toContainText('Front desk');
+			const receipts = withDb(app, (sqlite) =>
+				sqlite.prepare('SELECT id FROM documents WHERE title = ?').all(`Receipt: ${name}`)
+			);
+			expect(receipts).toHaveLength(1);
+		} finally {
+			cleanup(app, name);
+		}
+	});
+
+	test('a purchase deleted meanwhile keeps what was typed', async ({ asMember, app }) => {
+		const name = `e2e-deleted-${Date.now()}`;
+		try {
+			await addCountedSupply(asMember, name, 30);
+			await historyOf(asMember).getByRole('button', editButton).click();
+			const dialog = editDialog(asMember);
+			const values = { cost: '24', merchant: STORE, productRef: REF, note: 'Front desk' };
+			await fillDialog(dialog, values);
+			const receipt = dialog.locator('#purchase-receipt');
+			await receipt.setInputFiles(pngUpload('receipt.png'));
+
+			withDb(app, (sqlite) =>
+				sqlite
+					.prepare(
+						'DELETE FROM supply_events WHERE supply_id = (SELECT id FROM supplies WHERE name = ?)'
+					)
+					.run(name)
+			);
+			const save = dialog.getByRole('button', { name: 'Save purchase' });
+			await save.click();
+			await expect(dialog.getByRole('alert')).toHaveText('History entry not found.');
+			await expect(save).toBeEnabled();
+			await expectValues(dialog, values);
+			await expect(receipt).toHaveValue(/receipt\.png$/);
+		} finally {
+			cleanup(app, name);
+		}
+	});
+
+	test('a purchase keeps the currency it was logged in', async ({ asMember, app }) => {
+		const name = `e2e-jpy-${Date.now()}`;
+		try {
+			await addCountedSupply(asMember, name, 30);
+			changePurchase(app, name, "cost_minor = 1200, currency = 'JPY'");
+			await asMember.reload();
+			await waitForHydration(asMember);
+			const bought = historyOf(asMember).getByRole('listitem');
+			await bought.getByRole('button', editButton).click();
+			const dialog = editDialog(asMember);
+			await expect(dialog.getByLabel('Cost (JPY)')).toHaveValue('1200');
+			await dialog.getByRole('button', { name: 'Save purchase' }).click();
+			await expect(dialog).toHaveCount(0, { timeout: 8_000 });
+			await expect(bought).toContainText('¥1,200');
+			const stored = withDb(app, (sqlite) =>
+				sqlite
+					.prepare(
+						`SELECT cost_minor, currency FROM supply_events
+						 WHERE supply_id = (SELECT id FROM supplies WHERE name = ?)`
+					)
+					.get(name)
+			);
+			expect(stored).toEqual({ cost_minor: 1200, currency: 'JPY' });
+		} finally {
+			cleanup(app, name);
+		}
+	});
+
+	test('long store names and references fit a narrow phone @mobile', async ({ asMember, app }) => {
+		const name = `e2e-long-${Date.now()}`;
+		const store = 'S'.repeat(200);
+		const ref = 'R'.repeat(200);
+		const fits = (el: Element) => el.scrollWidth <= el.clientWidth;
+		const pageFits = () => asMember.locator('html').evaluate(fits);
+		try {
+			await asMember.setViewportSize({ width: 360, height: 740 });
+			await addCountedSupply(asMember, name, 30);
+			changePurchase(
+				app,
+				name,
+				`merchant = '${store}', product_ref = '${ref}', cost_minor = 2400, currency = 'USD'`
+			);
+			await asMember.reload();
+			await waitForHydration(asMember);
+			const bought = historyOf(asMember).getByRole('listitem');
+			await expect(bought).toContainText(`${store} · Ref. ${ref}`);
+			expect(await pageFits(), 'history').toBe(true);
+
+			await bought.getByRole('button', editButton).click();
+			const form = editDialog(asMember).locator('form');
+			await expectValues(form, { merchant: store, productRef: ref });
+			expect(await pageFits(), 'page behind the dialog').toBe(true);
+			// The dialog scrolls in the box around its form.
+			expect(await form.locator('..').evaluate(fits), 'dialog').toBe(true);
+
+			await asMember.goto(`/${EIN}/spending`);
+			await expect(asMember.getByText(store)).toBeVisible();
+			expect(await pageFits(), 'Spending').toBe(true);
+			// The list cuts off what doesn't fit, so the page's width alone can't tell.
+			const entries = asMember.getByRole('region', { name: 'Entries' }).getByRole('list');
+			expect(await entries.evaluate(fits), 'Spending entries').toBe(true);
+		} finally {
+			cleanup(app, name);
+		}
+	});
+
+	test("an archived pet's purchases can't be edited", async ({ asMember, app }) => {
+		const name = `e2e-archived-${Date.now()}`;
+		const petName = `e2e-archived-pet-${Date.now()}`;
+		try {
+			const pet = await createCompanionViaUi(asMember, petName);
+			await addCountedSupply(asMember, name, 30, undefined, `/${pet}/supplies`);
+			const history = historyOf(asMember);
+			await expect(history.getByRole('button', editButton)).toHaveCount(1);
+			archiveCompanion(app.dataDir, pet);
+			await asMember.reload();
+			await expect(history.getByRole('listitem')).toHaveCount(1);
+			await expect(history.getByRole('button')).toHaveCount(0);
+		} finally {
+			cleanup(app, name);
+			deleteCompanionByName(app.dataDir, petName);
 		}
 	});
 });
