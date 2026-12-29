@@ -5,7 +5,7 @@
 # EinVault
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
-[![Version](https://img.shields.io/badge/version-1.19.0-7348f4.svg)](https://github.com/davefatkin/EinVault/releases)
+[![Version](https://img.shields.io/badge/version-1.20.0-7348f4.svg)](https://github.com/davefatkin/EinVault/releases)
 
 EinVault is a private, self-hosted companion health and care tracker built for homelabs. Track health records, daily activities, and care schedules for your animal companions. All data stays on your hardware. No cloud, no telemetry, no external accounts.
 
@@ -77,6 +77,10 @@ Want a look before you self-host? There's a read-only demo at **[demo.einvault.a
 ### Companion overview
 
 ![Companion overview](docs/screenshots/member_companion_dark.png)
+
+### Spending
+
+![Spending](docs/screenshots/member_spending_dark.png)
 
 ### Caretaker dashboard
 
