@@ -61,12 +61,12 @@ type Action = (e: never) => Promise<unknown>;
 async function call(
 	action: unknown,
 	fields: Fields,
-	opts: { role?: string; id?: string; companionId?: string } = {}
+	opts: { role?: string; id?: string; companionId?: string; locale?: string } = {}
 ): Promise<Result> {
 	const event = {
 		request: { formData: async () => form(fields) },
 		params: { companionId: opts.companionId ?? EIN, id: opts.id ?? '' },
-		locals: { user: { id: USER, role: opts.role ?? 'member' }, locale: 'en' }
+		locals: { user: { id: USER, role: opts.role ?? 'member' }, locale: opts.locale ?? 'en' }
 	};
 	try {
 		return ((await (action as Action)(event as never)) ?? {}) as Result;
@@ -494,6 +494,27 @@ describe('supply actions', () => {
 				});
 				expect(badCost.status).toBe(400);
 				expect(await named('sa-nostock')).toHaveLength(0);
+				expect(store.puts).toEqual([]);
+			});
+
+			it('refuses a long product reference before storing the receipt, and echoes it', async () => {
+				const productRef = 'x'.repeat(201);
+				const res = await call(newActions.create, {
+					...counted,
+					name: 'sa-longref',
+					merchant: 'Ganymede',
+					productRef,
+					receipt: await png(),
+					companionIds: [EIN]
+				});
+				expect(res.status).toBe(400);
+				expect(res.data?.error).toBe(t('en', 'error.productRefTooLong', { max: 200 }));
+				expect(res.data?.values).toMatchObject({
+					name: 'sa-longref',
+					merchant: 'Ganymede',
+					productRef
+				});
+				expect(await named('sa-longref')).toHaveLength(0);
 				expect(store.puts).toEqual([]);
 			});
 
@@ -1015,6 +1036,21 @@ describe('supply actions', () => {
 		const res = await call(detailActions.delete, {}, { id });
 		expect(res).toMatchObject({ status: 303, location: `/${EIN}/supplies` });
 		expect(await supplyRow(id)).toBeUndefined();
+	});
+
+	it('delete writes the reference line of a kept cost in the user’s language', async () => {
+		const id = await createSupply(input({ startingQuantity: null }), [EIN], USER);
+		await call(
+			detailActions.purchase,
+			{ date: localDateISO(), quantity: '5', cost: '3', currency: 'USD', productRef: 'DE-REF-1' },
+			{ id }
+		);
+		const res = await call(detailActions.delete, {}, { id, locale: 'de' });
+		expect(res.status).toBe(303);
+		const line = t('de', 'page.supplies.productRefNote', { ref: 'DE-REF-1' });
+		expect(line).not.toBe(t('en', 'page.supplies.productRefNote', { ref: 'DE-REF-1' }));
+		const kept = await db.query.expenses.findMany({ where: eq(schema.expenses.note, line) });
+		expect(kept).toHaveLength(1);
 	});
 
 	it('create links the chosen pets and refuses unknown or archived ones', async () => {

@@ -35,6 +35,14 @@ export interface ExpenseLinks {
 
 type ParseError = { ok: false; error: MessageKey; vars?: Record<string, string | number> };
 
+/** A form's `merchant`, trimmed; blank is null. Expenses and supply purchases share it. */
+export function parseMerchant(data: FormData): { ok: true; value: string | null } | ParseError {
+	const merchant = String(data.get('merchant') ?? '').trim();
+	if (exceedsLen(merchant, MAX_MERCHANT_LEN))
+		return { ok: false, error: 'error.expenseMerchantTooLong', vars: { max: MAX_MERCHANT_LEN } };
+	return { ok: true, value: merchant || null };
+}
+
 /** `amount` and `category` repeat and pair up by position. */
 function parseLines(
 	data: FormData,
@@ -88,9 +96,8 @@ export function parseExpenseForm(
 			error: 'error.expenseTitleTooLong',
 			vars: { max: MAX_EXPENSE_TITLE_LEN }
 		};
-	const merchant = text('merchant');
-	if (exceedsLen(merchant, MAX_MERCHANT_LEN))
-		return { ok: false, error: 'error.expenseMerchantTooLong', vars: { max: MAX_MERCHANT_LEN } };
+	const merchant = parseMerchant(data);
+	if (!merchant.ok) return merchant;
 	const note = text('note');
 	if (exceedsLen(note, MAX_NOTE_LEN))
 		return { ok: false, error: 'error.noteTooLong', vars: { max: MAX_NOTE_LEN } };
@@ -99,7 +106,7 @@ export function parseExpenseForm(
 		ok: true,
 		value: {
 			title: title || null,
-			merchant: merchant || null,
+			merchant: merchant.value,
 			spentOn,
 			lines: lines.value,
 			companionIds: parseIdArray(data.getAll('companionIds')),

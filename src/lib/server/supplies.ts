@@ -16,8 +16,7 @@ import { generateId } from '#lib/server/utils.js';
 import { getAppSettings } from '#lib/server/app-settings.js';
 import { exceedsLen, isValidDate, parseIdArray } from '#lib/server/validation.js';
 import { medicationActiveSql } from '#lib/server/medication-sql.js';
-import { insertExpense } from '#lib/server/expenses.js';
-import { MAX_MERCHANT_LEN } from '#lib/spending.js';
+import { insertExpense, parseMerchant } from '#lib/server/expenses.js';
 import { EXPENSE_CATEGORIES, type ExpenseCategory } from '#lib/activityTypes.js';
 import type { Tx } from '#lib/server/db/tx.js';
 import { t, type Locale, type MessageKey } from '#lib/i18n/index.js';
@@ -290,14 +289,12 @@ export function parsePurchaseStore(
 ):
 	| { ok: true; value: PurchaseStore }
 	| { ok: false; error: MessageKey; vars?: Record<string, string | number> } {
-	const text = (key: string) => String(data.get(key) ?? '').trim();
-	const merchant = text('merchant');
-	if (exceedsLen(merchant, MAX_MERCHANT_LEN))
-		return { ok: false, error: 'error.expenseMerchantTooLong', vars: { max: MAX_MERCHANT_LEN } };
-	const productRef = text('productRef');
+	const merchant = parseMerchant(data);
+	if (!merchant.ok) return merchant;
+	const productRef = String(data.get('productRef') ?? '').trim();
 	if (exceedsLen(productRef, MAX_PRODUCT_REF_LEN))
 		return { ok: false, error: 'error.productRefTooLong', vars: { max: MAX_PRODUCT_REF_LEN } };
-	return { ok: true, value: { merchant: merchant || null, productRef: productRef || null } };
+	return { ok: true, value: { merchant: merchant.value, productRef: productRef || null } };
 }
 
 /**
