@@ -12,6 +12,7 @@ export const MAX_PROJECTION_DAYS = 3650;
 
 export const MAX_SUPPLY_NAME_LEN = 200;
 export const MAX_SUPPLY_UNIT_LEN = 50;
+export const MAX_PRODUCT_REF_LEN = 200;
 export const MAX_LASTS_DAYS = 365;
 /** Most units one duration purchase can carry. */
 export const MAX_PURCHASE_UNITS = 999;
@@ -177,6 +178,9 @@ export type SupplyFormValues = {
 	firstPurchaseDate: string;
 	/** Create only: the first purchase's cost. */
 	cost: string;
+	/** Create only: the first purchase's store and product reference. */
+	merchant: string;
+	productRef: string;
 	expiresOn: string;
 	alertsEnabled: boolean;
 	runOutLeadDays: number[];
@@ -195,6 +199,8 @@ export type SupplyEventView = {
 	costMinor: number | null;
 	currency: string | null;
 	note: string | null;
+	merchant: string | null;
+	productRef: string | null;
 	/** The pet on a use event. */
 	companionName: string | null;
 	createdBy: string | null;

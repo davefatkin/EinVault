@@ -34,6 +34,8 @@ export const load: PageServerLoad = async ({ params, locals, parent }) => {
 		lastsDays: amount(supply.lastsDays),
 		firstPurchaseDate: '',
 		cost: '',
+		merchant: '',
+		productRef: '',
 		expiresOn: supply.expiresOn ?? '',
 		alertsEnabled: supply.alertsEnabled,
 		runOutLeadDays: parseLeadDays(supply.runOutLeadDays),

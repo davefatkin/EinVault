@@ -168,6 +168,29 @@ describe('supply actions', () => {
 		expect(bought).toMatchObject({ costMinor: 1250, currency: 'USD', note: 'vet' });
 	});
 
+	it('purchase stores the store and product reference', async () => {
+		const id = await createSupply(input({ startingQuantity: null }), [EIN], USER);
+		const res = await call(
+			detailActions.purchase,
+			{ date: localDateISO(), quantity: '5', merchant: ' Ganymede ', productRef: 'GPS-1' },
+			{ id }
+		);
+		expect(res.status).toBeUndefined();
+		const [bought] = await purchases(id);
+		expect(bought).toMatchObject({ merchant: 'Ganymede', productRef: 'GPS-1' });
+	});
+
+	it('create stores the store and product reference on the first purchase', async () => {
+		const res = await call(newActions.create, {
+			...counted,
+			merchant: 'Ganymede',
+			productRef: 'GPS-1',
+			companionIds: EIN
+		});
+		const [bought] = await purchases(res.location!.split('/').pop()!);
+		expect(bought).toMatchObject({ merchant: 'Ganymede', productRef: 'GPS-1' });
+	});
+
 	describe('purchase units', () => {
 		const durationInput = () =>
 			input({
@@ -313,6 +336,24 @@ describe('supply actions', () => {
 			expect(store.puts).toHaveLength(1);
 			expect(store.deletes).toEqual(store.puts);
 		});
+		it('refuses a long product reference before storing the receipt', async () => {
+			const id = await createSupply(input({ name: 'Long ref' }), [EIN], USER);
+			const res = await call(
+				detailActions.purchase,
+				{
+					date: localDateISO(),
+					quantity: '5',
+					productRef: 'x'.repeat(201),
+					receipt: await png()
+				},
+				{ id }
+			);
+			expect(res.status).toBe(400);
+			expect(res.data?.error).toBe('Keep the product reference to 200 characters or fewer.');
+			expect(store.puts).toEqual([]);
+			expect(await purchases(id)).toHaveLength(1);
+		});
+
 		describe('create with a first purchase', () => {
 			const named = (name: string) =>
 				db.query.supplies.findMany({ where: eq(schema.supplies.name, name) });
@@ -400,7 +441,9 @@ describe('supply actions', () => {
 					cost: '5',
 					companionIds: [EIN]
 				});
-				expect(none.data?.error).toBe('Enter a starting count above 0 to save a cost or receipt.');
+				expect(none.data?.error).toBe(
+					'Enter a starting count above 0 to save the purchase details.'
+				);
 				const undated = await call(newActions.create, {
 					name: 'sa-nostock',
 					kind: 'duration',
@@ -409,7 +452,7 @@ describe('supply actions', () => {
 					companionIds: [EIN]
 				});
 				expect(undated.data?.error).toBe(
-					'Enter when you last bought one to save a cost or receipt.'
+					'Enter when you last bought one to save the purchase details.'
 				);
 				const badCost = await call(newActions.create, {
 					...counted,
@@ -420,6 +463,37 @@ describe('supply actions', () => {
 				expect(badCost.status).toBe(400);
 				expect(await named('sa-nostock')).toHaveLength(0);
 				expect(store.puts).toEqual([]);
+			});
+
+			it('refuses a store or reference alone with no starting stock, and echoes it', async () => {
+				const typed: Record<string, string>[] = [{ merchant: 'Ganymede' }, { productRef: 'GPS-1' }];
+				for (const fields of typed) {
+					const none = await call(newActions.create, {
+						...counted,
+						name: 'sa-nodetails',
+						startingQuantity: '',
+						...fields,
+						companionIds: [EIN]
+					});
+					expect(none.status).toBe(400);
+					expect(none.data?.error).toBe(
+						'Enter a starting count above 0 to save the purchase details.'
+					);
+					expect(none.data?.values).toMatchObject(fields);
+					const undated = await call(newActions.create, {
+						name: 'sa-nodetails',
+						kind: 'duration',
+						lastsDays: '30',
+						...fields,
+						companionIds: [EIN]
+					});
+					expect(undated.status).toBe(400);
+					expect(undated.data?.error).toBe(
+						'Enter when you last bought one to save the purchase details.'
+					);
+					expect(undated.data?.values).toMatchObject(fields);
+				}
+				expect(await named('sa-nodetails')).toHaveLength(0);
 			});
 		});
 	});

@@ -1762,9 +1762,10 @@ const messages = {
 	'error.invalidPurchaseQuantity': 'Gib eine Menge über 0 ein.',
 	'error.invalidCost': 'Gib einen gültigen Betrag ein.',
 	'error.purchaseNeedsStock':
-		'Gib einen Anfangsbestand über 0 an, um Kosten oder einen Beleg zu speichern.',
+		'Gib einen Anfangsbestand über 0 an, um die Kaufangaben zu speichern.',
 	'error.purchaseNeedsDate':
-		'Gib an, wann du zuletzt eines gekauft hast, um Kosten oder einen Beleg zu speichern.',
+		'Gib an, wann du zuletzt eines gekauft hast, um die Kaufangaben zu speichern.',
+	'error.productRefTooLong': 'Die Produktreferenz darf höchstens {max} Zeichen lang sein.',
 	'error.supplyNeedsActivePet': 'Wähle mindestens ein Tier, das nicht archiviert ist.',
 	'error.purchaseFailed': 'Der Kauf konnte nicht gespeichert werden. Versuch es noch einmal.',
 	'error.supplySaveFailed': 'Der Vorrat konnte nicht gespeichert werden. Versuch es noch einmal.',

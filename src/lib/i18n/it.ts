@@ -1751,9 +1751,11 @@ const messages = {
 	'error.invalidPurchaseQuantity': 'Inserisci una quantità maggiore di 0.',
 	'error.invalidCost': 'Inserisci un importo valido.',
 	'error.purchaseNeedsStock':
-		'Indica una scorta iniziale maggiore di 0 per salvare un costo o una ricevuta.',
+		"Indica una scorta iniziale maggiore di 0 per salvare i dettagli dell'acquisto.",
 	'error.purchaseNeedsDate':
-		"Indica quando ne hai acquistato uno l'ultima volta per salvare un costo o una ricevuta.",
+		"Indica quando ne hai acquistato uno l'ultima volta per salvare i dettagli dell'acquisto.",
+	'error.productRefTooLong':
+		'Il riferimento del prodotto deve contenere al massimo {max} caratteri.',
 	'error.supplyNeedsActivePet': 'Scegli almeno un animale non archiviato.',
 	'error.purchaseFailed': "Non è stato possibile salvare l'acquisto. Riprova.",
 	'error.supplySaveFailed': 'Non è stato possibile salvare la scorta. Riprova.',

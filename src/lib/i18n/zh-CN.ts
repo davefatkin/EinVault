@@ -1680,8 +1680,9 @@ const messages = {
 	'error.supplyEventNotFound': '未找到历史记录。',
 	'error.invalidPurchaseQuantity': '请输入大于 0 的数量。',
 	'error.invalidCost': '请输入有效的费用。',
-	'error.purchaseNeedsStock': '如需保存费用或收据，请输入大于 0 的初始库存。',
-	'error.purchaseNeedsDate': '如需保存费用或收据，请输入最近一次购买日期。',
+	'error.purchaseNeedsStock': '如需保存购买信息，请输入大于 0 的初始库存。',
+	'error.purchaseNeedsDate': '如需保存购买信息，请输入最近一次购买日期。',
+	'error.productRefTooLong': '产品编号不得超过 {max} 个字符。',
 	'error.supplyNeedsActivePet': '请至少选择一只未归档的宠物。',
 	'error.purchaseFailed': '无法保存购买记录，请重试。',
 	// Supplies

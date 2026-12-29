@@ -1762,9 +1762,10 @@ const messages = {
 	'error.invalidPurchaseQuantity': 'Saisissez une quantité supérieure à 0.',
 	'error.invalidCost': 'Saisissez un montant valide.',
 	'error.purchaseNeedsStock':
-		'Indiquez un stock de départ supérieur à 0 pour enregistrer un coût ou un reçu.',
+		"Indiquez un stock de départ supérieur à 0 pour enregistrer les détails de l'achat.",
 	'error.purchaseNeedsDate':
-		'Indiquez la date de votre dernier achat pour enregistrer un coût ou un reçu.',
+		"Indiquez la date de votre dernier achat pour enregistrer les détails de l'achat.",
+	'error.productRefTooLong': 'La référence du produit ne doit pas dépasser {max} caractères.',
 	'error.supplyNeedsActivePet': "Choisissez au moins un animal qui n'est pas archivé.",
 	'error.purchaseFailed': "L'achat n'a pas pu être enregistré. Réessayez.",
 	'error.supplySaveFailed': "La fourniture n'a pas pu être enregistrée. Réessayez.",

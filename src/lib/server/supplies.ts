@@ -17,6 +17,7 @@ import { getAppSettings } from '#lib/server/app-settings.js';
 import { exceedsLen, isValidDate, parseIdArray } from '#lib/server/validation.js';
 import { medicationActiveSql } from '#lib/server/medication-sql.js';
 import { insertExpense } from '#lib/server/expenses.js';
+import { MAX_MERCHANT_LEN } from '#lib/spending.js';
 import { EXPENSE_CATEGORIES, type ExpenseCategory } from '#lib/activityTypes.js';
 import type { Tx } from '#lib/server/db/tx.js';
 import type { MessageKey } from '#lib/i18n/index.js';
@@ -27,6 +28,7 @@ import { isMedicationActive, type MedicationSupplyOption } from '#lib/medication
 import {
 	dailyUse,
 	MAX_LASTS_DAYS,
+	MAX_PRODUCT_REF_LEN,
 	MAX_PURCHASE_UNITS,
 	MAX_SUPPLY_NAME_LEN,
 	MAX_SUPPLY_QUANTITY,
@@ -277,6 +279,47 @@ function purchasePetIds(tx: Tx, supplyId: string, date: string): string[] {
 	return (present.length > 0 ? present : linked).map((c) => c.id);
 }
 
+export interface PurchaseStore {
+	merchant: string | null;
+	productRef: string | null;
+}
+
+/** A purchase form's `merchant` and `productRef`, trimmed; blank is null. */
+export function parsePurchaseStore(
+	data: FormData
+):
+	| { ok: true; value: PurchaseStore }
+	| { ok: false; error: MessageKey; vars?: Record<string, string | number> } {
+	const text = (key: string) => String(data.get(key) ?? '').trim();
+	const merchant = text('merchant');
+	if (exceedsLen(merchant, MAX_MERCHANT_LEN))
+		return { ok: false, error: 'error.expenseMerchantTooLong', vars: { max: MAX_MERCHANT_LEN } };
+	const productRef = text('productRef');
+	if (exceedsLen(productRef, MAX_PRODUCT_REF_LEN))
+		return { ok: false, error: 'error.productRefTooLong', vars: { max: MAX_PRODUCT_REF_LEN } };
+	return { ok: true, value: { merchant: merchant || null, productRef: productRef || null } };
+}
+
+/**
+ * The newest purchase's store and reference, or null without a purchase. Its
+ * own query, because a supply used daily can have that purchase further back
+ * than the history goes.
+ */
+export async function lastPurchaseStore(supplyId: string): Promise<PurchaseStore | null> {
+	const [row] = await db
+		.select({
+			merchant: schema.supplyEvents.merchant,
+			productRef: schema.supplyEvents.productRef
+		})
+		.from(schema.supplyEvents)
+		.where(
+			and(eq(schema.supplyEvents.supplyId, supplyId), eq(schema.supplyEvents.type, 'purchase'))
+		)
+		.orderBy(desc(schema.supplyEvents.at), desc(sql`${schema.supplyEvents}.rowid`))
+		.limit(1);
+	return row ?? null;
+}
+
 /**
  * Log a purchase in the caller's transaction (so a receipt row can share it)
  * and return the event id. Counted: quantity += p.quantity. Duration:
@@ -302,6 +345,8 @@ export function logPurchase(
 		documentId: string | null;
 		companionId: string | null;
 		note: string | null;
+		merchant: string | null;
+		productRef: string | null;
 	},
 	actorId: string,
 	now: Date = new Date()
@@ -329,6 +374,8 @@ export function logPurchase(
 			currency: p.costMinor === null ? null : p.currency,
 			documentId: p.documentId,
 			note: p.note,
+			merchant: p.merchant,
+			productRef: p.productRef,
 			createdBy: actorId
 		})
 		.run();
@@ -372,8 +419,8 @@ function linkCompanions(tx: Tx, supplyId: string, companionIds: string[]) {
 		.run();
 }
 
-/** What the create form adds to the first purchase: a cost and a stored receipt. */
-export interface FirstPurchaseExtras {
+/** What the create form adds to the first purchase. */
+export interface FirstPurchaseExtras extends PurchaseStore {
 	costMinor: number | null;
 	/** A document row already inserted in the same transaction. */
 	documentId: string | null;
@@ -433,7 +480,9 @@ export function insertSupply(
 				expiresOn: null,
 				documentId: extras?.documentId ?? null,
 				companionId: extras?.companionId ?? null,
-				note: null
+				note: null,
+				merchant: extras?.merchant ?? null,
+				productRef: extras?.productRef ?? null
 			},
 			actorId,
 			now
@@ -442,7 +491,7 @@ export function insertSupply(
 	return id;
 }
 
-/** insertSupply in its own transaction, with no cost or receipt. */
+/** insertSupply in its own transaction, with no purchase details. */
 export async function createSupply(
 	input: SupplyInput,
 	companionIds: string[],
@@ -767,6 +816,8 @@ export async function listSupplyEvents(
 			costMinor: schema.supplyEvents.costMinor,
 			currency: schema.supplyEvents.currency,
 			note: schema.supplyEvents.note,
+			merchant: schema.supplyEvents.merchant,
+			productRef: schema.supplyEvents.productRef,
 			addsToStock: schema.supplyEvents.addsToStock,
 			companionName: schema.companions.name,
 			createdBy: schema.users.displayName,

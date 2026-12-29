@@ -9,6 +9,7 @@ import {
 	loadSupplyStates,
 	logPurchase,
 	parseAmount,
+	parsePurchaseStore,
 	parseUnits,
 	parseSupplyForm
 } from '#lib/server/supplies.js';
@@ -60,6 +61,8 @@ export function supplyFormValues(data: FormData): SupplyFormValues {
 		lastsDays: field('lastsDays'),
 		firstPurchaseDate: field('firstPurchaseDate'),
 		cost: field('cost'),
+		merchant: field('merchant'),
+		productRef: field('productRef'),
 		expiresOn: field('expiresOn'),
 		alertsEnabled: data.has('alertsEnabled'),
 		runOutLeadDays: parseLeadDays(field('runOutLeadDays') || null),
@@ -71,10 +74,11 @@ export function supplyFormValues(data: FormData): SupplyFormValues {
 }
 
 /**
- * New supply. On top of the supply form, an optional `cost` and receipt
- * (`receipt` file or `paperlessId`) go on the first purchase, which needs a
- * starting quantity (counted) or first purchase date (duration). The receipt
- * is filed under the pet the supply opens on, a linked active pet.
+ * New supply. On top of the supply form, an optional `cost`, `merchant`,
+ * `productRef` and receipt (`receipt` file or `paperlessId`) go on the first
+ * purchase, which needs a starting quantity (counted) or first purchase date
+ * (duration). The receipt is filed under the pet the supply opens on, a linked
+ * active pet.
  */
 export const createAction: Action<{ companionId: string }> = async ({
 	request,
@@ -98,8 +102,13 @@ export const createAction: Action<{ companionId: string }> = async ({
 	const { currency } = await getAppSettings();
 	const cost = parseMoney(String(data.get('cost') ?? '').trim(), currency);
 	if (cost === 'invalid') return bad('error.invalidCost');
+	const bought = parsePurchaseStore(data);
+	if (!bought.ok) return bad(bought.error, bought.vars);
+	const { merchant, productRef } = bought.value;
 	const date = firstPurchaseDateOf(parsed.value, today);
-	if ((cost !== null || hasReceipt(data)) && !date)
+	// Without a first purchase there is nowhere to keep any of these.
+	const details = cost !== null || merchant !== null || productRef !== null || hasReceipt(data);
+	if (details && !date)
 		return bad(
 			parsed.value.kind === 'counted' ? 'error.purchaseNeedsStock' : 'error.purchaseNeedsDate'
 		);
@@ -130,7 +139,9 @@ export const createAction: Action<{ companionId: string }> = async ({
 			return insertSupply(tx, input, parsed.companionIds, locals.user!.id, currency, {
 				costMinor: cost,
 				documentId,
-				companionId: receipt ? home : null
+				companionId: receipt ? home : null,
+				merchant,
+				productRef
 			});
 		}
 	);
@@ -140,11 +151,12 @@ export const createAction: Action<{ companionId: string }> = async ({
 
 /**
  * Log purchase on the supply page. Fields: `date` (not in the future),
- * `quantity` (counted, > 0), `cost`, `expiresOn`, `note`, and an optional
- * receipt: a `receipt` file or a `paperlessId`, filed under
- * `receiptCompanionId` (an active pet the supply is linked to; the route's pet
- * when blank). The receipt object is stored first; its row and the purchase
- * then share one transaction, and a failed one removes the stored object.
+ * `quantity` (counted, > 0), `cost`, `merchant`, `productRef`, `expiresOn`,
+ * `note`, and an optional receipt: a `receipt` file or a `paperlessId`, filed
+ * under `receiptCompanionId` (an active pet the supply is linked to; the
+ * route's pet when blank). The receipt object is stored first; its row and the
+ * purchase then share one transaction, and a failed one removes the stored
+ * object.
  */
 export const purchaseAction: Action<{ companionId: string; id: string }> = async ({
 	request,
@@ -184,6 +196,8 @@ export const purchaseAction: Action<{ companionId: string; id: string }> = async
 	const { currency } = await getAppSettings();
 	const cost = parseMoney(text('cost'), currency);
 	if (cost === 'invalid') return bad('error.invalidCost');
+	const bought = parsePurchaseStore(data);
+	if (!bought.ok) return bad(bought.error, bought.vars);
 	const expiresOn = text('expiresOn');
 	if (expiresOn && !isValidDate(expiresOn)) return bad('error.invalidDate');
 	const note = text('note');
@@ -219,7 +233,8 @@ export const purchaseAction: Action<{ companionId: string; id: string }> = async
 				expiresOn: expiresOn || null,
 				documentId,
 				companionId: receipt ? receiptCompanionId : null,
-				note: note || null
+				note: note || null,
+				...bought.value
 			},
 			locals.user!.id
 		);

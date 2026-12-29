@@ -1725,8 +1725,9 @@ const messages = {
 	'error.supplyEventNotFound': 'History entry not found.',
 	'error.invalidPurchaseQuantity': 'Enter a quantity above 0.',
 	'error.invalidCost': 'Enter a valid cost.',
-	'error.purchaseNeedsStock': 'Enter a starting count above 0 to save a cost or receipt.',
-	'error.purchaseNeedsDate': 'Enter when you last bought one to save a cost or receipt.',
+	'error.purchaseNeedsStock': 'Enter a starting count above 0 to save the purchase details.',
+	'error.purchaseNeedsDate': 'Enter when you last bought one to save the purchase details.',
+	'error.productRefTooLong': 'Keep the product reference to {max} characters or fewer.',
 	'error.supplyNeedsActivePet': "Choose at least one pet that isn't archived.",
 	'error.purchaseFailed': "The purchase couldn't be saved. Try again.",
 	// Supplies

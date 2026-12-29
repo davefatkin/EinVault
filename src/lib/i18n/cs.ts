@@ -1785,9 +1785,9 @@ const messages = {
 	'error.supplyEventNotFound': 'Záznam v historii nenalezen.',
 	'error.invalidPurchaseQuantity': 'Zadejte množství větší než 0.',
 	'error.invalidCost': 'Zadejte platnou cenu.',
-	'error.purchaseNeedsStock':
-		'Pro uložení ceny nebo účtenky zadejte počáteční množství větší než 0.',
-	'error.purchaseNeedsDate': 'Pro uložení ceny nebo účtenky zadejte datum posledního nákupu.',
+	'error.purchaseNeedsStock': 'Pro uložení údajů o nákupu zadejte počáteční množství větší než 0.',
+	'error.purchaseNeedsDate': 'Pro uložení údajů o nákupu zadejte datum posledního nákupu.',
+	'error.productRefTooLong': 'Kód produktu může mít maximálně {max} znaků.',
 	'error.supplyNeedsActivePet': 'Vyberte alespoň jednoho mazlíčka, který není archivovaný.',
 	'error.purchaseFailed': 'Nákup se nepodařilo uložit. Zkuste to znovu.',
 	// Supplies

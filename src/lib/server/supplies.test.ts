@@ -12,6 +12,9 @@ import {
 	updateSupply,
 	deleteSupply,
 	logPurchase,
+	lastPurchaseStore,
+	listSupplyEvents,
+	parsePurchaseStore,
 	correctCount,
 	deleteSupplyEvent,
 	replayDurationStock,
@@ -117,6 +120,8 @@ function purchase(
 				documentId: null,
 				companionId: null,
 				note: null,
+				merchant: null,
+				productRef: null,
 				...p
 			},
 			U1,
@@ -194,7 +199,13 @@ describe('insertSupply', () => {
 				[C1],
 				U1,
 				'EUR',
-				{ costMinor: 1999, documentId: 'doc-sup-1', companionId: C1 },
+				{
+					costMinor: 1999,
+					documentId: 'doc-sup-1',
+					companionId: C1,
+					merchant: 'Ganymede',
+					productRef: 'GPS-1'
+				},
 				NOW
 			)
 		);
@@ -205,7 +216,9 @@ describe('insertSupply', () => {
 			costMinor: 1999,
 			currency: 'EUR',
 			documentId: 'doc-sup-1',
-			companionId: C1
+			companionId: C1,
+			merchant: 'Ganymede',
+			productRef: 'GPS-1'
 		});
 		expect(localDateISO(ev.at)).toBe('2026-11-02');
 	});
@@ -460,6 +473,76 @@ describe('logPurchase', () => {
 		);
 		expect((await eventsOf(s))[0].quantityDelta).toBe(3);
 		expect((await supplyRow(s)).stockedUnits).toBe(3);
+	});
+});
+
+describe('parsePurchaseStore', () => {
+	const form = (merchant: string, productRef: string) => {
+		const data = new FormData();
+		data.set('merchant', merchant);
+		data.set('productRef', productRef);
+		return data;
+	};
+
+	it('trims, and stores blank as null', () => {
+		expect(parsePurchaseStore(form('  Ganymede  ', '   '))).toEqual({
+			ok: true,
+			value: { merchant: 'Ganymede', productRef: null }
+		});
+		expect(parsePurchaseStore(new FormData())).toEqual({
+			ok: true,
+			value: { merchant: null, productRef: null }
+		});
+	});
+
+	it('takes 200 characters and refuses 201', () => {
+		expect(parsePurchaseStore(form('a'.repeat(200), 'b'.repeat(200))).ok).toBe(true);
+		expect(parsePurchaseStore(form('a'.repeat(201), ''))).toMatchObject({
+			ok: false,
+			error: 'error.expenseMerchantTooLong',
+			vars: { max: 200 }
+		});
+		expect(parsePurchaseStore(form('', 'b'.repeat(201)))).toMatchObject({
+			ok: false,
+			error: 'error.productRefTooLong',
+			vars: { max: 200 }
+		});
+	});
+});
+
+describe('purchase store and reference', () => {
+	it('are listed in the history of a purchase', async () => {
+		const s = await createSupply(input(), [C1], U1);
+		purchase(s, { quantity: 5, merchant: 'Ganymede', productRef: 'GPS-1' });
+		const [event] = await listSupplyEvents(s, 1);
+		expect(event).toMatchObject({ merchant: 'Ganymede', productRef: 'GPS-1' });
+	});
+
+	it('lastPurchaseStore is null for a supply without purchases', async () => {
+		const s = await createSupply(input(), [C1], U1);
+		expect(await lastPurchaseStore(s)).toBeNull();
+	});
+
+	it('lastPurchaseStore finds the newest purchase past 60 later uses', async () => {
+		const s = await createSupply(input(), [C1], U1);
+		purchase(s, { quantity: 100, merchant: 'Ganymede', productRef: 'GPS-1' });
+		const m = await med(s);
+		for (let i = 1; i <= 60; i++) await dose(m, new Date(NOW.getTime() + i * 60_000));
+		expect(await lastPurchaseStore(s)).toEqual({ merchant: 'Ganymede', productRef: 'GPS-1' });
+	});
+
+	it('lastPurchaseStore does not fall back to an older purchase', async () => {
+		const s = await createSupply(input(), [C1], U1);
+		purchase(s, { date: '2026-11-01', quantity: 5, merchant: 'Ganymede', productRef: 'GPS-1' });
+		purchase(s, { quantity: 5 });
+		expect(await lastPurchaseStore(s)).toEqual({ merchant: null, productRef: null });
+	});
+
+	it('lastPurchaseStore takes the one inserted last within the same second', async () => {
+		const s = await createSupply(input(), [C1], U1);
+		purchase(s, { quantity: 5, merchant: 'First', productRef: '1' });
+		purchase(s, { quantity: 5, merchant: 'Second', productRef: '2' });
+		expect(await lastPurchaseStore(s)).toEqual({ merchant: 'Second', productRef: '2' });
 	});
 });
 
