@@ -1840,7 +1840,7 @@ const messages = {
 		'Il conto alla rovescia parte da questa data. Lasciala vuota se non ne hai ancora comprata una.',
 	'page.supplies.startingStock': 'Scorta iniziale',
 	'page.supplies.startingStockHint':
-		'Salvata come primo acquisto. Costo e ricevuta sono facoltativi.',
+		'Salvata come primo acquisto. Costo, negozio, riferimento del prodotto e ricevuta sono facoltativi.',
 	'page.supplies.labelBoughtOn': 'Acquistato il',
 	'page.supplies.labelExpiresOn': 'Scade il',
 	'page.supplies.labelPets': 'Per',

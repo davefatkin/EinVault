@@ -94,8 +94,9 @@
 			if (result.type === 'failure') {
 				error = String(result.data?.error ?? t(locale, 'error.purchaseFailed'));
 				// Brings in what the save was refused for, such as a new currency.
-				// update() would also repeat the message on the page behind.
-				await refreshAll();
+				// update() would also repeat the message on the page behind. After a 404
+				// the supply may be gone, and a refresh would swap the page for the error page.
+				if (result.status !== 404) await refreshAll();
 			} else if (result.type === 'error') {
 				// update() would swap the page for the error page. When a proxy answered,
 				// only the error itself has the status.

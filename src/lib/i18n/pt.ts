@@ -1845,7 +1845,7 @@ const messages = {
 		'A contagem começa nesta data. Deixe em branco se ainda não comprou nenhum.',
 	'page.supplies.startingStock': 'Estoque inicial',
 	'page.supplies.startingStockHint':
-		'Salvo como a primeira compra. O custo e o recibo são opcionais.',
+		'Salvo como a primeira compra. O custo, a loja, a referência do produto e o recibo são opcionais.',
 	'page.supplies.labelBoughtOn': 'Comprado em',
 	'page.supplies.labelExpiresOn': 'Expira a',
 	'page.supplies.labelPets': 'Para',

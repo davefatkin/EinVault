@@ -1852,7 +1852,7 @@ const messages = {
 		'Der Countdown startet an diesem Datum. Lass es leer, wenn du noch keine gekauft hast.',
 	'page.supplies.startingStock': 'Anfangsbestand',
 	'page.supplies.startingStockHint':
-		'Wird als erster Kauf gespeichert. Kosten und Beleg sind optional.',
+		'Wird als erster Kauf gespeichert. Preis, Geschäft, Produktreferenz und Beleg sind optional.',
 	'page.supplies.labelBoughtOn': 'Gekauft am',
 	'page.supplies.labelExpiresOn': 'Läuft ab am',
 	'page.supplies.labelPets': 'Für',

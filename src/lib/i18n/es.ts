@@ -1844,7 +1844,7 @@ const messages = {
 		'La cuenta atrás empieza en esta fecha. Déjala vacía si aún no has comprado ninguno.',
 	'page.supplies.startingStock': 'Existencias iniciales',
 	'page.supplies.startingStockHint':
-		'Se guarda como la primera compra. El costo y el recibo son opcionales.',
+		'Se guarda como la primera compra. El coste, la tienda, la referencia del producto y el recibo son opcionales.',
 	'page.supplies.labelBoughtOn': 'Comprado el',
 	'page.supplies.labelExpiresOn': 'Caduca el',
 	'page.supplies.labelPets': 'Para',

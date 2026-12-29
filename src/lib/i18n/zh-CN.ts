@@ -1761,7 +1761,7 @@ const messages = {
 	'page.supplies.labelFirstPurchaseDate': '最近购买日期',
 	'page.supplies.firstPurchaseHint': '从这一天开始计算预计使用时长。尚未购买时请留空。',
 	'page.supplies.startingStock': '初始库存',
-	'page.supplies.startingStockHint': '将保存为首次购买记录，费用与收据为选填项。',
+	'page.supplies.startingStockHint': '将保存为首次购买记录，费用、商店、产品编号与收据为选填项。',
 	'page.supplies.labelBoughtOn': '购买日期',
 	'page.supplies.labelExpiresOn': '有效期至',
 	'page.supplies.labelPets': '适用宠物',

@@ -1850,7 +1850,7 @@ const messages = {
 		"Le compte à rebours démarre à cette date. Laissez vide si vous n'en avez pas encore acheté.",
 	'page.supplies.startingStock': 'Stock de départ',
 	'page.supplies.startingStockHint':
-		'Enregistré comme premier achat. Le coût et le reçu sont facultatifs.',
+		'Enregistré comme premier achat. Le prix, le magasin, la référence du produit et le reçu sont facultatifs.',
 	'page.supplies.labelBoughtOn': 'Acheté le',
 	'page.supplies.labelExpiresOn': 'Expire le',
 	'page.supplies.labelPets': 'Pour',

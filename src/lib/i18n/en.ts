@@ -1812,7 +1812,7 @@ const messages = {
 		"The countdown starts on this date. Leave it empty if you haven't bought one yet.",
 	'page.supplies.startingStock': 'Starting stock',
 	'page.supplies.startingStockHint':
-		'Saved as the first purchase. The cost and receipt are optional.',
+		'Saved as the first purchase. Its cost, store, product reference and receipt are optional.',
 	'page.supplies.labelBoughtOn': 'Bought on',
 	'page.supplies.labelExpiresOn': 'Expires on',
 	'page.supplies.labelPets': 'For',

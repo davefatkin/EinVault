@@ -677,6 +677,41 @@ test.describe('purchase details', () => {
 			await setCurrency(asAdmin, 'USD').catch(() => resetCurrency(app));
 		}
 	});
+
+	test('a purchase for a supply deleted meanwhile keeps what was typed', async ({
+		asMember,
+		app
+	}) => {
+		const name = `e2e-gone-${Date.now()}`;
+		try {
+			await addCountedSupply(asMember, name, 5);
+			await asMember.getByRole('button', { name: 'Log purchase' }).click();
+			const dialog = asMember.getByRole('dialog');
+			const typed = {
+				quantity: '10',
+				cost: '24',
+				merchant: STORE,
+				productRef: REF,
+				note: 'Left at the front desk'
+			};
+			for (const [field, value] of Object.entries(typed))
+				await dialog.locator(`#purchase-${field}`).fill(value);
+			const receipt = dialog.locator('#purchase-receipt');
+			await receipt.setInputFiles(pngUpload('receipt.png'));
+
+			cleanup(app, name);
+			const save = dialog.getByRole('button', { name: 'Save purchase' });
+			await save.click();
+			await expect(dialog.getByRole('alert')).toHaveText('Supply not found.');
+			// Enabled again: the save is over, and nothing after it closed the dialog.
+			await expect(save).toBeEnabled();
+			for (const [field, value] of Object.entries(typed))
+				await expect(dialog.locator(`#purchase-${field}`)).toHaveValue(value);
+			await expect(receipt).toHaveValue(/receipt\.png$/);
+		} finally {
+			cleanup(app, name);
+		}
+	});
 });
 
 test('the admin currency setting changes what new purchases show', async ({

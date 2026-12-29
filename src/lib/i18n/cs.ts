@@ -1872,7 +1872,8 @@ const messages = {
 	'page.supplies.firstPurchaseHint':
 		'Odpočet začíná tímto datem. Ponechte prázdné, pokud jste položku ještě nekoupili.',
 	'page.supplies.startingStock': 'Počáteční zásoba',
-	'page.supplies.startingStockHint': 'Uloženo jako první nákup. Cena a účtenka jsou volitelné.',
+	'page.supplies.startingStockHint':
+		'Uloženo jako první nákup. Cena, obchod, kód produktu a účtenka jsou volitelné.',
 	'page.supplies.labelBoughtOn': 'Koupeno dne',
 	'page.supplies.labelExpiresOn': 'Datum expirace',
 	'page.supplies.labelPets': 'Pro',
