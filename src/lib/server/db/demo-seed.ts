@@ -1520,6 +1520,8 @@ export function seedDemoIncidents(
 
 /** Where the demo buys food and other everyday things, for supplies and expenses alike. */
 const shop = 'Ganymede Pet Supply';
+/** The vet clinic, as the seller of medical supplies and on vet bills. */
+const clinic = 'Animal Treasure Veterinary';
 
 /**
  * Demo-only supplies. Ein's Carprofen (counted, linked to the medication,
@@ -1544,7 +1546,6 @@ export function seedDemoSupplies(
 	const dogFood = 'seed-supply-dog-food';
 	const poopBags = 'seed-supply-poop-bags';
 	const flea = 'seed-supply-flea-drops';
-	const clinic = 'Animal Treasure Veterinary';
 
 	db.insert(schema.supplies)
 		.values([
@@ -1726,7 +1727,7 @@ export function seedDemoSpending(
 		return {
 			id,
 			title,
-			merchant: 'Animal Treasure Veterinary',
+			merchant: clinic,
 			pets: [pet],
 			lines: [['medical', amountMinor]],
 			healthEventId,
