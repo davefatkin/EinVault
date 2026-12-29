@@ -1,6 +1,7 @@
 import { test as base, expect, type Page } from '@playwright/test';
 import fs from 'node:fs';
 import path from 'node:path';
+import Database from 'better-sqlite3';
 import { createSeededDb, SEED } from '../lib/seed';
 import { startAppServer, type AppServer } from '../lib/app-server';
 import { waitForHydration } from '../lib/hydration';
@@ -11,6 +12,7 @@ const REPO_ROOT = path.resolve(import.meta.dirname, '../..');
 interface PaperlessWorld {
 	server: AppServer;
 	fake: PaperlessFake;
+	dbPath: string;
 }
 
 const test = base.extend<{ world: PaperlessWorld }>({
@@ -38,7 +40,7 @@ const test = base.extend<{ world: PaperlessWorld }>({
 			fs.rmSync(dir, { recursive: true, force: true });
 			throw err;
 		}
-		await use({ server, fake });
+		await use({ server, fake, dbPath });
 		await server.stop();
 		await fake.stop();
 		fs.rmSync(dir, { recursive: true, force: true });
@@ -174,6 +176,58 @@ test('a supply purchase takes its receipt from Paperless', async ({ world, page 
 	]);
 	expect(first).toBe(second);
 	expect(first).toMatch(new RegExp(`^/api/documents/${ein}/`));
+
+	// The starting stock has no receipt yet; the edit window can pick one too.
+	const start = page
+		.getByRole('region', { name: 'History' })
+		.getByRole('listitem')
+		.filter({ hasText: '+10' });
+	await start.getByRole('button', { name: 'Edit purchase' }).click();
+	const edit = page.getByRole('dialog', { name: 'Edit purchase' });
+	await edit.getByRole('button', { name: /add from paperless/i }).click();
+	await page
+		.getByRole('dialog', { name: /paperless/i })
+		.getByRole('button', { name: /vaccination record/i })
+		.click();
+	await expect(edit.getByText('Paperless document 1')).toBeVisible();
+	await edit.getByRole('button', { name: 'Save purchase' }).click();
+	await expect(edit).toHaveCount(0, { timeout: 10_000 });
+	await expect(start.getByRole('link', { name: 'Receipt' })).toHaveAttribute('href', first!);
+
+	// Someone else adds a receipt while a document is picked here: the save is
+	// refused, the dialog shows theirs and drops the pick, so saving again works.
+	await page.getByRole('button', { name: 'Log purchase' }).click();
+	const purchase = page.getByRole('dialog', { name: 'Log purchase' });
+	await purchase.locator('#purchase-quantity').fill('3');
+	await purchase.getByRole('button', { name: 'Save purchase' }).click();
+	await expect(purchase).toHaveCount(0, { timeout: 10_000 });
+	const late = page
+		.getByRole('region', { name: 'History' })
+		.getByRole('listitem')
+		.filter({ hasText: '+3' });
+	await late.getByRole('button', { name: 'Edit purchase' }).click();
+	await edit.getByRole('button', { name: /add from paperless/i }).click();
+	await page
+		.getByRole('dialog', { name: /paperless/i })
+		.getByRole('button', { name: /vaccination record/i })
+		.click();
+	await expect(edit.getByText('Paperless document 1')).toBeVisible();
+	const sqlite = new Database(world.dbPath);
+	const { changes } = sqlite
+		.prepare(
+			`UPDATE supply_events SET (document_id, companion_id) =
+				(SELECT document_id, companion_id FROM supply_events WHERE document_id IS NOT NULL LIMIT 1)
+			WHERE type = 'purchase' AND quantity_delta = 3`
+		)
+		.run();
+	sqlite.close();
+	expect(changes).toBe(1);
+	await edit.getByRole('button', { name: 'Save purchase' }).click();
+	await expect(edit.getByRole('alert')).toContainText('This purchase has a receipt by now.');
+	await expect(edit.getByRole('link', { name: 'Receipt' })).toHaveAttribute('href', first!);
+	await expect(edit.getByText('Paperless document 1')).toHaveCount(0);
+	await edit.getByRole('button', { name: 'Save purchase' }).click();
+	await expect(edit).toHaveCount(0, { timeout: 10_000 });
 
 	await page.goto(base + EIN_DOCS_URL);
 	await expect(page.getByText('Receipt: Paperless tablets')).toHaveCount(1);

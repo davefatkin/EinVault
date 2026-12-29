@@ -4,23 +4,31 @@ import { getAppSettings } from '#lib/server/app-settings.js';
 import { ownerOnly } from '#lib/server/medication-actions.js';
 import {
 	firstPurchaseDateOf,
+	getPurchase,
 	getSupplyForCompanion,
 	insertSupply,
 	loadSupplyStates,
 	logPurchase,
 	parseAmount,
+	parsePurchaseStore,
 	parseUnits,
-	parseSupplyForm
+	parseSupplyForm,
+	updatePurchase,
+	type PurchaseStore
 } from '#lib/server/supplies.js';
 import {
 	commitWithReceipt,
 	hasReceipt,
 	insertReceipt,
 	receiptTitle,
-	stageReceipt
+	SaveRefused,
+	stageReceipt,
+	type StagedReceipt
 } from '#lib/server/receipts.js';
 import { companionOptions, companionsError, homeCompanion } from '#lib/server/companion-options.js';
 import { exceedsLen, isValidDate } from '#lib/server/validation.js';
+import { db } from '#lib/server/db/index.js';
+import type { Tx } from '#lib/server/db/tx.js';
 import { localDateISO } from '#lib/date.js';
 import { parseMoney } from '#lib/money.js';
 import { parseLeadDays } from '#lib/reminderLeadTimes.js';
@@ -60,6 +68,8 @@ export function supplyFormValues(data: FormData): SupplyFormValues {
 		lastsDays: field('lastsDays'),
 		firstPurchaseDate: field('firstPurchaseDate'),
 		cost: field('cost'),
+		merchant: field('merchant'),
+		productRef: field('productRef'),
 		expiresOn: field('expiresOn'),
 		alertsEnabled: data.has('alertsEnabled'),
 		runOutLeadDays: parseLeadDays(field('runOutLeadDays') || null),
@@ -71,10 +81,51 @@ export function supplyFormValues(data: FormData): SupplyFormValues {
 }
 
 /**
- * New supply. On top of the supply form, an optional `cost` and receipt
- * (`receipt` file or `paperlessId`) go on the first purchase, which needs a
- * starting quantity (counted) or first purchase date (duration). The receipt
- * is filed under the pet the supply opens on, a linked active pet.
+ * The fields logging and editing a purchase share: `cost`, `currency` (what
+ * the cost was typed in), `merchant`, `productRef` and `note`. `currency` is
+ * what the cost would be stored in; one typed in another is refused.
+ */
+function parsePurchaseDetails(
+	data: FormData,
+	currency: string
+):
+	| { ok: true; value: PurchaseStore & { costMinor: number | null; note: string | null } }
+	| { ok: false; error: MessageKey; vars?: Record<string, string | number> } {
+	const text = (key: string) => String(data.get(key) ?? '').trim();
+	// Before the cost is parsed: an amount can be invalid only for being in another currency.
+	if (text('cost') && data.get('currency') !== currency)
+		return { ok: false, error: 'error.expenseCurrencyChanged' };
+	const costMinor = parseMoney(text('cost'), currency);
+	if (costMinor === 'invalid') return { ok: false, error: 'error.invalidCost' };
+	const bought = parsePurchaseStore(data);
+	if (!bought.ok) return bought;
+	const note = text('note');
+	if (exceedsLen(note, MAX_NOTE_LEN))
+		return { ok: false, error: 'error.noteTooLong', vars: { max: MAX_NOTE_LEN } };
+	return { ok: true, value: { ...bought.value, costMinor, note: note || null } };
+}
+
+/** The document of a purchase's receipt: its id, or null when none was posted. */
+function insertPurchaseReceipt(
+	tx: Tx,
+	receipt: StagedReceipt | null,
+	locals: Locals,
+	p: { supplyName: string; date: string }
+): string | null | 'capReached' {
+	if (!receipt) return null;
+	return insertReceipt(tx, receipt, {
+		title: receiptTitle(locals.locale, p.supplyName),
+		date: p.date,
+		uploadedBy: locals.user!.id
+	});
+}
+
+/**
+ * New supply. On top of the supply form, an optional `cost`, `merchant`,
+ * `productRef` and receipt (`receipt` file or `paperlessId`) go on the first
+ * purchase, which needs a starting quantity (counted) or first purchase date
+ * (duration). The receipt is filed under the pet the supply opens on, a linked
+ * active pet.
  */
 export const createAction: Action<{ companionId: string }> = async ({
 	request,
@@ -98,8 +149,13 @@ export const createAction: Action<{ companionId: string }> = async ({
 	const { currency } = await getAppSettings();
 	const cost = parseMoney(String(data.get('cost') ?? '').trim(), currency);
 	if (cost === 'invalid') return bad('error.invalidCost');
+	const bought = parsePurchaseStore(data);
+	if (!bought.ok) return bad(bought.error, bought.vars);
+	const { merchant, productRef } = bought.value;
 	const date = firstPurchaseDateOf(parsed.value, today);
-	if ((cost !== null || hasReceipt(data)) && !date)
+	// Without a first purchase there is nowhere to keep any of these.
+	const details = cost !== null || merchant !== null || productRef !== null || hasReceipt(data);
+	if (details && !date)
 		return bad(
 			parsed.value.kind === 'counted' ? 'error.purchaseNeedsStock' : 'error.purchaseNeedsDate'
 		);
@@ -117,20 +173,17 @@ export const createAction: Action<{ companionId: string }> = async ({
 		'error.supplySaveFailed',
 		{ values },
 		(tx) => {
-			let documentId: string | null = null;
-			if (receipt) {
-				const inserted = insertReceipt(tx, receipt, {
-					title: receiptTitle(locale, parsed.value.name),
-					date: date!,
-					uploadedBy: locals.user!.id
-				});
-				if (inserted === 'capReached') return 'capReached';
-				documentId = inserted;
-			}
+			const documentId = insertPurchaseReceipt(tx, receipt, locals, {
+				supplyName: parsed.value.name,
+				date: date!
+			});
+			if (documentId === 'capReached') return 'capReached';
 			return insertSupply(tx, input, parsed.companionIds, locals.user!.id, currency, {
 				costMinor: cost,
 				documentId,
-				companionId: receipt ? home : null
+				companionId: receipt ? home : null,
+				merchant,
+				productRef
 			});
 		}
 	);
@@ -140,11 +193,12 @@ export const createAction: Action<{ companionId: string }> = async ({
 
 /**
  * Log purchase on the supply page. Fields: `date` (not in the future),
- * `quantity` (counted, > 0), `cost`, `expiresOn`, `note`, and an optional
- * receipt: a `receipt` file or a `paperlessId`, filed under
- * `receiptCompanionId` (an active pet the supply is linked to; the route's pet
- * when blank). The receipt object is stored first; its row and the purchase
- * then share one transaction, and a failed one removes the stored object.
+ * `quantity` (counted, > 0), `cost`, `currency` (what the cost was typed in),
+ * `merchant`, `productRef`, `expiresOn`, `note`, and an optional receipt: a
+ * `receipt` file or a `paperlessId`, filed under `receiptCompanionId` (an
+ * active pet the supply is linked to; the route's pet when blank). The receipt
+ * object is stored first; its row and the purchase then share one transaction,
+ * and a failed one removes the stored object.
  */
 export const purchaseAction: Action<{ companionId: string; id: string }> = async ({
 	request,
@@ -182,12 +236,10 @@ export const purchaseAction: Action<{ companionId: string; id: string }> = async
 		addsToStock = data.has('addsToStock');
 	}
 	const { currency } = await getAppSettings();
-	const cost = parseMoney(text('cost'), currency);
-	if (cost === 'invalid') return bad('error.invalidCost');
+	const details = parsePurchaseDetails(data, currency);
+	if (!details.ok) return bad(details.error, details.vars);
 	const expiresOn = text('expiresOn');
 	if (expiresOn && !isValidDate(expiresOn)) return bad('error.invalidDate');
-	const note = text('note');
-	if (exceedsLen(note, MAX_NOTE_LEN)) return bad('error.noteTooLong', { max: MAX_NOTE_LEN });
 	const receiptCompanionId = text('receiptCompanionId') || params.companionId;
 	if (!supply.companions.some((c) => c.isActive && c.id === receiptCompanionId))
 		return bad('error.companionNotFound');
@@ -197,16 +249,11 @@ export const purchaseAction: Action<{ companionId: string; id: string }> = async
 	const { receipt } = staged;
 
 	const result = await commitWithReceipt(receipt, locale, 'error.purchaseFailed', {}, (tx) => {
-		let documentId: string | null = null;
-		if (receipt) {
-			const inserted = insertReceipt(tx, receipt, {
-				title: receiptTitle(locale, supply.name),
-				date,
-				uploadedBy: locals.user!.id
-			});
-			if (inserted === 'capReached') return 'capReached';
-			documentId = inserted;
-		}
+		const documentId = insertPurchaseReceipt(tx, receipt, locals, {
+			supplyName: supply.name,
+			date
+		});
+		if (documentId === 'capReached') return 'capReached';
 		logPurchase(
 			tx,
 			params.id,
@@ -214,12 +261,11 @@ export const purchaseAction: Action<{ companionId: string; id: string }> = async
 				date,
 				quantity,
 				addsToStock,
-				costMinor: cost,
 				currency,
 				expiresOn: expiresOn || null,
 				documentId,
 				companionId: receipt ? receiptCompanionId : null,
-				note: note || null
+				...details.value
 			},
 			locals.user!.id
 		);
@@ -227,4 +273,65 @@ export const purchaseAction: Action<{ companionId: string; id: string }> = async
 	});
 	if (!result.ok) return result.failure;
 	return { purchased: true };
+};
+
+/**
+ * Edit the details of a logged purchase. Fields: `eventId`, `cost`, `currency`
+ * (what the cost was typed in), `merchant`, `productRef`, `note`, and for a
+ * purchase without a receipt an optional one, posted and filed as in
+ * `purchaseAction`. The cost keeps the purchase's own currency, or takes the
+ * household's when there was none.
+ */
+export const editPurchaseAction: Action<{ companionId: string; id: string }> = async ({
+	request,
+	params,
+	locals
+}) => {
+	const denied = await supplyOwnerOnly(locals, params.companionId, params.id);
+	if (denied) return denied;
+	const locale = locals.locale;
+	const refuse = (status: number, key: MessageKey, vars?: Record<string, string | number>) =>
+		fail(status, { error: t(locale, key, vars) });
+
+	const [supply] = await loadSupplyStates({ supplyId: params.id, today: localDateISO() });
+	if (!supply) return refuse(404, 'error.supplyNotFound');
+	const data = await request.formData();
+	const text = (key: string) => String(data.get(key) ?? '').trim();
+	const eventId = text('eventId');
+	const purchase = getPurchase(db, params.id, eventId);
+	if (!purchase) return refuse(404, 'error.supplyEventNotFound');
+
+	const currency = purchase.currency ?? (await getAppSettings()).currency;
+	const details = parsePurchaseDetails(data, currency);
+	if (!details.ok) return refuse(400, details.error, details.vars);
+	const receiptCompanionId = text('receiptCompanionId') || params.companionId;
+	if (hasReceipt(data)) {
+		if (!supply.companions.some((c) => c.isActive && c.id === receiptCompanionId))
+			return refuse(400, 'error.companionNotFound');
+		if (purchase.documentId) return refuse(409, 'error.purchaseHasReceipt');
+	}
+
+	const staged = await stageReceipt(data, receiptCompanionId, locale, 'error.purchaseFailed');
+	if ('error' in staged) return fail(staged.status, { error: staged.error });
+	const { receipt } = staged;
+
+	const result = await commitWithReceipt(receipt, locale, 'error.purchaseFailed', {}, (tx) => {
+		// Someone else may have deleted it or added a receipt since it was read above.
+		const current = getPurchase(tx, params.id, eventId);
+		if (!current) throw new SaveRefused(404, 'error.supplyEventNotFound');
+		if (receipt && current.documentId) throw new SaveRefused(409, 'error.purchaseHasReceipt');
+		const documentId = insertPurchaseReceipt(tx, receipt, locals, {
+			supplyName: supply.name,
+			date: localDateISO(current.at)
+		});
+		if (documentId === 'capReached') return 'capReached';
+		updatePurchase(tx, eventId, {
+			...details.value,
+			currency,
+			receipt: documentId === null ? null : { documentId, companionId: receiptCompanionId }
+		});
+		return 'edited' as const;
+	});
+	if (!result.ok) return result.failure;
+	return { purchaseEdited: true };
 };

@@ -1762,11 +1762,16 @@ const messages = {
 	'error.invalidPurchaseQuantity': 'Saisissez une quantité supérieure à 0.',
 	'error.invalidCost': 'Saisissez un montant valide.',
 	'error.purchaseNeedsStock':
-		'Indiquez un stock de départ supérieur à 0 pour enregistrer un coût ou un reçu.',
+		"Indiquez un stock de départ supérieur à 0 pour enregistrer les détails de l'achat.",
 	'error.purchaseNeedsDate':
-		'Indiquez la date de votre dernier achat pour enregistrer un coût ou un reçu.',
+		"Indiquez la date de votre dernier achat pour enregistrer les détails de l'achat.",
+	'error.productRefTooLong': 'La référence du produit ne doit pas dépasser {max} caractères.',
 	'error.supplyNeedsActivePet': "Choisissez au moins un animal qui n'est pas archivé.",
 	'error.purchaseFailed': "L'achat n'a pas pu être enregistré. Réessayez.",
+	'error.purchaseSaveUnconfirmed':
+		"L'enregistrement n'a pas pu être confirmé. Votre saisie est toujours là, mais vérifiez l'historique de cette fourniture dans un autre onglet avant de réessayer, au cas où il aurait abouti.",
+	'error.purchaseHasReceipt':
+		'Cet achat a maintenant un reçu. Vos autres modifications sont toujours là : enregistrez à nouveau pour les conserver.',
 	'error.supplySaveFailed': "La fourniture n'a pas pu être enregistrée. Réessayez.",
 	'supply.countLeft': 'reste {count} {unit}',
 	'supply.countLeftNoUnit': 'reste {count}',
@@ -1813,7 +1818,12 @@ const messages = {
 	'page.supplies.eventForPet': 'pour {name}',
 	'page.supplies.eventBy': 'par {name}',
 	'page.supplies.receipt': 'Reçu',
+	'page.supplies.productRefShort': 'Réf. {ref}',
+	'page.supplies.productRefNote': 'Référence du produit : {ref}',
 	'page.supplies.receiptTitle': 'Reçu : {name}',
+	'page.supplies.editPurchase': "Modifier l'achat",
+	'page.supplies.editPurchaseHint':
+		'La date et la quantité ne peuvent pas être modifiées ici. Si vous supprimez cet achat et le notez à nouveau, il comptera pour les animaux qui utilisent la fourniture maintenant, et il faudra rajouter le reçu.',
 	'page.supplies.deleteEvent': "Supprimer de l'historique",
 	'page.supplies.deletePurchaseConfirm':
 		"Supprimer cet achat de l'historique ? Sa quantité est retirée du stock. Un reçu reste sur la page Documents.",
@@ -1843,7 +1853,7 @@ const messages = {
 		"Le compte à rebours démarre à cette date. Laissez vide si vous n'en avez pas encore acheté.",
 	'page.supplies.startingStock': 'Stock de départ',
 	'page.supplies.startingStockHint':
-		'Enregistré comme premier achat. Le coût et le reçu sont facultatifs.',
+		'Enregistré comme premier achat. Le prix, le magasin, la référence du produit et le reçu sont facultatifs.',
 	'page.supplies.labelBoughtOn': 'Acheté le',
 	'page.supplies.labelExpiresOn': 'Expire le',
 	'page.supplies.labelPets': 'Pour',
@@ -1864,6 +1874,8 @@ const messages = {
 	'page.supplies.labelCost': 'Prix ({currency})',
 	'page.supplies.labelNewExpiry': "Nouvelle date d'expiration",
 	'page.supplies.newExpiryHint': "Remplace la date d'expiration actuelle.",
+	'page.supplies.labelMerchant': 'Magasin',
+	'page.supplies.labelProductRef': 'Référence du produit',
 	'page.supplies.labelReceipt': 'Reçu',
 	'page.supplies.receiptHint':
 		'Une photo ou un PDF. Il est aussi enregistré sur la page Documents.',
@@ -1976,7 +1988,7 @@ const messages = {
 	'error.expenseMerchantTooLong': 'Le nom du magasin ne doit pas dépasser {max} caractères.',
 	'error.expenseNeedsActivePet': "Choisissez au moins un animal qui n'est pas archivé.",
 	'error.expenseCurrencyChanged':
-		'La devise du foyer a changé pendant que ce formulaire était ouvert. Vérifiez les montants et enregistrez à nouveau.',
+		'La devise de ce coût a changé. Vérifiez le montant et enregistrez à nouveau.',
 	'error.expenseSaveFailed': "La dépense n'a pas pu être enregistrée. Réessayez.",
 	'error.expenseSaveUnconfirmed':
 		"L'enregistrement n'a pas pu être confirmé. Votre saisie est toujours là, mais vérifiez la page Dépenses avant de réessayer, au cas où il aurait abouti.",

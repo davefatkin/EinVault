@@ -16,10 +16,10 @@ import { generateId } from '#lib/server/utils.js';
 import { getAppSettings } from '#lib/server/app-settings.js';
 import { exceedsLen, isValidDate, parseIdArray } from '#lib/server/validation.js';
 import { medicationActiveSql } from '#lib/server/medication-sql.js';
-import { insertExpense } from '#lib/server/expenses.js';
+import { insertExpense, parseMerchant } from '#lib/server/expenses.js';
 import { EXPENSE_CATEGORIES, type ExpenseCategory } from '#lib/activityTypes.js';
 import type { Tx } from '#lib/server/db/tx.js';
-import type { MessageKey } from '#lib/i18n/index.js';
+import { t, type Locale, type MessageKey } from '#lib/i18n/index.js';
 import { addDaysYmd, localDateISO, parseYmd } from '#lib/date.js';
 import { parseLeadDays, validateLeadDays } from '#lib/reminderLeadTimes.js';
 import { MAX_NOTE_LEN } from '#lib/textLimits.js';
@@ -27,6 +27,7 @@ import { isMedicationActive, type MedicationSupplyOption } from '#lib/medication
 import {
 	dailyUse,
 	MAX_LASTS_DAYS,
+	MAX_PRODUCT_REF_LEN,
 	MAX_PURCHASE_UNITS,
 	MAX_SUPPLY_NAME_LEN,
 	MAX_SUPPLY_QUANTITY,
@@ -277,6 +278,45 @@ function purchasePetIds(tx: Tx, supplyId: string, date: string): string[] {
 	return (present.length > 0 ? present : linked).map((c) => c.id);
 }
 
+export interface PurchaseStore {
+	merchant: string | null;
+	productRef: string | null;
+}
+
+/** A purchase form's `merchant` and `productRef`, trimmed; blank is null. */
+export function parsePurchaseStore(
+	data: FormData
+):
+	| { ok: true; value: PurchaseStore }
+	| { ok: false; error: MessageKey; vars?: Record<string, string | number> } {
+	const merchant = parseMerchant(data);
+	if (!merchant.ok) return merchant;
+	const productRef = String(data.get('productRef') ?? '').trim();
+	if (exceedsLen(productRef, MAX_PRODUCT_REF_LEN))
+		return { ok: false, error: 'error.productRefTooLong', vars: { max: MAX_PRODUCT_REF_LEN } };
+	return { ok: true, value: { merchant: merchant.value, productRef: productRef || null } };
+}
+
+/**
+ * The newest purchase's store and reference, or null without a purchase. Its
+ * own query, because a supply used daily can have that purchase further back
+ * than the history goes.
+ */
+export async function lastPurchaseStore(supplyId: string): Promise<PurchaseStore | null> {
+	const [row] = await db
+		.select({
+			merchant: schema.supplyEvents.merchant,
+			productRef: schema.supplyEvents.productRef
+		})
+		.from(schema.supplyEvents)
+		.where(
+			and(eq(schema.supplyEvents.supplyId, supplyId), eq(schema.supplyEvents.type, 'purchase'))
+		)
+		.orderBy(desc(schema.supplyEvents.at), desc(sql`${schema.supplyEvents}.rowid`))
+		.limit(1);
+	return row ?? null;
+}
+
 /**
  * Log a purchase in the caller's transaction (so a receipt row can share it)
  * and return the event id. Counted: quantity += p.quantity. Duration:
@@ -302,6 +342,8 @@ export function logPurchase(
 		documentId: string | null;
 		companionId: string | null;
 		note: string | null;
+		merchant: string | null;
+		productRef: string | null;
 	},
 	actorId: string,
 	now: Date = new Date()
@@ -329,6 +371,8 @@ export function logPurchase(
 			currency: p.costMinor === null ? null : p.currency,
 			documentId: p.documentId,
 			note: p.note,
+			merchant: p.merchant,
+			productRef: p.productRef,
 			createdBy: actorId
 		})
 		.run();
@@ -347,6 +391,61 @@ export function logPurchase(
 		.run();
 	if (!counted) restockDuration(tx, supplyId);
 	return id;
+}
+
+/** What editing a purchase needs of it, or undefined unless it is a purchase of this supply. */
+export function getPurchase(
+	tx: Tx | typeof db,
+	supplyId: string,
+	eventId: string
+):
+	| { at: Date; costMinor: number | null; currency: string | null; documentId: string | null }
+	| undefined {
+	return tx
+		.select({
+			at: schema.supplyEvents.at,
+			costMinor: schema.supplyEvents.costMinor,
+			currency: schema.supplyEvents.currency,
+			documentId: schema.supplyEvents.documentId
+		})
+		.from(schema.supplyEvents)
+		.where(
+			and(
+				eq(schema.supplyEvents.id, eventId),
+				eq(schema.supplyEvents.supplyId, supplyId),
+				eq(schema.supplyEvents.type, 'purchase')
+			)
+		)
+		.get();
+}
+
+/**
+ * Change the details of a logged purchase. Its date, quantity and pets stay,
+ * and so does the supply: none of these fields count toward the stock.
+ */
+export function updatePurchase(
+	tx: Tx,
+	eventId: string,
+	p: PurchaseStore & {
+		costMinor: number | null;
+		/** Stored only with a cost. */
+		currency: string;
+		note: string | null;
+		/** A receipt being added; null leaves the purchase's receipt alone. */
+		receipt: { documentId: string; companionId: string } | null;
+	}
+): void {
+	tx.update(schema.supplyEvents)
+		.set({
+			merchant: p.merchant,
+			productRef: p.productRef,
+			costMinor: p.costMinor,
+			currency: p.costMinor === null ? null : p.currency,
+			note: p.note,
+			...(p.receipt ?? {})
+		})
+		.where(eq(schema.supplyEvents.id, eventId))
+		.run();
 }
 
 function editableFields(input: SupplyInput, kind: SupplyKind) {
@@ -372,8 +471,8 @@ function linkCompanions(tx: Tx, supplyId: string, companionIds: string[]) {
 		.run();
 }
 
-/** What the create form adds to the first purchase: a cost and a stored receipt. */
-export interface FirstPurchaseExtras {
+/** What the create form adds to the first purchase. */
+export interface FirstPurchaseExtras extends PurchaseStore {
 	costMinor: number | null;
 	/** A document row already inserted in the same transaction. */
 	documentId: string | null;
@@ -433,7 +532,9 @@ export function insertSupply(
 				expiresOn: null,
 				documentId: extras?.documentId ?? null,
 				companionId: extras?.companionId ?? null,
-				note: null
+				note: null,
+				merchant: extras?.merchant ?? null,
+				productRef: extras?.productRef ?? null
 			},
 			actorId,
 			now
@@ -442,7 +543,7 @@ export function insertSupply(
 	return id;
 }
 
-/** insertSupply in its own transaction, with no cost or receipt. */
+/** insertSupply in its own transaction, with no purchase details. */
 export async function createSupply(
 	input: SupplyInput,
 	companionIds: string[],
@@ -526,11 +627,13 @@ export async function updateSupply(
 
 /**
  * Turn each of a supply's purchases that cost something into an expense, so
- * what was paid outlives the supply.
+ * what was paid outlives the supply. Expenses have no field for a product
+ * reference, so it goes first in the note, even past the note's length limit.
  */
 function keepPurchaseCosts(
 	tx: Tx,
-	supply: { id: string; name: string; category: ExpenseCategory }
+	supply: { id: string; name: string; category: ExpenseCategory },
+	locale: Locale
 ) {
 	const purchases = tx
 		.select()
@@ -550,15 +653,17 @@ function keepPurchaseCosts(
 			.where(eq(schema.supplyPurchaseCompanions.eventId, p.id))
 			.all()
 			.map((r) => r.id);
+		const reference =
+			p.productRef && t(locale, 'page.supplies.productRefNote', { ref: p.productRef });
 		insertExpense(
 			tx,
 			{
 				title: supply.name,
-				merchant: null,
+				merchant: p.merchant,
 				spentOn: localDateISO(p.at),
 				lines: [{ category: supply.category, amountMinor: p.costMinor! }],
 				companionIds: recorded.length > 0 ? recorded : linkedCompanionIds(tx, supply.id),
-				note: p.note
+				note: reference ? [reference, p.note].filter(Boolean).join('\n') : p.note
 			},
 			{
 				// logPurchase stores a currency with every cost.
@@ -575,7 +680,7 @@ function keepPurchaseCosts(
  * Delete a supply with its links and history, keeping what was paid as
  * expenses. Linked medications keep going without one.
  */
-export async function deleteSupply(id: string): Promise<boolean> {
+export async function deleteSupply(id: string, locale: Locale): Promise<boolean> {
 	return db.transaction(
 		(tx) => {
 			const supply = tx
@@ -588,7 +693,7 @@ export async function deleteSupply(id: string): Promise<boolean> {
 				.where(eq(schema.supplies.id, id))
 				.get();
 			if (!supply) return false;
-			keepPurchaseCosts(tx, supply);
+			keepPurchaseCosts(tx, supply, locale);
 			tx.delete(schema.supplies).where(eq(schema.supplies.id, id)).run();
 			return true;
 		},
@@ -767,6 +872,8 @@ export async function listSupplyEvents(
 			costMinor: schema.supplyEvents.costMinor,
 			currency: schema.supplyEvents.currency,
 			note: schema.supplyEvents.note,
+			merchant: schema.supplyEvents.merchant,
+			productRef: schema.supplyEvents.productRef,
 			addsToStock: schema.supplyEvents.addsToStock,
 			companionName: schema.companions.name,
 			createdBy: schema.users.displayName,

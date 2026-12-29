@@ -12,6 +12,7 @@ export const MAX_PROJECTION_DAYS = 3650;
 
 export const MAX_SUPPLY_NAME_LEN = 200;
 export const MAX_SUPPLY_UNIT_LEN = 50;
+export const MAX_PRODUCT_REF_LEN = 200;
 export const MAX_LASTS_DAYS = 365;
 /** Most units one duration purchase can carry. */
 export const MAX_PURCHASE_UNITS = 999;
@@ -177,6 +178,9 @@ export type SupplyFormValues = {
 	firstPurchaseDate: string;
 	/** Create only: the first purchase's cost. */
 	cost: string;
+	/** Create only: the first purchase's store and product reference. */
+	merchant: string;
+	productRef: string;
 	expiresOn: string;
 	alertsEnabled: boolean;
 	runOutLeadDays: number[];
@@ -195,6 +199,8 @@ export type SupplyEventView = {
 	costMinor: number | null;
 	currency: string | null;
 	note: string | null;
+	merchant: string | null;
+	productRef: string | null;
 	/** The pet on a use event. */
 	companionName: string | null;
 	createdBy: string | null;
@@ -202,3 +208,23 @@ export type SupplyEventView = {
 	/** A duration purchase that stacked onto the stock still left. */
 	addsToStock: boolean;
 };
+
+/** What an event did to the stock: "+14 tablets", or "×3" for a duration purchase of several. */
+export function eventAmount(
+	locale: Locale,
+	event: SupplyEventView,
+	kind: SupplyKind,
+	unit: string | null
+): string | null {
+	if (kind === 'duration')
+		return event.type === 'purchase' && (event.quantityDelta ?? 0) > 1
+			? `×${event.quantityDelta}`
+			: null;
+	if (event.quantityDelta === null) return null;
+	// "Used 1 tablet" reads better unsigned; purchases and corrections show the sign.
+	const shown =
+		event.type === 'use'
+			? formatAmount(locale, Math.abs(event.quantityDelta))
+			: formatAmount(locale, event.quantityDelta, true);
+	return unit ? `${shown} ${unit}` : shown;
+}

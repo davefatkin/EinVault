@@ -1680,10 +1680,15 @@ const messages = {
 	'error.supplyEventNotFound': '未找到历史记录。',
 	'error.invalidPurchaseQuantity': '请输入大于 0 的数量。',
 	'error.invalidCost': '请输入有效的费用。',
-	'error.purchaseNeedsStock': '如需保存费用或收据，请输入大于 0 的初始库存。',
-	'error.purchaseNeedsDate': '如需保存费用或收据，请输入最近一次购买日期。',
+	'error.purchaseNeedsStock': '如需保存购买信息，请输入大于 0 的初始库存。',
+	'error.purchaseNeedsDate': '如需保存购买信息，请输入最近一次购买日期。',
+	'error.productRefTooLong': '产品编号不得超过 {max} 个字符。',
 	'error.supplyNeedsActivePet': '请至少选择一只未归档的宠物。',
 	'error.purchaseFailed': '无法保存购买记录，请重试。',
+	'error.purchaseSaveUnconfirmed':
+		'无法确认是否已保存。你填写的内容仍在这里，但重试前请先在另一个标签页查看此用品的历史记录，以免重复保存。',
+	'error.purchaseHasReceipt':
+		'此购买记录现已有收据。你的其他更改仍在这里，请重新保存以保留这些更改。',
 	// Supplies
 	'error.supplySaveFailed': '无法保存用品，请重试。',
 	'supply.countLeft': '剩余 {count} {unit}',
@@ -1728,7 +1733,12 @@ const messages = {
 	'page.supplies.eventForPet': '用于 {name}',
 	'page.supplies.eventBy': '由 {name} 记录',
 	'page.supplies.receipt': '收据',
+	'page.supplies.productRefShort': '编号：{ref}',
+	'page.supplies.productRefNote': '产品编号：{ref}',
 	'page.supplies.receiptTitle': '收据：{name}',
+	'page.supplies.editPurchase': '编辑购买记录',
+	'page.supplies.editPurchaseHint':
+		'此处无法更改日期和数量。如果删除此购买记录后重新记录，费用将计入目前使用此用品的宠物，收据也需要重新添加。',
 	'page.supplies.deleteEvent': '从历史记录中删除',
 	'page.supplies.deletePurchaseConfirm':
 		'确定从历史记录中删除此次购买？相应数量将从库存中扣除，收据仍保留在文档页面。',
@@ -1754,7 +1764,7 @@ const messages = {
 	'page.supplies.labelFirstPurchaseDate': '最近购买日期',
 	'page.supplies.firstPurchaseHint': '从这一天开始计算预计使用时长。尚未购买时请留空。',
 	'page.supplies.startingStock': '初始库存',
-	'page.supplies.startingStockHint': '将保存为首次购买记录，费用与收据为选填项。',
+	'page.supplies.startingStockHint': '将保存为首次购买记录，费用、商店、产品编号与收据为选填项。',
 	'page.supplies.labelBoughtOn': '购买日期',
 	'page.supplies.labelExpiresOn': '有效期至',
 	'page.supplies.labelPets': '适用宠物',
@@ -1774,6 +1784,8 @@ const messages = {
 	'page.supplies.labelCost': '费用（{currency}）',
 	'page.supplies.labelNewExpiry': '新有效期',
 	'page.supplies.newExpiryHint': '将替换当前有效期。',
+	'page.supplies.labelMerchant': '商店',
+	'page.supplies.labelProductRef': '产品编号',
 	'page.supplies.labelReceipt': '收据',
 	'page.supplies.receiptHint': '支持照片或 PDF，也会保存到文档页面。',
 	'page.supplies.receiptFor': '将收据保存至',
@@ -1879,7 +1891,7 @@ const messages = {
 	'error.expenseTitleTooLong': '标题不得超过 {max} 个字符。',
 	'error.expenseMerchantTooLong': '商店名称不得超过 {max} 个字符。',
 	'error.expenseNeedsActivePet': '请至少选择一只未归档的宠物。',
-	'error.expenseCurrencyChanged': '填写此表单期间，家庭货币已更改。请检查金额后重新保存。',
+	'error.expenseCurrencyChanged': '此费用的货币已更改。请检查金额后重新保存。',
 	'error.expenseSaveFailed': '无法保存支出，请重试。',
 	'error.expenseSaveUnconfirmed':
 		'无法确认是否已保存。你填写的内容仍在这里，但重试前请先查看支出页面，以免重复保存。',

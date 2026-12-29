@@ -780,7 +780,10 @@ export const supplyEvents = sqliteTable(
 		currency: text('currency'),
 		documentId: text('document_id').references(() => documents.id, { onDelete: 'set null' }),
 		note: text('note'),
-		createdBy: text('created_by').references(() => users.id, { onDelete: 'set null' })
+		createdBy: text('created_by').references(() => users.id, { onDelete: 'set null' }),
+		// Purchases only: the store, and its reference for the product.
+		merchant: text('merchant'),
+		productRef: text('product_ref')
 	},
 	(t) => ({
 		supplyAtIdx: index('supply_event_supply_at_idx').on(t.supplyId, t.at),

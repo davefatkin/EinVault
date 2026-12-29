@@ -9,6 +9,7 @@
 	import LeadDaysPicker from '#lib/components/reminders/LeadDaysPicker.svelte';
 	import PaperlessPicker from '#lib/components/PaperlessPicker.svelte';
 	import ReceiptField from '#lib/components/ReceiptField.svelte';
+	import StoreFields from '#lib/components/supplies/StoreFields.svelte';
 	import { t, getLocale } from '#lib/i18n/index.js';
 	import { expenseCategoryLabel } from '#lib/i18n/labels.js';
 	import { EXPENSE_CATEGORIES } from '#lib/activityTypes.js';
@@ -23,8 +24,8 @@
 
 	// Add and edit form for a supply. The kind is chosen on create and fixed
 	// after (the edit form posts it back as a hidden field). Starting stock, with
-	// its cost and receipt, is create only; later stock changes are purchases
-	// and corrections.
+	// its cost, store and receipt, is create only; later stock changes are
+	// purchases and corrections.
 	let {
 		action,
 		values = null,
@@ -34,6 +35,7 @@
 		today,
 		cancelHref,
 		currency = '',
+		merchants = [],
 		paperlessEnabled = false
 	}: {
 		action: string;
@@ -46,8 +48,9 @@
 		/** Local YYYY-MM-DD, from the server so SSR and hydration agree. */
 		today: string;
 		cancelHref: string;
-		/** Create only: the first purchase's cost currency and receipt sources. */
+		/** Create only: the first purchase's cost currency, earlier stores and receipt sources. */
 		currency?: string;
+		merchants?: string[];
 		paperlessEnabled?: boolean;
 	} = $props();
 	const locale = getLocale();
@@ -190,8 +193,8 @@
 	{/if}
 
 	{#if !editing}
-		<!-- Create only: the starting stock is the first purchase, with its cost and receipt. -->
-		<fieldset class="space-y-4 rounded-xl border p-4">
+		<!-- Create only: the starting stock is the first purchase, with its details. -->
+		<fieldset class="min-w-0 space-y-4 rounded-xl border p-4">
 			<legend class="px-1 text-sm font-semibold text-foreground">
 				{t(locale, 'page.supplies.startingStock')}
 			</legend>
@@ -262,6 +265,12 @@
 						value={initial?.cost ?? ''}
 					/>
 				</div>
+				<StoreFields
+					idPrefix="supply"
+					{merchants}
+					merchant={initial?.merchant ?? ''}
+					productRef={initial?.productRef ?? ''}
+				/>
 			</div>
 			<ReceiptField
 				idPrefix="supply"

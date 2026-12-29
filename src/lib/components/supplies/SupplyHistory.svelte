@@ -1,20 +1,25 @@
 <script lang="ts">
 	import { enhance } from '$app/forms';
-	import { Paperclip, Trash2 } from '@lucide/svelte';
+	import { refreshAll } from '$app/navigation';
+	import { Loader2, Pencil, Trash2 } from '@lucide/svelte';
 	import { Button } from '#lib/components/ui/button/index.js';
 	import ConfirmDialog from '#lib/components/ConfirmDialog.svelte';
 	import LocalTime from '#lib/components/LocalTime.svelte';
+	import ReceiptLink from '#lib/components/supplies/ReceiptLink.svelte';
 	import { formatMoney } from '#lib/money.js';
 	import { t, getLocale, type MessageKey } from '#lib/i18n/index.js';
-	import { formatAmount, type SupplyEventView, type SupplyKind } from '#lib/supplies.js';
+	import { eventAmount, type SupplyEventView, type SupplyKind } from '#lib/supplies.js';
 
 	// A supply's history, newest first. Purchases and corrections can be
 	// deleted (deleteAction reverses them); uses can't: remove the dose instead.
+	// Only purchases have details to edit, which the parent does in onedit. It
+	// gets the purchase as it is by then, not as the page loaded it.
 	let {
 		events,
 		kind,
 		unit,
 		canEdit,
+		onedit,
 		deleteAction,
 		moreHref = null
 	}: {
@@ -22,6 +27,7 @@
 		kind: SupplyKind;
 		unit: string | null;
 		canEdit: boolean;
+		onedit: (event: SupplyEventView) => void;
 		deleteAction: string;
 		moreHref?: string | null;
 	} = $props();
@@ -33,18 +39,28 @@
 		correction: 'page.supplies.eventCorrection'
 	};
 
-	function delta(event: SupplyEventView): string | null {
-		if (kind === 'duration')
-			return event.type === 'purchase' && (event.quantityDelta ?? 0) > 1
-				? `×${event.quantityDelta}`
-				: null;
-		if (event.quantityDelta === null) return null;
-		// "Used 1 tablet" reads better unsigned; purchases and corrections show the sign.
-		const shown =
-			event.type === 'use'
-				? formatAmount(locale, Math.abs(event.quantityDelta))
-				: formatAmount(locale, event.quantityDelta, true);
-		return unit ? `${shown} ${unit}` : shown;
+	/** "Ganymede Pet Supply · Ref. GPS-4471", or whichever of the two there is. */
+	function boughtFrom({ merchant, productRef }: SupplyEventView): string {
+		const ref = productRef && t(locale, 'page.supplies.productRefShort', { ref: productRef });
+		return [merchant, ref].filter(Boolean).join(' · ');
+	}
+
+	// The purchase whose pencil was clicked, while the page refreshes for it.
+	let refreshingId = $state<string | null>(null);
+
+	// Saving posts every field, so a window filled from a page left open for
+	// hours would undo what others changed since.
+	async function edit(id: string) {
+		if (refreshingId) return;
+		refreshingId = id;
+		const before = events;
+		await refreshAll();
+		refreshingId = null;
+		// Still the same list: another refresh took over, so this one brought nothing in.
+		if (events === before || pending) return;
+		// The page may have been left meanwhile, and its data with it.
+		const purchase = events?.find((e) => e.id === id);
+		if (purchase) onedit(purchase);
 	}
 
 	// The entry the Delete dialog asks about; one dialog and form serve every row.
@@ -73,7 +89,8 @@
 	{:else}
 		<ul class="divide-y divide-border rounded-2xl border bg-card">
 			{#each events as event (event.id)}
-				{@const amount = delta(event)}
+				{@const amount = eventAmount(locale, event, kind, unit)}
+				{@const source = boughtFrom(event)}
 				<li class="flex items-start gap-3 px-5 py-3 text-sm">
 					<div class="min-w-0 flex-1 space-y-0.5">
 						<p class="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
@@ -93,18 +110,7 @@
 								</span>
 							{/if}
 							{#if event.receipt}
-								<a
-									href={event.receipt.url}
-									target="_blank"
-									rel="noopener"
-									title={event.receipt.title}
-									class="inline-flex items-center gap-1 text-primary hover:underline"
-								>
-									<Paperclip class="h-3.5 w-3.5" aria-hidden="true" />{t(
-										locale,
-										'page.supplies.receipt'
-									)}
-								</a>
+								<ReceiptLink receipt={event.receipt} />
 							{/if}
 						</p>
 						<p class="text-xs text-muted-foreground">
@@ -113,21 +119,42 @@
 								{t(locale, 'page.supplies.eventBy', { name: event.createdBy })}
 							{/if}
 						</p>
+						{#if source}<p class="wrap-anywhere text-xs text-muted-foreground">{source}</p>{/if}
 						{#if event.note}
 							<p class="whitespace-pre-line text-xs text-muted-foreground">{event.note}</p>
 						{/if}
 					</div>
 					{#if canEdit && event.type !== 'use'}
-						<Button
-							variant="ghost"
-							size="icon-sm"
-							class="shrink-0 text-muted-foreground"
-							aria-label={t(locale, 'page.supplies.deleteEvent')}
-							title={t(locale, 'page.supplies.deleteEvent')}
-							onclick={() => (pending = event)}
-						>
-							<Trash2 class="h-4 w-4" />
-						</Button>
+						<div class="flex shrink-0 items-center gap-1">
+							{#if event.type === 'purchase'}
+								<!-- Not disabled while busy: that would drop the focus the dialog gives back. -->
+								<Button
+									variant="ghost"
+									size="icon-sm"
+									class="text-muted-foreground"
+									aria-label={t(locale, 'page.supplies.editPurchase')}
+									title={t(locale, 'page.supplies.editPurchase')}
+									aria-busy={refreshingId === event.id}
+									onclick={() => edit(event.id)}
+								>
+									{#if refreshingId === event.id}
+										<Loader2 class="h-4 w-4 animate-spin" />
+									{:else}
+										<Pencil class="h-4 w-4" />
+									{/if}
+								</Button>
+							{/if}
+							<Button
+								variant="ghost"
+								size="icon-sm"
+								class="text-muted-foreground"
+								aria-label={t(locale, 'page.supplies.deleteEvent')}
+								title={t(locale, 'page.supplies.deleteEvent')}
+								onclick={() => (pending = event)}
+							>
+								<Trash2 class="h-4 w-4" />
+							</Button>
+						</div>
 					{/if}
 				</li>
 			{/each}

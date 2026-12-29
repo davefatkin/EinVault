@@ -1751,11 +1751,17 @@ const messages = {
 	'error.invalidPurchaseQuantity': 'Inserisci una quantità maggiore di 0.',
 	'error.invalidCost': 'Inserisci un importo valido.',
 	'error.purchaseNeedsStock':
-		'Indica una scorta iniziale maggiore di 0 per salvare un costo o una ricevuta.',
+		"Indica una scorta iniziale maggiore di 0 per salvare i dettagli dell'acquisto.",
 	'error.purchaseNeedsDate':
-		"Indica quando ne hai acquistato uno l'ultima volta per salvare un costo o una ricevuta.",
+		"Indica quando ne hai acquistato uno l'ultima volta per salvare i dettagli dell'acquisto.",
+	'error.productRefTooLong':
+		'Il riferimento del prodotto deve contenere al massimo {max} caratteri.',
 	'error.supplyNeedsActivePet': 'Scegli almeno un animale non archiviato.',
 	'error.purchaseFailed': "Non è stato possibile salvare l'acquisto. Riprova.",
+	'error.purchaseSaveUnconfirmed':
+		"Non è stato possibile confermare il salvataggio. I dati inseriti sono ancora qui, ma controlla lo storico di questa scorta in un'altra scheda prima di riprovare, nel caso sia andato a buon fine.",
+	'error.purchaseHasReceipt':
+		'Nel frattempo a questo acquisto è stata aggiunta una ricevuta. Le altre modifiche sono ancora qui: salva di nuovo per conservarle.',
 	'error.supplySaveFailed': 'Non è stato possibile salvare la scorta. Riprova.',
 	'supply.countLeft': 'rimangono {count} {unit}',
 	'supply.countLeftNoUnit': 'rimangono {count}',
@@ -1802,7 +1808,12 @@ const messages = {
 	'page.supplies.eventForPet': 'per {name}',
 	'page.supplies.eventBy': 'da {name}',
 	'page.supplies.receipt': 'Ricevuta',
+	'page.supplies.productRefShort': 'Rif. {ref}',
+	'page.supplies.productRefNote': 'Riferimento del prodotto: {ref}',
 	'page.supplies.receiptTitle': 'Ricevuta: {name}',
+	'page.supplies.editPurchase': 'Modifica acquisto',
+	'page.supplies.editPurchaseHint':
+		'La data e la quantità non si possono cambiare qui. Se elimini questo acquisto e lo registri di nuovo, conterà per gli animali che usano la scorta adesso e la ricevuta andrà aggiunta di nuovo.',
 	'page.supplies.deleteEvent': 'Elimina dallo storico',
 	'page.supplies.deletePurchaseConfirm':
 		'Eliminare questo acquisto dallo storico? La sua quantità viene tolta dal totale. Una ricevuta resta nella pagina Documenti.',
@@ -1832,7 +1843,7 @@ const messages = {
 		'Il conto alla rovescia parte da questa data. Lasciala vuota se non ne hai ancora comprata una.',
 	'page.supplies.startingStock': 'Scorta iniziale',
 	'page.supplies.startingStockHint':
-		'Salvata come primo acquisto. Costo e ricevuta sono facoltativi.',
+		'Salvata come primo acquisto. Costo, negozio, riferimento del prodotto e ricevuta sono facoltativi.',
 	'page.supplies.labelBoughtOn': 'Acquistato il',
 	'page.supplies.labelExpiresOn': 'Scade il',
 	'page.supplies.labelPets': 'Per',
@@ -1853,6 +1864,8 @@ const messages = {
 	'page.supplies.labelCost': 'Costo ({currency})',
 	'page.supplies.labelNewExpiry': 'Nuova data di scadenza',
 	'page.supplies.newExpiryHint': 'Sostituisce la data di scadenza attuale.',
+	'page.supplies.labelMerchant': 'Negozio',
+	'page.supplies.labelProductRef': 'Riferimento del prodotto',
 	'page.supplies.labelReceipt': 'Ricevuta',
 	'page.supplies.receiptHint': 'Una foto o un PDF. Viene salvata anche nella pagina Documenti.',
 	'page.supplies.receiptFor': 'Salva la ricevuta per',
@@ -1962,7 +1975,7 @@ const messages = {
 	'error.expenseMerchantTooLong': 'Il nome del negozio deve contenere al massimo {max} caratteri.',
 	'error.expenseNeedsActivePet': 'Scegli almeno un animale non archiviato.',
 	'error.expenseCurrencyChanged':
-		'La valuta della famiglia è cambiata mentre questo modulo era aperto. Controlla gli importi e salva di nuovo.',
+		"La valuta di questo costo è cambiata. Controlla l'importo e salva di nuovo.",
 	'error.expenseSaveFailed': 'Non è stato possibile salvare la spesa. Riprova.',
 	'error.expenseSaveUnconfirmed':
 		'Non è stato possibile confermare il salvataggio. I dati inseriti sono ancora qui, ma controlla la pagina Spese prima di riprovare, nel caso sia andato a buon fine.',

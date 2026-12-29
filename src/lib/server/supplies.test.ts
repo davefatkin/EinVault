@@ -3,6 +3,7 @@ import { eq } from 'drizzle-orm';
 import { db, schema } from '#lib/server/db/index.js';
 import { addDaysYmd, localDateISO } from '#lib/date.js';
 import { isLowStock } from '#lib/supplies.js';
+import { MAX_NOTE_LEN } from '#lib/textLimits.js';
 import { logDose } from './medications';
 import {
 	applyDoseStock,
@@ -12,6 +13,11 @@ import {
 	updateSupply,
 	deleteSupply,
 	logPurchase,
+	getPurchase,
+	lastPurchaseStore,
+	updatePurchase,
+	listSupplyEvents,
+	parsePurchaseStore,
 	correctCount,
 	deleteSupplyEvent,
 	replayDurationStock,
@@ -117,6 +123,8 @@ function purchase(
 				documentId: null,
 				companionId: null,
 				note: null,
+				merchant: null,
+				productRef: null,
 				...p
 			},
 			U1,
@@ -194,7 +202,13 @@ describe('insertSupply', () => {
 				[C1],
 				U1,
 				'EUR',
-				{ costMinor: 1999, documentId: 'doc-sup-1', companionId: C1 },
+				{
+					costMinor: 1999,
+					documentId: 'doc-sup-1',
+					companionId: C1,
+					merchant: 'Ganymede',
+					productRef: 'GPS-1'
+				},
 				NOW
 			)
 		);
@@ -205,7 +219,9 @@ describe('insertSupply', () => {
 			costMinor: 1999,
 			currency: 'EUR',
 			documentId: 'doc-sup-1',
-			companionId: C1
+			companionId: C1,
+			merchant: 'Ganymede',
+			productRef: 'GPS-1'
 		});
 		expect(localDateISO(ev.at)).toBe('2026-11-02');
 	});
@@ -463,6 +479,76 @@ describe('logPurchase', () => {
 	});
 });
 
+describe('parsePurchaseStore', () => {
+	const form = (merchant: string, productRef: string) => {
+		const data = new FormData();
+		data.set('merchant', merchant);
+		data.set('productRef', productRef);
+		return data;
+	};
+
+	it('trims, and stores blank as null', () => {
+		expect(parsePurchaseStore(form('  Ganymede  ', '   '))).toEqual({
+			ok: true,
+			value: { merchant: 'Ganymede', productRef: null }
+		});
+		expect(parsePurchaseStore(new FormData())).toEqual({
+			ok: true,
+			value: { merchant: null, productRef: null }
+		});
+	});
+
+	it('takes 200 characters and refuses 201', () => {
+		expect(parsePurchaseStore(form('a'.repeat(200), 'b'.repeat(200))).ok).toBe(true);
+		expect(parsePurchaseStore(form('a'.repeat(201), ''))).toMatchObject({
+			ok: false,
+			error: 'error.expenseMerchantTooLong',
+			vars: { max: 200 }
+		});
+		expect(parsePurchaseStore(form('', 'b'.repeat(201)))).toMatchObject({
+			ok: false,
+			error: 'error.productRefTooLong',
+			vars: { max: 200 }
+		});
+	});
+});
+
+describe('purchase store and reference', () => {
+	it('are listed in the history of a purchase', async () => {
+		const s = await createSupply(input(), [C1], U1);
+		purchase(s, { quantity: 5, merchant: 'Ganymede', productRef: 'GPS-1' });
+		const [event] = await listSupplyEvents(s, 1);
+		expect(event).toMatchObject({ merchant: 'Ganymede', productRef: 'GPS-1' });
+	});
+
+	it('lastPurchaseStore is null for a supply without purchases', async () => {
+		const s = await createSupply(input(), [C1], U1);
+		expect(await lastPurchaseStore(s)).toBeNull();
+	});
+
+	it('lastPurchaseStore finds the newest purchase past 60 later uses', async () => {
+		const s = await createSupply(input(), [C1], U1);
+		purchase(s, { quantity: 100, merchant: 'Ganymede', productRef: 'GPS-1' });
+		const m = await med(s);
+		for (let i = 1; i <= 60; i++) await dose(m, new Date(NOW.getTime() + i * 60_000));
+		expect(await lastPurchaseStore(s)).toEqual({ merchant: 'Ganymede', productRef: 'GPS-1' });
+	});
+
+	it('lastPurchaseStore does not fall back to an older purchase', async () => {
+		const s = await createSupply(input(), [C1], U1);
+		purchase(s, { date: '2026-11-01', quantity: 5, merchant: 'Ganymede', productRef: 'GPS-1' });
+		purchase(s, { quantity: 5 });
+		expect(await lastPurchaseStore(s)).toEqual({ merchant: null, productRef: null });
+	});
+
+	it('lastPurchaseStore takes the one inserted last within the same second', async () => {
+		const s = await createSupply(input(), [C1], U1);
+		purchase(s, { quantity: 5, merchant: 'First', productRef: '1' });
+		purchase(s, { quantity: 5, merchant: 'Second', productRef: '2' });
+		expect(await lastPurchaseStore(s)).toEqual({ merchant: 'Second', productRef: '2' });
+	});
+});
+
 describe('replayDurationStock', () => {
 	const e = (date: string, units: number, addsToStock: boolean) => ({ date, units, addsToStock });
 	it('no purchases', () => {
@@ -521,6 +607,41 @@ describe('replayDurationStock', () => {
 			stockedOn: '2026-12-01',
 			stockedUnits: 3
 		});
+	});
+});
+
+describe('getPurchase / updatePurchase', () => {
+	it('finds a purchase of this supply only', async () => {
+		const s = await createSupply(input({ startingQuantity: 20 }), [C1], U1);
+		const other = await createSupply(input(), [C1], U1);
+		const id = purchase(s, { quantity: 5, costMinor: 1000, currency: 'EUR' });
+		await dose(await med(s));
+		await correctCount(s, 12, U1, null);
+		expect(getPurchase(db, s, id)).toMatchObject({
+			costMinor: 1000,
+			currency: 'EUR',
+			documentId: null
+		});
+		expect(getPurchase(db, other, id)).toBeUndefined();
+		for (const e of (await eventsOf(s)).filter((e) => e.type !== 'purchase'))
+			expect(getPurchase(db, s, e.id)).toBeUndefined();
+	});
+
+	it('writes the details, a currency only with a cost, and leaves the rest', async () => {
+		const s = await createSupply(input(), [C1], U1);
+		const id = purchase(s, { quantity: 5, companionId: C1 });
+		const supply = await supplyRow(s);
+		const [before] = await eventsOf(s);
+		const details = { merchant: 'Ganymede', productRef: 'GPS-1', note: 'vet', costMinor: 500 };
+		const update = (costMinor: number | null) =>
+			db.transaction((tx) =>
+				updatePurchase(tx, id, { ...details, costMinor, currency: 'USD', receipt: null })
+			);
+		update(500);
+		expect(await eventsOf(s)).toEqual([{ ...before, ...details, currency: 'USD' }]);
+		update(null);
+		expect(await eventsOf(s)).toEqual([{ ...before, ...details, costMinor: null }]);
+		expect(await supplyRow(s)).toEqual(supply);
 	});
 });
 
@@ -661,8 +782,8 @@ describe('updateSupply / deleteSupply / getSupplyForCompanion', () => {
 	it('deleting a supply unlinks its medications and Given keeps working', async () => {
 		const s = await createSupply(input({ startingQuantity: 5 }), [C1], U1);
 		const m = await med(s);
-		expect(await deleteSupply(s)).toBe(true);
-		expect(await deleteSupply(s)).toBe(false);
+		expect(await deleteSupply(s, 'en')).toBe(true);
+		expect(await deleteSupply(s, 'en')).toBe(false);
 		const medication = await db.query.medications.findFirst({
 			where: eq(schema.medications.id, m)
 		});
@@ -777,7 +898,7 @@ describe('deleteSupply keeps what was paid', () => {
 		// The pets on the purchase win over the supply's links at delete time.
 		await updateSupply(s, input({ name: 'Kept food', category: 'food' }), [C1]);
 
-		expect(await deleteSupply(s)).toBe(true);
+		expect(await deleteSupply(s, 'en')).toBe(true);
 		const kept = await expensesTitled('Kept food');
 		expect(kept).toHaveLength(1);
 		expect(kept[0]).toMatchObject({
@@ -794,6 +915,45 @@ describe('deleteSupply keeps what was paid', () => {
 		expect(kept[0].companions.map((c) => c.companionId).sort()).toEqual([C1, C2]);
 	});
 
+	it.each([
+		['en', 'Two bags', 'Product reference: GPS-4471\nTwo bags'],
+		['en', null, 'Product reference: GPS-4471'],
+		['de', 'Two bags', 'Produktreferenz: GPS-4471\nTwo bags']
+	] as const)(
+		'keeps the store and puts the reference first in the note (%s, %s)',
+		async (locale, note, kept) => {
+			const name = `Referenced ${locale} ${note}`;
+			const s = await createSupply(input({ name }), [C1], U1);
+			purchase(s, {
+				quantity: 1,
+				costMinor: 100,
+				note,
+				merchant: 'Ganymede',
+				productRef: 'GPS-4471'
+			});
+			expect(await deleteSupply(s, locale)).toBe(true);
+			const [expense] = await expensesTitled(name);
+			expect(expense).toMatchObject({ merchant: 'Ganymede', note: kept });
+		}
+	);
+
+	it('leaves the note alone without a reference', async () => {
+		const s = await createSupply(input({ name: 'No reference' }), [C1], U1);
+		purchase(s, { quantity: 1, costMinor: 100, note: 'Two bags', merchant: 'Ganymede' });
+		expect(await deleteSupply(s, 'en')).toBe(true);
+		const [expense] = await expensesTitled('No reference');
+		expect(expense).toMatchObject({ merchant: 'Ganymede', note: 'Two bags' });
+	});
+
+	it('keeps a full-length note whole after the reference', async () => {
+		const note = 'n'.repeat(MAX_NOTE_LEN);
+		const s = await createSupply(input({ name: 'Long note' }), [C1], U1);
+		purchase(s, { quantity: 1, costMinor: 100, note, productRef: 'GPS-4471' });
+		expect(await deleteSupply(s, 'en')).toBe(true);
+		const [expense] = await expensesTitled('Long note');
+		expect(expense.note).toBe(`Product reference: GPS-4471\n${note}`);
+	});
+
 	it('uses the supply’s links for a purchase with no pets recorded', async () => {
 		const s = await createSupply(input({ name: 'Unrecorded' }), [C2], U1);
 		await db.insert(schema.supplyEvents).values({
@@ -804,7 +964,7 @@ describe('deleteSupply keeps what was paid', () => {
 			costMinor: 500,
 			currency: 'USD'
 		});
-		expect(await deleteSupply(s)).toBe(true);
+		expect(await deleteSupply(s, 'en')).toBe(true);
 		const [kept] = await expensesTitled('Unrecorded');
 		expect(kept.companions.map((c) => c.companionId)).toEqual([C2]);
 	});
@@ -816,7 +976,7 @@ describe('deleteSupply keeps what was paid', () => {
 		copy.failOn = 2;
 		copy.calls = 0;
 		try {
-			await expect(deleteSupply(s)).rejects.toThrow('copy failed');
+			await expect(deleteSupply(s, 'en')).rejects.toThrow('copy failed');
 		} finally {
 			copy.failOn = 0;
 		}
@@ -1161,7 +1321,7 @@ describe('companionHasSupplies', () => {
 		expect(await companionHasSupplies(c)).toBe(false);
 		const id = await createSupply(input({ name: 'Shared' }), [C1, c], U1);
 		expect(await companionHasSupplies(c)).toBe(true);
-		await deleteSupply(id);
+		await deleteSupply(id, 'en');
 		expect(await companionHasSupplies(c)).toBe(false);
 	});
 });

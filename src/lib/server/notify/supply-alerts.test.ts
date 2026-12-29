@@ -278,7 +278,9 @@ describe('produceSupplyAlerts', () => {
 					expiresOn: null,
 					documentId: null,
 					companionId: null,
-					note: null
+					note: null,
+					merchant: null,
+					productRef: null
 				},
 				'adm',
 				NOON
@@ -420,7 +422,9 @@ describe('deliverSupplyAlert / deliverSupplyAlertNtfy', () => {
 					expiresOn: null,
 					documentId: null,
 					companionId: null,
-					note: null
+					note: null,
+					merchant: null,
+					productRef: null
 				},
 				'adm',
 				NOON

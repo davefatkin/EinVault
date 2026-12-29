@@ -1518,6 +1518,11 @@ export function seedDemoIncidents(
 		.run();
 }
 
+/** Where the demo buys food and other everyday things, for supplies and expenses alike. */
+const shop = 'Ganymede Pet Supply';
+/** The vet clinic, as the seller of medical supplies and on vet bills. */
+const clinic = 'Animal Treasure Veterinary';
+
 /**
  * Demo-only supplies. Ein's Carprofen (counted, linked to the medication,
  * running low) and heartworm chews (counted), dog food (duration, warnings
@@ -1612,7 +1617,9 @@ export function seedDemoSupplies(
 				quantityDelta: 14,
 				costMinor: 2400,
 				currency: 'USD',
-				createdBy: spike
+				createdBy: spike,
+				merchant: clinic,
+				productRef: 'ATV-2038'
 			},
 			{
 				id: 'seed-supply-event-heartworm',
@@ -1620,21 +1627,26 @@ export function seedDemoSupplies(
 				type: 'purchase',
 				at: new Date(now - 120 * day),
 				quantityDelta: 6,
-				createdBy: spike
+				createdBy: spike,
+				merchant: clinic,
+				productRef: 'ATV-1187'
 			},
 			{
 				id: 'seed-supply-event-dog-food',
 				supplyId: dogFood,
 				type: 'purchase',
 				at: new Date(now - 12 * day),
-				createdBy: spike
+				createdBy: spike,
+				merchant: shop,
+				productRef: 'GPS-4471'
 			},
 			{
 				id: 'seed-supply-event-poop-bags',
 				supplyId: poopBags,
 				type: 'purchase',
 				at: new Date(now - 20 * day),
-				createdBy: spike
+				createdBy: spike,
+				merchant: shop
 			},
 			{
 				id: 'seed-supply-event-flea',
@@ -1642,7 +1654,8 @@ export function seedDemoSupplies(
 				type: 'purchase',
 				at: new Date(now - 90 * day),
 				quantityDelta: 3,
-				createdBy: spike
+				createdBy: spike,
+				merchant: clinic
 			}
 		])
 		.run();
@@ -1714,7 +1727,7 @@ export function seedDemoSpending(
 		return {
 			id,
 			title,
-			merchant: 'Animal Treasure Veterinary',
+			merchant: clinic,
 			pets: [pet],
 			lines: [['medical', amountMinor]],
 			healthEventId,
@@ -1734,7 +1747,6 @@ export function seedDemoSpending(
 		at: new Date(today.getFullYear(), today.getMonth() - i, 1).getTime()
 	}));
 
-	const shop = 'Ganymede Pet Supply';
 	const bought = (
 		id: string,
 		daysAgo: number,

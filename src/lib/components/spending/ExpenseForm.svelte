@@ -13,7 +13,8 @@
 	import ReceiptField from '#lib/components/ReceiptField.svelte';
 	import ExpenseLines from './ExpenseLines.svelte';
 	import RecordedCosts from './RecordedCosts.svelte';
-	import { t, getLocale, type MessageKey } from '#lib/i18n/index.js';
+	import { t, getLocale } from '#lib/i18n/index.js';
+	import { saveErrorKey } from '#lib/saveError.js';
 	import type { CompanionOption } from '#lib/server/companion-options.js';
 	import type { RecordedCost } from '#lib/server/recorded-costs.js';
 	import {
@@ -77,13 +78,6 @@
 	let errorBox = $state<HTMLElement | null>(null);
 	let formEl = $state<HTMLFormElement | null>(null);
 
-	/** A status that says nothing was saved gets its own message; after any other it may have been. */
-	function saveErrorKey(status: number): MessageKey {
-		if (status === 401 || status === 403) return 'error.expenseSaveSignedOut';
-		if (status === 413) return 'error.expenseFileTooLarge';
-		return 'error.expenseSaveUnconfirmed';
-	}
-
 	// Following a link to the page already open keeps this form, old message and all.
 	afterNavigate(({ type }) => {
 		if (type === 'link' && message) onrestart?.();
@@ -104,7 +98,10 @@
 			if (result.type === 'error') {
 				// update() would swap the page for the error page. When a proxy answered,
 				// only the error itself has the status.
-				message = t(locale, saveErrorKey(result.status ?? result.error.status));
+				message = t(
+					locale,
+					saveErrorKey(result.status ?? result.error.status, 'error.expenseSaveUnconfirmed')
+				);
 			} else {
 				// By default a failure navigates to the action's URL, which has no query,
 				// and the page would load again without what it was opened with.

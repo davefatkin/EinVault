@@ -3,18 +3,20 @@ import type { Actions, PageServerLoad } from './$types';
 import { t } from '#lib/i18n/index.js';
 import { localDateISO } from '#lib/date.js';
 import { getAppSettings } from '#lib/server/app-settings.js';
+import { listMerchants } from '#lib/server/expenses.js';
 import {
 	correctCount,
 	deleteSupply,
 	deleteSupplyEvent,
 	getSupplyForCompanion,
+	lastPurchaseStore,
 	listSupplyEvents,
 	listSupplyMedications,
 	loadSupplyStates,
 	parseAmount,
 	toSupplySummary
 } from '#lib/server/supplies.js';
-import { purchaseAction, supplyOwnerOnly } from '#lib/server/supply-actions.js';
+import { editPurchaseAction, purchaseAction, supplyOwnerOnly } from '#lib/server/supply-actions.js';
 import { exceedsLen } from '#lib/server/validation.js';
 import { MAX_NOTE_LEN } from '#lib/textLimits.js';
 import { MAX_SUPPLY_QUANTITY } from '#lib/supplies.js';
@@ -38,10 +40,12 @@ export const load: PageServerLoad = async ({ params, locals, parent, url }) => {
 		Math.max(1, Math.floor(Number(url.searchParams.get('history')) || 1)),
 		MAX_EVENT_PAGES
 	);
-	const [events, { currency }, medications] = await Promise.all([
+	const [events, { currency }, medications, merchants, lastStore] = await Promise.all([
 		listSupplyEvents(state.id, pages * EVENT_PAGE + 1),
 		getAppSettings(),
-		listSupplyMedications(state.id, today)
+		listSupplyMedications(state.id, today),
+		listMerchants(),
+		lastPurchaseStore(state.id)
 	]);
 	return {
 		companion,
@@ -57,12 +61,15 @@ export const load: PageServerLoad = async ({ params, locals, parent, url }) => {
 		// At the cap there is no next page, so "Show more" goes away.
 		moreEvents: events.length > pages * EVENT_PAGE && pages < MAX_EVENT_PAGES ? pages + 1 : null,
 		currency,
+		merchants,
+		lastStore,
 		today
 	};
 };
 
 export const actions: Actions = {
 	purchase: purchaseAction,
+	editPurchase: editPurchaseAction,
 
 	correct: async ({ request, params, locals }) => {
 		const denied = await supplyOwnerOnly(locals, params.companionId, params.id);
@@ -97,7 +104,7 @@ export const actions: Actions = {
 	delete: async ({ params, locals }) => {
 		const denied = await supplyOwnerOnly(locals, params.companionId, params.id);
 		if (denied) return denied;
-		if (!(await deleteSupply(params.id)))
+		if (!(await deleteSupply(params.id, locals.locale)))
 			return fail(404, { error: t(locals.locale, 'error.supplyNotFound') });
 		redirect(303, `/${params.companionId}/supplies`);
 	}

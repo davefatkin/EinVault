@@ -1785,11 +1785,15 @@ const messages = {
 	'error.supplyEventNotFound': 'Záznam v historii nenalezen.',
 	'error.invalidPurchaseQuantity': 'Zadejte množství větší než 0.',
 	'error.invalidCost': 'Zadejte platnou cenu.',
-	'error.purchaseNeedsStock':
-		'Pro uložení ceny nebo účtenky zadejte počáteční množství větší než 0.',
-	'error.purchaseNeedsDate': 'Pro uložení ceny nebo účtenky zadejte datum posledního nákupu.',
+	'error.purchaseNeedsStock': 'Pro uložení údajů o nákupu zadejte počáteční množství větší než 0.',
+	'error.purchaseNeedsDate': 'Pro uložení údajů o nákupu zadejte datum posledního nákupu.',
+	'error.productRefTooLong': 'Kód produktu může mít maximálně {max} znaků.',
 	'error.supplyNeedsActivePet': 'Vyberte alespoň jednoho mazlíčka, který není archivovaný.',
 	'error.purchaseFailed': 'Nákup se nepodařilo uložit. Zkuste to znovu.',
+	'error.purchaseSaveUnconfirmed':
+		'Uložení se nepodařilo potvrdit. Zadané údaje tu zůstaly, ale než to zkusíte znovu, podívejte se na jiné kartě do historie této zásoby, jestli se nákup přece jen neuložil.',
+	'error.purchaseHasReceipt':
+		'Tento nákup už mezitím účtenku má. Vaše ostatní změny tu zůstaly. Uložte znovu, aby se zachovaly.',
 	// Supplies
 	'error.supplySaveFailed': 'Zásobu se nepodařilo uložit. Zkuste to znovu.',
 	'supply.countLeft': 'Zbývá {count} {unit}',
@@ -1838,7 +1842,12 @@ const messages = {
 	'page.supplies.eventForPet': 'pro: {name}',
 	'page.supplies.eventBy': 'zapsal(a) {name}',
 	'page.supplies.receipt': 'Účtenka',
+	'page.supplies.productRefShort': 'Kód: {ref}',
+	'page.supplies.productRefNote': 'Kód produktu: {ref}',
 	'page.supplies.receiptTitle': 'Účtenka: {name}',
+	'page.supplies.editPurchase': 'Upravit nákup',
+	'page.supplies.editPurchaseHint':
+		'Datum a množství tady změnit nelze. Pokud tento nákup smažete a zapíšete znovu, započítá se mazlíčkům, kteří zásobu používají teď, a účtenku bude potřeba přidat znovu.',
 	'page.supplies.deleteEvent': 'Smazat z historie',
 	'page.supplies.deletePurchaseConfirm':
 		'Smazat tento nákup z historie? Jeho množství se odečte od aktuálního stavu. Účtenka zůstane na stránce Dokumenty.',
@@ -1866,7 +1875,8 @@ const messages = {
 	'page.supplies.firstPurchaseHint':
 		'Odpočet začíná tímto datem. Ponechte prázdné, pokud jste položku ještě nekoupili.',
 	'page.supplies.startingStock': 'Počáteční zásoba',
-	'page.supplies.startingStockHint': 'Uloženo jako první nákup. Cena a účtenka jsou volitelné.',
+	'page.supplies.startingStockHint':
+		'Uloženo jako první nákup. Cena, obchod, kód produktu a účtenka jsou volitelné.',
 	'page.supplies.labelBoughtOn': 'Koupeno dne',
 	'page.supplies.labelExpiresOn': 'Datum expirace',
 	'page.supplies.labelPets': 'Pro',
@@ -1887,6 +1897,8 @@ const messages = {
 	'page.supplies.labelCost': 'Cena ({currency})',
 	'page.supplies.labelNewExpiry': 'Nové datum expirace',
 	'page.supplies.newExpiryHint': 'Nahradí aktuální datum expirace.',
+	'page.supplies.labelMerchant': 'Obchod',
+	'page.supplies.labelProductRef': 'Kód produktu',
 	'page.supplies.labelReceipt': 'Účtenka',
 	'page.supplies.receiptHint': 'Fotografie nebo PDF. Uloží se také na stránku Dokumenty.',
 	'page.supplies.receiptFor': 'Uložit účtenku k mazlíčkovi',
@@ -1995,7 +2007,7 @@ const messages = {
 	'error.expenseMerchantTooLong': 'Název obchodu může mít maximálně {max} znaků.',
 	'error.expenseNeedsActivePet': 'Vyberte alespoň jednoho mazlíčka, který není archivovaný.',
 	'error.expenseCurrencyChanged':
-		'Měna domácnosti se změnila, zatímco byl tento formulář otevřený. Zkontrolujte částky a uložte znovu.',
+		'Měna těchto nákladů se změnila. Zkontrolujte částku a uložte znovu.',
 	'error.expenseSaveFailed': 'Výdaj se nepodařilo uložit. Zkuste to znovu.',
 	'error.expenseSaveUnconfirmed':
 		'Uložení se nepodařilo potvrdit. Zadané údaje tu zůstaly, ale než to zkusíte znovu, podívejte se na stránku Výdaje, jestli se výdaj přece jen neuložil.',

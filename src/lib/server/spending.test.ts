@@ -99,6 +99,10 @@ describe('loadSpendingEntries', () => {
 		const id = await expense(['s1']);
 		await supply('sup-s1', ['s1']);
 		await purchase('ev-s1', 'sup-s1', ['s1']);
+		await db
+			.update(schema.supplyEvents)
+			.set({ merchant: 'Ganymede' })
+			.where(eq(schema.supplyEvents.id, 'ev-s1'));
 		await purchase('ev-s1-null', 'sup-s1', ['s1'], null);
 		await purchase('ev-s1-zero', 'sup-s1', ['s1'], 0);
 		await db.insert(schema.supplyEvents).values({
@@ -132,7 +136,7 @@ describe('loadSpendingEntries', () => {
 			key: 'supply:ev-s1',
 			source: 'supply',
 			title: 'Kibble',
-			merchant: null,
+			merchant: 'Ganymede',
 			date: '2026-05-02',
 			createdAt: new Date(2026, 4, 2, 12).getTime(),
 			currency: 'USD',

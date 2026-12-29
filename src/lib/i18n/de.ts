@@ -1762,11 +1762,16 @@ const messages = {
 	'error.invalidPurchaseQuantity': 'Gib eine Menge über 0 ein.',
 	'error.invalidCost': 'Gib einen gültigen Betrag ein.',
 	'error.purchaseNeedsStock':
-		'Gib einen Anfangsbestand über 0 an, um Kosten oder einen Beleg zu speichern.',
+		'Gib einen Anfangsbestand über 0 an, um die Kaufangaben zu speichern.',
 	'error.purchaseNeedsDate':
-		'Gib an, wann du zuletzt eines gekauft hast, um Kosten oder einen Beleg zu speichern.',
+		'Gib an, wann du zuletzt eines gekauft hast, um die Kaufangaben zu speichern.',
+	'error.productRefTooLong': 'Die Produktreferenz darf höchstens {max} Zeichen lang sein.',
 	'error.supplyNeedsActivePet': 'Wähle mindestens ein Tier, das nicht archiviert ist.',
 	'error.purchaseFailed': 'Der Kauf konnte nicht gespeichert werden. Versuch es noch einmal.',
+	'error.purchaseSaveUnconfirmed':
+		'Das Speichern konnte nicht bestätigt werden. Deine Eingaben sind noch da. Sieh aber in einem anderen Tab im Verlauf dieses Vorrats nach, bevor du es noch einmal versuchst, falls es doch geklappt hat.',
+	'error.purchaseHasReceipt':
+		'Dieser Kauf hat inzwischen einen Beleg. Deine anderen Änderungen sind noch da. Speichere erneut, um sie zu behalten.',
 	'error.supplySaveFailed': 'Der Vorrat konnte nicht gespeichert werden. Versuch es noch einmal.',
 	'supply.countLeft': 'noch {count} {unit}',
 	'supply.countLeftNoUnit': 'noch {count}',
@@ -1814,7 +1819,12 @@ const messages = {
 	'page.supplies.eventForPet': 'für {name}',
 	'page.supplies.eventBy': 'von {name}',
 	'page.supplies.receipt': 'Beleg',
+	'page.supplies.productRefShort': 'Ref. {ref}',
+	'page.supplies.productRefNote': 'Produktreferenz: {ref}',
 	'page.supplies.receiptTitle': 'Beleg: {name}',
+	'page.supplies.editPurchase': 'Kauf bearbeiten',
+	'page.supplies.editPurchaseHint':
+		'Datum und Menge lassen sich hier nicht ändern. Wenn du diesen Kauf löschst und neu erfasst, zählt er für die Tiere, die den Vorrat jetzt nutzen, und der Beleg muss neu hinzugefügt werden.',
 	'page.supplies.deleteEvent': 'Aus dem Verlauf löschen',
 	'page.supplies.deletePurchaseConfirm':
 		'Diesen Kauf aus dem Verlauf löschen? Seine Menge wird vom Bestand abgezogen. Ein Beleg bleibt auf der Dokumente-Seite.',
@@ -1845,7 +1855,7 @@ const messages = {
 		'Der Countdown startet an diesem Datum. Lass es leer, wenn du noch keine gekauft hast.',
 	'page.supplies.startingStock': 'Anfangsbestand',
 	'page.supplies.startingStockHint':
-		'Wird als erster Kauf gespeichert. Kosten und Beleg sind optional.',
+		'Wird als erster Kauf gespeichert. Preis, Geschäft, Produktreferenz und Beleg sind optional.',
 	'page.supplies.labelBoughtOn': 'Gekauft am',
 	'page.supplies.labelExpiresOn': 'Läuft ab am',
 	'page.supplies.labelPets': 'Für',
@@ -1866,6 +1876,8 @@ const messages = {
 	'page.supplies.labelCost': 'Preis ({currency})',
 	'page.supplies.labelNewExpiry': 'Neues Ablaufdatum',
 	'page.supplies.newExpiryHint': 'Ersetzt das bisherige Ablaufdatum.',
+	'page.supplies.labelMerchant': 'Geschäft',
+	'page.supplies.labelProductRef': 'Produktreferenz',
 	'page.supplies.labelReceipt': 'Beleg',
 	'page.supplies.receiptHint':
 		'Ein Foto oder PDF. Es wird auch auf der Dokumente-Seite gespeichert.',
@@ -1977,7 +1989,7 @@ const messages = {
 	'error.expenseMerchantTooLong': 'Der Name des Geschäfts darf höchstens {max} Zeichen lang sein.',
 	'error.expenseNeedsActivePet': 'Wähle mindestens ein Tier, das nicht archiviert ist.',
 	'error.expenseCurrencyChanged':
-		'Die Währung des Haushalts wurde geändert, während dieses Formular offen war. Prüfe die Beträge und speichere erneut.',
+		'Die Währung für diese Kosten hat sich geändert. Prüfe den Betrag und speichere erneut.',
 	'error.expenseSaveFailed': 'Die Ausgabe konnte nicht gespeichert werden. Versuch es noch einmal.',
 	'error.expenseSaveUnconfirmed':
 		'Das Speichern konnte nicht bestätigt werden. Deine Eingaben sind noch da. Sieh aber auf der Ausgaben-Seite nach, bevor du es noch einmal versuchst, falls es doch geklappt hat.',

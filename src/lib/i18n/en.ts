@@ -1725,10 +1725,15 @@ const messages = {
 	'error.supplyEventNotFound': 'History entry not found.',
 	'error.invalidPurchaseQuantity': 'Enter a quantity above 0.',
 	'error.invalidCost': 'Enter a valid cost.',
-	'error.purchaseNeedsStock': 'Enter a starting count above 0 to save a cost or receipt.',
-	'error.purchaseNeedsDate': 'Enter when you last bought one to save a cost or receipt.',
+	'error.purchaseNeedsStock': 'Enter a starting count above 0 to save the purchase details.',
+	'error.purchaseNeedsDate': 'Enter when you last bought one to save the purchase details.',
+	'error.productRefTooLong': 'Keep the product reference to {max} characters or fewer.',
 	'error.supplyNeedsActivePet': "Choose at least one pet that isn't archived.",
 	'error.purchaseFailed': "The purchase couldn't be saved. Try again.",
+	'error.purchaseSaveUnconfirmed':
+		"Couldn't confirm the save. What you entered is still here, but check this supply's history in another tab before trying again, in case it went through.",
+	'error.purchaseHasReceipt':
+		'This purchase has a receipt by now. Your other changes are still here, so save again to keep them.',
 	// Supplies
 	'error.supplySaveFailed': "The supply couldn't be saved. Try again.",
 	'supply.countLeft': '{count} {unit} left',
@@ -1776,7 +1781,12 @@ const messages = {
 	'page.supplies.eventForPet': 'for {name}',
 	'page.supplies.eventBy': 'by {name}',
 	'page.supplies.receipt': 'Receipt',
+	'page.supplies.productRefShort': 'Ref. {ref}',
+	'page.supplies.productRefNote': 'Product reference: {ref}',
 	'page.supplies.receiptTitle': 'Receipt: {name}',
+	'page.supplies.editPurchase': 'Edit purchase',
+	'page.supplies.editPurchaseHint':
+		"The date and quantity can't be changed here. If you delete this purchase and log it again, it counts for the pets using the supply now, and its receipt has to be added again.",
 	'page.supplies.deleteEvent': 'Delete from history',
 	'page.supplies.deletePurchaseConfirm':
 		'Delete this purchase from the history? Its quantity comes off the count. A receipt stays on the Documents page.',
@@ -1805,7 +1815,7 @@ const messages = {
 		"The countdown starts on this date. Leave it empty if you haven't bought one yet.",
 	'page.supplies.startingStock': 'Starting stock',
 	'page.supplies.startingStockHint':
-		'Saved as the first purchase. The cost and receipt are optional.',
+		'Saved as the first purchase. Its cost, store, product reference and receipt are optional.',
 	'page.supplies.labelBoughtOn': 'Bought on',
 	'page.supplies.labelExpiresOn': 'Expires on',
 	'page.supplies.labelPets': 'For',
@@ -1826,6 +1836,8 @@ const messages = {
 	'page.supplies.labelCost': 'Cost ({currency})',
 	'page.supplies.labelNewExpiry': 'New expiry date',
 	'page.supplies.newExpiryHint': 'Replaces the current expiry date.',
+	'page.supplies.labelMerchant': 'Store',
+	'page.supplies.labelProductRef': 'Product reference',
 	'page.supplies.labelReceipt': 'Receipt',
 	'page.supplies.receiptHint': 'A photo or PDF. It is also saved on the Documents page.',
 	'page.supplies.receiptFor': 'Save the receipt under',
@@ -1931,7 +1943,7 @@ const messages = {
 	'error.expenseMerchantTooLong': 'Keep the store name to {max} characters or fewer.',
 	'error.expenseNeedsActivePet': "Choose at least one pet that isn't archived.",
 	'error.expenseCurrencyChanged':
-		'The household currency changed while this form was open. Check the amounts and save again.',
+		'The currency for this cost has changed. Check the amount and save again.',
 	'error.expenseSaveFailed': "Couldn't save the expense. Try again.",
 	'error.expenseSaveUnconfirmed':
 		"Couldn't confirm the save. What you entered is still here, but check the Spending page before trying again, in case it went through.",
