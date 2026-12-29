@@ -257,6 +257,18 @@ describe('refreshDemoContent', () => {
 		expect(new Set(doses.map((d) => d.source))).toEqual(new Set(['manual', 'reminder']));
 	});
 
+	it('gives every demo supply purchase a store, and some a product reference', async () => {
+		const { ensureDemoUsers, refreshDemoContent } = await import('#lib/server/db/demo-seed.js');
+		await ensureDemoUsers(db);
+		refreshDemoContent(db, true, DATA_DIR);
+		const purchases = await db.query.supplyEvents.findMany({
+			where: (e, { eq }) => eq(e.type, 'purchase')
+		});
+		expect(purchases.length).toBeGreaterThan(0);
+		for (const purchase of purchases) expect(purchase.merchant).toBeTruthy();
+		expect(purchases.filter((p) => p.productRef).length).toBeGreaterThanOrEqual(3);
+	});
+
 	it('refuses to run when demoMode is false (fail closed)', async () => {
 		const { refreshDemoContent } = await import('#lib/server/db/demo-seed.js');
 		expect(() => refreshDemoContent(db, false, DATA_DIR)).toThrow(/DEMO_MODE/);
