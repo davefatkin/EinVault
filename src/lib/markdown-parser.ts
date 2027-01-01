@@ -24,6 +24,9 @@ export function createMarkdown(mutate?: (md: Parser) => void) {
 
 	md.renderer.rules.image = () => '';
 
+	// The default percent-decodes the text of bare links, which can break them.
+	md.normalizeLinkText = (url) => url;
+
 	const builtinValidateLink = md.validateLink;
 	md.validateLink = (url) => {
 		if (!builtinValidateLink(url)) return false;

@@ -69,10 +69,19 @@ describe('markdownToPlainText', () => {
 		expect(markdownToPlainText('<http://münchen.de>')).toBe('http://münchen.de');
 	});
 
-	it('does not decode spaces or control characters into an autolinked url', () => {
-		for (const code of ['%20', '%00', '%1B', '%7F', '%E2%80%AE']) {
-			const url = `https://x.example/a${code}b`;
-			expect(markdownToPlainText(url)).toBe(url);
+	it('prints autolinks exactly as typed', () => {
+		const inputs = [
+			'https://x.example/caf%E9',
+			'https://x.example/a%20b',
+			'https://x.example/a%22b%3Cc%3Ed',
+			'https://x.example/?q=%FF%FE',
+			'see https://x.example/a%20b now'
+		];
+		for (const code of ['%00', '%1B', '%7F', '%E2%80%AE']) {
+			inputs.push(`https://x.example/a${code}b`);
+		}
+		for (const input of inputs) {
+			expect(markdownToPlainText(input)).toBe(input);
 		}
 	});
 

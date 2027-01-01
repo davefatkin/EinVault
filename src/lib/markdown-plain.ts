@@ -41,16 +41,9 @@ function inline(tokens: Token[]): string {
 				break;
 			case 'link_close': {
 				const link = links.pop();
-				if (!link) break;
+				if (!link || link.token.info === 'auto') break;
 				const href = String(link.token.attrGet('href') ?? '');
-				const text = out.slice(link.start);
-				if (link.token.info !== 'auto') {
-					if (text !== href) out += ` (${href})`;
-				} else if (/[\s\p{C}]/u.test(text)) {
-					// Autolink text is percent-decoded: a space would cut the URL short, and
-					// control characters do not belong in a calendar entry.
-					out = out.slice(0, link.start) + href;
-				}
+				if (out.slice(link.start) !== href) out += ` (${href})`;
 				break;
 			}
 			default:

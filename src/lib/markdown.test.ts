@@ -48,6 +48,11 @@ describe('renderMarkdown', () => {
 			'https://x.test/a?b=1&c=2',
 			'<p><a href="https://x.test/a?b=1&amp;c=2">https://x.test/a?b=1&amp;c=2</a></p>\n'
 		],
+		[
+			'bare URLs show as typed',
+			'https://x.test/caf%E9',
+			'<p><a href="https://x.test/caf%E9">https://x.test/caf%E9</a></p>\n'
+		],
 		['email addresses link', 'a@b.com', '<p><a href="mailto:a@b.com">a@b.com</a></p>\n'],
 		['bare www stays text', 'www.example.com', '<p>www.example.com</p>\n'],
 		['file names stay text', 'see readme.md', '<p>see readme.md</p>\n'],
