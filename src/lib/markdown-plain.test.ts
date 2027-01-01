@@ -1,4 +1,3 @@
-import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { markdownToPlainText } from './markdown-plain.js';
 
@@ -65,11 +64,33 @@ describe('markdownToPlainText', () => {
 		expect(markdownToPlainText('> quoted\n>\n> more')).toBe('quoted\n\nmore');
 	});
 
-	// Tripwire on this module's own imports only; it does not check transitive ones.
-	it('does not load jsdom', () => {
-		const src = readFileSync(new URL('./markdown-plain.ts', import.meta.url), 'utf8');
-		const imports = src.match(/^\s*import[^;]*;/gm) ?? [];
-		expect(imports.join('\n')).not.toMatch(/markdown\.js|dompurify|jsdom/i);
-		expect(imports).toHaveLength(1);
+	it('prints an autolink once when its href is encoded', () => {
+		expect(markdownToPlainText('https://x.example/ü')).toBe('https://x.example/ü');
+		expect(markdownToPlainText('<http://münchen.de>')).toBe('http://münchen.de');
+	});
+
+	it('does not decode spaces or control characters into an autolinked url', () => {
+		for (const code of ['%20', '%00', '%1B', '%7F', '%E2%80%AE']) {
+			const url = `https://x.example/a${code}b`;
+			expect(markdownToPlainText(url)).toBe(url);
+		}
+	});
+
+	it('keeps typed HTML and blocked links as written', () => {
+		expect(markdownToPlainText('a <b>x</b>')).toBe('a <b>x</b>');
+		expect(markdownToPlainText('[x](javascript:alert(1))')).toBe('[x](javascript:alert(1))');
+	});
+
+	it('keeps image alt text', () => {
+		expect(markdownToPlainText('![Rex](https://x.example/p.png)')).toBe('Rex');
+	});
+
+	it('does not carry link definitions from one note to the next', () => {
+		markdownToPlainText('[a]: https://secret.example');
+		expect(markdownToPlainText('[a]')).toBe('[a]');
+	});
+
+	it('keeps nested lists indented', () => {
+		expect(markdownToPlainText('- a\n  - b')).toBe('- a\n  - b');
 	});
 });

@@ -1,102 +1,107 @@
-import { Marked, type Token, type Tokens } from 'marked';
+import type { Token } from 'markdown-it';
+import { markdown } from '#lib/markdown-parser.js';
 
-// Standalone on purpose: the HTML renderer pulls in a DOM-based sanitizer the
-// calendar feed has no need for. Options mirror it so notes tokenize the way
-// the app renders them.
-const marked = new Marked({ gfm: true, breaks: true });
+// Reads notes with the same parser as the pages, so the feed and the app agree.
 
-const ENTITIES: Record<string, string> = {
-	'&amp;': '&',
-	'&lt;': '<',
-	'&gt;': '>',
-	'&quot;': '"',
-	'&#39;': "'",
-	'&nbsp;': ' '
-};
-
-function decode(text: string): string {
-	return text.replace(/&(?:amp|lt|gt|quot|#39|nbsp);/g, (m) => ENTITIES[m]);
+interface Node {
+	token: Token;
+	children: Node[];
 }
 
-function inline(tokens: Token[] | undefined, fallback = ''): string {
-	if (!tokens) return decode(fallback);
+// markdown-it returns a flat list where `nesting` opens (1) and closes (-1) containers.
+function tree(tokens: Token[]): Node[] {
+	const root: Node[] = [];
+	const stack = [root];
+	for (const token of tokens) {
+		if (token.nesting === -1) {
+			stack.pop();
+			continue;
+		}
+		const node: Node = { token, children: [] };
+		stack[stack.length - 1].push(node);
+		if (token.nesting === 1) stack.push(node.children);
+	}
+	return root;
+}
+
+function inline(tokens: Token[]): string {
 	let out = '';
+	const links: { token: Token; start: number }[] = [];
 	for (const t of tokens) {
 		switch (t.type) {
-			case 'html':
-			case 'tag':
-				break;
-			case 'br':
+			case 'softbreak':
+			case 'hardbreak':
 				out += '\n';
 				break;
-			case 'codespan':
-				out += decode((t as Tokens.Codespan).text);
-				break;
-			case 'link': {
-				const link = t as Tokens.Link;
-				const text = inline(link.tokens, link.text);
-				const bare = [link.href, `http://${text}`, `https://${text}`, `mailto:${text}`];
-				out +=
-					text === link.href || bare.slice(1).includes(link.href) ? text : `${text} (${link.href})`;
-				break;
-			}
 			case 'image':
-				out += decode((t as Tokens.Image).text);
+				out += inline(t.children ?? []);
 				break;
-			default: {
-				const nested = (t as { tokens?: Token[] }).tokens;
-				out += inline(nested, (t as { text?: string }).text ?? '');
+			case 'link_open':
+				links.push({ token: t, start: out.length });
+				break;
+			case 'link_close': {
+				const link = links.pop();
+				if (!link) break;
+				const href = String(link.token.attrGet('href') ?? '');
+				const text = out.slice(link.start);
+				if (link.token.info !== 'auto') {
+					if (text !== href) out += ` (${href})`;
+				} else if (/[\s\p{C}]/u.test(text)) {
+					// Autolink text is percent-decoded: a space would cut the URL short, and
+					// control characters do not belong in a calendar entry.
+					out = out.slice(0, link.start) + href;
+				}
+				break;
 			}
+			default:
+				out += t.content;
 		}
 	}
 	return out;
 }
 
-function list(token: Tokens.List): string {
-	const start = typeof token.start === 'number' ? token.start : 1;
-	return token.items
+function list({ token, children }: Node): string {
+	const ordered = token.type === 'ordered_list_open';
+	const start = Number(token.attrGet('start') ?? 1);
+	return children
 		.map((item, i) => {
-			const body = blocks(item.tokens, '\n').replace(/\n/g, '\n  ');
-			const box = item.task ? (item.checked ? '[x] ' : '[ ] ') : '';
-			return `${token.ordered ? `${start + i}.` : '-'} ${box}${body}`;
+			const body = blocks(item.children, '\n').replace(/\n/g, '\n  ');
+			return `${ordered ? `${start + i}.` : '-'} ${body}`;
 		})
 		.join('\n');
 }
 
-function blocks(tokens: Token[], separator: string): string {
-	const parts: string[] = [];
-	for (const t of tokens) {
-		let text = '';
-		switch (t.type) {
-			case 'space':
-			case 'hr':
-			case 'html':
-				break;
-			case 'list':
-				text = list(t as Tokens.List);
-				break;
-			case 'code':
-				text = (t as Tokens.Code).text;
-				break;
-			case 'blockquote':
-				text = blocks((t as Tokens.Blockquote).tokens, '\n\n');
-				break;
-			case 'table': {
-				const table = t as Tokens.Table;
-				const rows = [table.header, ...table.rows];
-				text = rows.map((row) => row.map((c) => inline(c.tokens, c.text)).join(' | ')).join('\n');
-				break;
-			}
-			default:
-				text = inline((t as { tokens?: Token[] }).tokens, (t as { text?: string }).text ?? '');
-		}
-		text = text.trim();
-		if (text) parts.push(text);
+function table(sections: Node[]): string {
+	return sections
+		.flatMap((section) => section.children)
+		.map((row) => row.children.map((cell) => blocks(cell.children, '')).join(' | '))
+		.join('\n');
+}
+
+function block(node: Node): string {
+	const { token, children } = node;
+	switch (token.type) {
+		case 'inline':
+			return inline(token.children ?? []);
+		case 'bullet_list_open':
+		case 'ordered_list_open':
+			return list(node);
+		case 'table_open':
+			return table(children);
+		default:
+			// Containers join their children; leaves such as code hold `content`.
+			return token.nesting === 1 ? blocks(children, '\n\n') : token.content;
 	}
-	return parts.join(separator);
+}
+
+function blocks(nodes: Node[], separator: string): string {
+	return nodes
+		.map((node) => block(node).trim())
+		.filter(Boolean)
+		.join(separator);
 }
 
 /** Render markdown notes as plain text suitable for an ICS DESCRIPTION. */
 export function markdownToPlainText(md: string): string {
-	return blocks(marked.lexer(md), '\n\n').trim();
+	return blocks(tree(markdown.parse(md)), '\n\n').replace(/\u00a0/g, ' ');
 }

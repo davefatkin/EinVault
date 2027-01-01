@@ -1,6 +1,7 @@
 import { describe, it, expect, beforeEach, vi } from 'vitest';
 import { eq } from 'drizzle-orm';
 import { db, schema } from '#lib/server/db/index.js';
+import { markdownToPlainText } from '#lib/markdown-plain.js';
 import { getCalendarItems, feedDetailsFor } from './calendar';
 
 vi.mock(
@@ -11,6 +12,17 @@ vi.mock(
 			has: () => true
 		})
 );
+
+// markdown-it has no known input that throws, so one is faked for the fallback test.
+vi.mock('#lib/markdown-plain.js', async (importOriginal) => {
+	const actual = await importOriginal<typeof import('#lib/markdown-plain.js')>();
+	return {
+		markdownToPlainText: vi.fn((md: string) => {
+			if (md === 'cannot parse') throw new Error('cannot parse');
+			return actual.markdownToPlainText(md);
+		})
+	};
+});
 
 const MEMBER = { id: 'm1', role: 'member' as const };
 const NOW = new Date('2026-06-15T12:00:00Z');
@@ -460,10 +472,11 @@ describe('getCalendarItems details', () => {
 	it('keeps the feed when one note cannot be parsed', async () => {
 		await db
 			.update(schema.healthEvents)
-			.set({ notes: '>'.repeat(3000) })
+			.set({ notes: 'cannot parse' })
 			.where(eq(schema.healthEvents.id, 'hd1'));
 		const items = await getCalendarItems(MEMBER, { ...FILTERS, details: true });
-		expect(byUid(items, 'health-hd1@einvault')).toBeDefined();
+		expect(vi.mocked(markdownToPlainText).mock.results.map((r) => r.type)).toContain('throw');
+		expect(byUid(items, 'health-hd1@einvault').notes).toBe('cannot parse');
 		expect(byUid(items, 'health-hd2@einvault')).toBeDefined();
 		expect(byUid(items, 'reminder-rd1@einvault').description).toBe('Give with food');
 	});
