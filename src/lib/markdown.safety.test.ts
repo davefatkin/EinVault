@@ -67,8 +67,12 @@ function allowedHref(href: string): boolean {
 	}
 }
 
+// Parsing hides some markup, such as a stray `<body>` or `</div>`.
+const STRAY_TAG = new RegExp(`<(?!\\/?(?:${ALLOWED_TAGS.join('|')})[ >])`, 'i');
+
 /** Returns why the HTML is unsafe or unexpected, or null if it is neither. */
 function judge(html: string): string | null {
+	if (STRAY_TAG.test(html)) return `stray markup in ${JSON.stringify(html)}`;
 	holder.innerHTML = html;
 	const clean = purify.sanitize(html, {
 		ALLOWED_TAGS,
@@ -220,9 +224,8 @@ const ALPHABET: readonly string[] = [
 	'\ud800'
 ];
 
-// Rare tokens: raw-block openers (any case) and link-in-link shapes. They push
-// a case out of the identity-compared class, so they are drawn with low
-// probability per token to keep most generated cases identity-checked.
+// Rare tokens: raw-block openers (any case) and link-in-link shapes. Drawn with
+// low probability so they do not crowd out the other tokens.
 const RARE_ALPHABET: readonly string[] = [
 	'<kbd>',
 	'<code>',
@@ -252,6 +255,17 @@ function generateCases(seed: number, count: number): string[] {
 	}
 	return out;
 }
+
+describe('judge', () => {
+	it.each(['<body onload=alert(1)>', '<p>a</p></div>', '<img src=x>'])('rejects %s', (html) => {
+		expect(judge(html)).not.toBeNull();
+	});
+
+	it('accepts allowed markup', () => {
+		expect(judge('<p>a</p>')).toBeNull();
+	});
+});
+
 describe('renderMarkdown safety', () => {
 	it('gives the sanitizer nothing to change', { timeout: 180_000 }, () => {
 		const inputs = [...MARKDOWN_CORPUS, ...generateCases(439, 20_000)];

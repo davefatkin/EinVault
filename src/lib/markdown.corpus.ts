@@ -1,8 +1,8 @@
 // Fixed inputs for the markdown safety test. Pure data, no imports.
 
 // Curated named entities: legacy names that decode without a semicolon, prefix
-// collisions, multi-codepoint entities and common ones. `entities@9` ships no
-// plain list, so this is hand-picked rather than exhaustive.
+// collisions, multi-codepoint entities and common ones. Hand-picked rather than
+// exhaustive.
 const ENTITY_NAMES = [
 	// legacy, decode without a semicolon
 	'&amp',
@@ -722,6 +722,7 @@ const EXTRA = [
 	'```js" onmouseover="alert(1)\nx\n```',
 	'~~~<script>\nx\n~~~',
 	'[a](http://x ""><img src=x onerror=alert(1)>")',
+	'[a](http://x "\\"><img src=x onerror=alert(1)>")',
 	'[a](http://x \'" onclick=alert(1) x="\')',
 	'[a]\n\n[a]: javascript:alert(1) "t"',
 	'[a]\n\n[a]: <java&#9;script:alert(1)>',

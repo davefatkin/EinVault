@@ -60,7 +60,7 @@ RUN npm prune --omit=dev
 # runs in the browser. Its prebuilt Skia needs AVX on x86 and newer ARM cores,
 # so it must not ship (#437). jsdom must not reach the runtime at all: markdown
 # is rendered without a DOM (#439). Drop canvas, then fail the build if jsdom is
-# installed or referenced by the server bundle, or if any native addon other
+# installed or referenced anywhere in build/, or if any native addon other
 # than better-sqlite3 and sharp shows up.
 # The guard greps all of build/, client output and source maps included, so the
 # word must not appear in any bundled source, comments included.
