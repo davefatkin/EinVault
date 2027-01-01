@@ -68,7 +68,32 @@ describe('renderMarkdown', () => {
 			'<p>Tom &amp; Jerry, 4 &lt; 5 kg, I &lt;3 him</p>\n'
 		],
 		['CRLF counts as one line break', 'a\r\nb', '<p>a<br>\nb</p>\n'],
-		['blank input renders nothing', ' \n ', '']
+		['blank input renders nothing', ' \n ', ''],
+		[
+			'bare links stop before closing strikethrough',
+			'~~buy https://shop.test/p/12~~ done',
+			'<p><s>buy <a href="https://shop.test/p/12">https://shop.test/p/12</a></s> done</p>\n'
+		],
+		[
+			'bare links stop before closing italics',
+			'_More: https://vet.com/rex_',
+			'<p><em>More: <a href="https://vet.com/rex">https://vet.com/rex</a></em></p>\n'
+		],
+		[
+			'bare links stop before closing bold',
+			'__https://vet.com/rex__ x',
+			'<p><strong><a href="https://vet.com/rex">https://vet.com/rex</a></strong> x</p>\n'
+		],
+		[
+			'underscores inside a link stay',
+			'https://x.com/__init__.py',
+			'<p><a href="https://x.com/__init__.py">https://x.com/__init__.py</a></p>\n'
+		],
+		[
+			'tildes inside a link stay',
+			'https://x.com/~rex/',
+			'<p><a href="https://x.com/~rex/">https://x.com/~rex/</a></p>\n'
+		]
 	];
 
 	it.each(cases)('%s', (_, input, output) => {

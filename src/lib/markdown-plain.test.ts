@@ -24,6 +24,21 @@ describe('markdownToPlainText', () => {
 		expect(markdownToPlainText('<https://x.example>')).toBe('https://x.example');
 	});
 
+	it('ends a bare link before closing strikethrough', () => {
+		expect(markdownToPlainText('~~buy https://shop.test/p/12~~ done')).toBe(
+			'buy https://shop.test/p/12 done'
+		);
+	});
+
+	it.each([
+		['[rex@vet.com](mailto:rex@vet.com)', 'rex@vet.com'],
+		['[www.vet.com](http://www.vet.com)', 'www.vet.com'],
+		['[vet.com](https://vet.com)', 'vet.com'],
+		['[https://x.example/ü](https://x.example/ü)', 'https://x.example/ü']
+	])('prints %s once', (input, output) => {
+		expect(markdownToPlainText(input)).toBe(output);
+	});
+
 	it('separates paragraphs and headings with blank lines', () => {
 		expect(markdownToPlainText('# Visit\n\nAll good')).toBe('Visit\n\nAll good');
 	});

@@ -17,6 +17,10 @@ const SCHEMES = new Set([
 	'matrix:'
 ]);
 
+// linkify-it takes a closing `_` or `~~` into the URL, which breaks both the
+// address and the formatting. An unchanged instance measures the match.
+const stockLinkify = new MarkdownIt().linkify;
+
 /** `mutate` runs last, so the safety test can build broken variants. */
 export function createMarkdown(mutate?: (md: Parser) => void) {
 	// `breaks` keeps users' single newlines as written.
@@ -41,6 +45,16 @@ export function createMarkdown(mutate?: (md: Parser) => void) {
 	// Otherwise bare `//host/path` becomes a link.
 	md.linkify.add('//', null);
 
+	for (const schema of ['http:', 'https:', 'ftp:']) {
+		md.linkify.add(schema, {
+			validate: (text: string, pos: number) => {
+				let length = stockLinkify.testSchemaAt(text, schema, pos);
+				while (length > 0 && '_~'.includes(text[pos + length - 1])) length--;
+				return length;
+			}
+		});
+	}
+
 	// Leaves `href` as the only attribute carrying user text.
 	md.core.ruler.push('drop_user_attrs', (state) => {
 		for (const token of state.tokens) {
@@ -58,7 +72,8 @@ export function createMarkdown(mutate?: (md: Parser) => void) {
 	// A fresh `env` per call: link definitions are stored there.
 	return {
 		render: (text: string): string => md.render(text, {}),
-		parse: (text: string): Token[] => md.parse(text, {})
+		parse: (text: string): Token[] => md.parse(text, {}),
+		normalizeLink: (url: string): string => md.normalizeLink(url)
 	};
 }
 

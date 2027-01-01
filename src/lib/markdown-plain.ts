@@ -24,6 +24,12 @@ function tree(tokens: Token[]): Node[] {
 	return root;
 }
 
+// Whether the link text already says where the link goes.
+function isAddress(text: string, href: string): boolean {
+	const forms = [text, `http://${text}`, `https://${text}`, `mailto:${text}`];
+	return forms.includes(href) || markdown.normalizeLink(text) === href;
+}
+
 function inline(tokens: Token[]): string {
 	let out = '';
 	const links: { token: Token; start: number }[] = [];
@@ -43,7 +49,7 @@ function inline(tokens: Token[]): string {
 				const link = links.pop();
 				if (!link || link.token.info === 'auto') break;
 				const href = String(link.token.attrGet('href') ?? '');
-				if (out.slice(link.start) !== href) out += ` (${href})`;
+				if (!isAddress(out.slice(link.start), href)) out += ` (${href})`;
 				break;
 			}
 			default:
