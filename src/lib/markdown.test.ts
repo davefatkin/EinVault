@@ -108,6 +108,21 @@ describe('renderMarkdown', () => {
 			'asterisks inside a link stay',
 			'https://x.com/a*b',
 			'<p><a href="https://x.com/a*b">https://x.com/a*b</a></p>\n'
+		],
+		[
+			'bare links stop before a bold full stop',
+			'**See https://x.com/a.**',
+			'<p><strong>See <a href="https://x.com/a">https://x.com/a</a>.</strong></p>\n'
+		],
+		[
+			'bare links stop before bold and a colon',
+			'**https://x.com/a**: note',
+			'<p><strong><a href="https://x.com/a">https://x.com/a</a></strong>: note</p>\n'
+		],
+		[
+			'punctuation inside a link stays',
+			'https://x.com/a:b.c,d?e!f',
+			'<p><a href="https://x.com/a:b.c,d?e!f">https://x.com/a:b.c,d?e!f</a></p>\n'
 		]
 	];
 

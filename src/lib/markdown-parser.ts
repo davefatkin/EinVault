@@ -17,8 +17,10 @@ const SCHEMES = new Set([
 	'matrix:'
 ]);
 
-// linkify-it takes closing `_`, `~` and `*` into the URL, which breaks both the
-// address and the formatting. An unchanged instance measures the match.
+// linkify-it takes closing markers into the URL, which breaks both the address
+// and the formatting. GitHub's spec leaves these characters out of a bare link.
+// An unchanged instance measures the match.
+const NOT_AT_LINK_END = '?!.,:*_~';
 const stockLinkify = new MarkdownIt().linkify;
 
 /** `mutate` runs last, so the safety test can build broken variants. */
@@ -49,7 +51,7 @@ export function createMarkdown(mutate?: (md: Parser) => void) {
 		md.linkify.add(schema, {
 			validate: (text: string, pos: number) => {
 				let length = stockLinkify.testSchemaAt(text, schema, pos);
-				while (length > 0 && '_~*'.includes(text[pos + length - 1])) length--;
+				while (length > 0 && NOT_AT_LINK_END.includes(text[pos + length - 1])) length--;
 				return length;
 			}
 		});
