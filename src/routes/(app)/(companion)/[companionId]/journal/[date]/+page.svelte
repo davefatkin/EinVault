@@ -1,6 +1,7 @@
 <script lang="ts">
 	import type { PageData, ActionData } from './$types';
-	import { renderMarkdown, stripMarkdown } from '#lib/markdown.js';
+	import { renderMarkdown } from '#lib/markdown.js';
+	import { stripMarkdown } from '#lib/markdown-strip.js';
 	import { isPreviewToggle } from '#lib/shortcuts.js';
 	import MarkdownToggleHint from '#lib/components/MarkdownToggleHint.svelte';
 	import { tick } from 'svelte';
