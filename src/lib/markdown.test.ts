@@ -93,6 +93,21 @@ describe('renderMarkdown', () => {
 			'tildes inside a link stay',
 			'https://x.com/~rex/',
 			'<p><a href="https://x.com/~rex/">https://x.com/~rex/</a></p>\n'
+		],
+		[
+			'bare links stop before nested bold and strikethrough',
+			'**~~https://x.com/a~~**',
+			'<p><strong><s><a href="https://x.com/a">https://x.com/a</a></s></strong></p>\n'
+		],
+		[
+			'bare links stop before nested bold and italics',
+			'**_https://x.com/a_**',
+			'<p><strong><em><a href="https://x.com/a">https://x.com/a</a></em></strong></p>\n'
+		],
+		[
+			'asterisks inside a link stay',
+			'https://x.com/a*b',
+			'<p><a href="https://x.com/a*b">https://x.com/a*b</a></p>\n'
 		]
 	];
 

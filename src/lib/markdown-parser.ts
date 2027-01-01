@@ -17,7 +17,7 @@ const SCHEMES = new Set([
 	'matrix:'
 ]);
 
-// linkify-it takes a closing `_` or `~~` into the URL, which breaks both the
+// linkify-it takes closing `_`, `~` and `*` into the URL, which breaks both the
 // address and the formatting. An unchanged instance measures the match.
 const stockLinkify = new MarkdownIt().linkify;
 
@@ -49,7 +49,7 @@ export function createMarkdown(mutate?: (md: Parser) => void) {
 		md.linkify.add(schema, {
 			validate: (text: string, pos: number) => {
 				let length = stockLinkify.testSchemaAt(text, schema, pos);
-				while (length > 0 && '_~'.includes(text[pos + length - 1])) length--;
+				while (length > 0 && '_~*'.includes(text[pos + length - 1])) length--;
 				return length;
 			}
 		});
