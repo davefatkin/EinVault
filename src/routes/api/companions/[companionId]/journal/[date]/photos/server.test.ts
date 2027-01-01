@@ -1,6 +1,7 @@
 import { describe, it, expect, vi, beforeAll } from 'vitest';
 import { and, eq } from 'drizzle-orm';
 import { db, schema } from '#lib/server/db/index.js';
+import { MAX_NOTE_LEN } from '#lib/textLimits.js';
 
 // Storage, upload prep and the worker are not under test.
 vi.mock('#lib/server/storage/index.js', async (importOriginal) => ({
@@ -189,6 +190,16 @@ describe('journal photos endpoint on the media table', () => {
 		expect(await statusOf(DELETE(other('DELETE', { photoId: 'jm-jps' })))).toBe(404);
 		const row = await db.query.media.findFirst({ where: eq(schema.media.id, 'jm-jps') });
 		expect(row?.caption).toBe('keep me too');
+	});
+
+	it('PATCH refuses a caption over the limit, also without a Content-Length header', async () => {
+		const caption = async () =>
+			(await db.query.media.findFirst({ where: eq(schema.media.id, 'jm-jps') }))?.caption;
+		const patch = (notes: string) => PATCH(event('PATCH', { photoId: 'jm-jps', json: { notes } }));
+		const max = 'x'.repeat(MAX_NOTE_LEN);
+		expect(await statusOf(patch(max))).toBe(200);
+		expect(await statusOf(patch(`${max}x`))).toBe(400);
+		expect(await caption()).toBe(max);
 	});
 
 	it('from-immich POST returns the media item without storage keys', async () => {

@@ -75,7 +75,8 @@ export function createMarkdown(mutate?: (md: Parser) => void) {
 	return {
 		render: (text: string): string => md.render(text, {}),
 		parse: (text: string): Token[] => md.parse(text, {}),
-		normalizeLink: (url: string): string => md.normalizeLink(url)
+		normalizeLink: (url: string): string => md.normalizeLink(url),
+		escape: md.utils.escapeHtml
 	};
 }
 

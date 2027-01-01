@@ -1,5 +1,6 @@
 import type { Token } from 'markdown-it';
 import { markdown } from '#lib/markdown-parser.js';
+import { MAX_JOURNAL_BODY_LEN } from '#lib/textLimits.js';
 
 // Reads notes with the same parser as the pages, so the feed and the app agree.
 
@@ -102,5 +103,7 @@ function blocks(nodes: Node[], separator: string): string {
 
 /** Render markdown notes as plain text suitable for an ICS DESCRIPTION. */
 export function markdownToPlainText(md: string): string {
+	// Too long to parse safely, see renderMarkdown.
+	if (md.length > MAX_JOURNAL_BODY_LEN) return md;
 	return blocks(tree(markdown.parse(md)), '\n\n').replace(/\u00a0/g, ' ');
 }

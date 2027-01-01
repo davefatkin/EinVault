@@ -35,6 +35,11 @@
 	$effect(() => {
 		if (!unitTouched) weightUnit = defaultWeightUnit(species || 'dog');
 	});
+
+	let errorAlertEl = $state<HTMLElement | null>(null);
+	$effect(() => {
+		if (form?.error) errorAlertEl?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+	});
 </script>
 
 <svelte:head>
@@ -56,9 +61,11 @@
 	</PageHeader>
 
 	{#if form?.error}
-		<Alert variant="coral">
-			<AlertDescription>{form.error}</AlertDescription>
-		</Alert>
+		<div bind:this={errorAlertEl}>
+			<Alert variant="coral">
+				<AlertDescription>{form.error}</AlertDescription>
+			</Alert>
+		</div>
 	{/if}
 
 	<form

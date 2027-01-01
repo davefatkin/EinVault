@@ -2,6 +2,7 @@ import { describe, it, expect } from 'vitest';
 import DOMPurify from 'dompurify';
 import { JSDOM } from 'jsdom';
 import MarkdownIt, { type MarkdownIt as Parser } from 'markdown-it';
+import { MAX_JOURNAL_BODY_LEN } from './textLimits.js';
 import { renderMarkdown } from './markdown.js';
 import { createMarkdown } from './markdown-parser.js';
 import { MARKDOWN_CORPUS } from './markdown.corpus.js';
@@ -275,6 +276,12 @@ describe('renderMarkdown safety', () => {
 			`${failures.length} of ${inputs.length} inputs failed, first ten:\n` +
 				JSON.stringify(failures.slice(0, 10), null, 2)
 		).toBe(0);
+	});
+
+	it('also covers text too long to parse', () => {
+		const long = MARKDOWN_CORPUS.join('\n');
+		expect(long.length).toBeGreaterThan(MAX_JOURNAL_BODY_LEN);
+		expect(judge(renderMarkdown(long))).toBeNull();
 	});
 
 	// Proves the judge and the corpus can see what each piece of configuration prevents.

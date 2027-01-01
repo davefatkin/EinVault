@@ -1,4 +1,5 @@
 import { describe, it, expect } from 'vitest';
+import { MAX_JOURNAL_BODY_LEN } from './textLimits.js';
 import { renderMarkdown } from './markdown.js';
 
 describe('renderMarkdown', () => {
@@ -125,6 +126,14 @@ describe('renderMarkdown', () => {
 			'<p><a href="https://x.com/a:b.c,d?e!f">https://x.com/a:b.c,d?e!f</a></p>\n'
 		]
 	];
+
+	it('shows text over the limit as typed, without parsing it', () => {
+		const max = 'x'.repeat(MAX_JOURNAL_BODY_LEN);
+		expect(renderMarkdown(`**${max.slice(4)}**`)).toContain('<strong>');
+		expect(renderMarkdown(`**<b>${max}**\n"a" & b`)).toBe(
+			`<p>**&lt;b&gt;${max}**<br>\n&quot;a&quot; &amp; b</p>\n`
+		);
+	});
 
 	it.each(cases)('%s', (_, input, output) => {
 		expect(renderMarkdown(input)).toBe(output);

@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { MAX_JOURNAL_BODY_LEN } from './textLimits.js';
 import { markdownToPlainText } from './markdown-plain.js';
 
 describe('markdownToPlainText', () => {
@@ -116,5 +117,10 @@ describe('markdownToPlainText', () => {
 
 	it('keeps nested lists indented', () => {
 		expect(markdownToPlainText('- a\n  - b')).toBe('- a\n  - b');
+	});
+
+	it('returns text over the limit as typed', () => {
+		const long = '**a** '.repeat(MAX_JOURNAL_BODY_LEN);
+		expect(markdownToPlainText(long)).toBe(long);
 	});
 });

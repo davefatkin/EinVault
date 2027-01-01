@@ -8,7 +8,8 @@ import { canModifyMedia } from '#lib/permissions.js';
 import { getJournalMediaItem } from '#lib/server/journal.js';
 import { assertCanWriteJournalMedia } from '#lib/server/permissions.js';
 import { addJournalMedia, journalMediaKey } from '#lib/server/journal-media-upload.js';
-import { isValidDate } from '#lib/server/validation.js';
+import { exceedsLen, isValidDate } from '#lib/server/validation.js';
+import { MAX_NOTE_LEN } from '#lib/textLimits.js';
 
 // Lightweight status poll for the journal UI. Returns just the transcode-relevant
 // fields so the client can update a 'processing' video to its transcoded MP4
@@ -94,6 +95,8 @@ export const PATCH: RequestHandler = async ({ url, request, params, locals }) =>
 	const contentLength = parseInt(request.headers.get('content-length') ?? '0');
 	if (contentLength > 10_000) error(400, t(locals.locale, 'error.requestBodyTooLarge'));
 	const { notes } = await request.json();
+	if (exceedsLen(notes, MAX_NOTE_LEN))
+		error(400, t(locals.locale, 'error.noteTooLong', { max: MAX_NOTE_LEN }));
 
 	await db
 		.update(schema.media)

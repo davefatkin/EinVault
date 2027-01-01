@@ -107,7 +107,7 @@ describe('reminders add/update lead times', () => {
 		);
 		expect(res.status).toBe(400);
 		expect(res.data?.error).toBe('Heads-up times must be shorter than the repeat period.');
-		expect(await lastTitled('add-wordy')).toBeUndefined();
+		expect(await lastTitled('add-long')).toBeUndefined();
 	});
 
 	it('add rejects invalid and too many leads', async () => {
