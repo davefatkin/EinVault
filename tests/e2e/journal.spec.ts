@@ -947,4 +947,32 @@ test.describe('journal day editor', () => {
 			if (id) await deleteIncidentViaUi(asMember, COMP, id);
 		}
 	});
+
+	test('a wide markdown table scrolls on screen and prints in full @mobile', async ({
+		asMember
+	}) => {
+		const word = 'Supercalifragilisticexpialidoc';
+		const row = (cell: string) => `| ${Array(6).fill(cell).join(' | ')} |`;
+		await asMember.goto(`/${COMP}/journal/2026-05-25`);
+		await waitForHydration(asMember);
+		await asMember
+			.locator('textarea')
+			.first()
+			.fill([row(word), row('---'), row(word)].join('\n'));
+		await asMember.locator('h1').first().click();
+		await expect(asMember.getByText('✓ Saved')).toBeVisible({ timeout: 8_000 });
+
+		await asMember.goto(`/${COMP}/journal`);
+		const table = asMember.locator('.prose table').filter({ hasText: word });
+		await expect(table.locator('th').first()).toBeVisible();
+		expect(
+			await asMember.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)
+		).toBe(true);
+		expect(await table.evaluate((el) => el.scrollWidth > el.clientWidth)).toBe(true);
+
+		// Paper cannot scroll, so the table has to lay out as a table again.
+		await asMember.emulateMedia({ media: 'print' });
+		await expect(table).toHaveCSS('display', 'table');
+		await expect(table).toHaveCSS('overflow-x', 'visible');
+	});
 });
