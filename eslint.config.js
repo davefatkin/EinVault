@@ -53,8 +53,8 @@ export default [
 			// compiled with `customElement: true`. Standard Svelte components using rest props
 			// with $props() (e.g. bits-ui / shadcn-svelte wrappers) are valid Svelte 5 syntax.
 			'svelte/valid-compile': ['error', { ignoreWarnings: true }],
-			// {@html} is used intentionally throughout this project to render sanitised markdown
-			// output from the `marked` library. Disable the blanket XSS warning.
+			// {@html} is used intentionally throughout this project to render the output of
+			// renderMarkdown, which escapes typed HTML. Disable the blanket XSS warning.
 			'svelte/no-at-html-tags': 'off',
 			// This rule is documented to flag navigation inside beforeNavigate's resolve()
 			// callback, but in v3 it incorrectly fires on ordinary <a href> links and goto()
