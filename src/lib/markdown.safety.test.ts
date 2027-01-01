@@ -38,11 +38,34 @@ const ALLOWED_TAGS = [
 	'td'
 ];
 const ALLOWED_ATTR = ['href', 'start', 'style'];
+// Written out here, not imported, so the judge stays independent.
+const ALLOWED_PROTOCOLS = [
+	'http:',
+	'https:',
+	'ftp:',
+	'ftps:',
+	'mailto:',
+	'tel:',
+	'callto:',
+	'sms:',
+	'cid:',
+	'xmpp:',
+	'matrix:'
+];
 
 const { window } = new JSDOM('');
 const purify = DOMPurify(window);
 // One element for every input: a document per input runs out of memory.
 const holder = window.document.createElement('div');
+
+function allowedHref(href: string): boolean {
+	try {
+		// The base lets relative links through.
+		return ALLOWED_PROTOCOLS.includes(new URL(href, 'http://x.invalid').protocol);
+	} catch {
+		return false;
+	}
+}
 
 /** Returns why the HTML is unsafe or unexpected, or null if it is neither. */
 function judge(html: string): string | null {
@@ -60,6 +83,10 @@ function judge(html: string): string | null {
 		const style = el.getAttribute('style');
 		if (style !== null && !/^text-align:(left|right|center)$/.test(style)) {
 			return `unexpected style ${JSON.stringify(style)}`;
+		}
+		const href = el.getAttribute('href');
+		if (href !== null && !allowedHref(href)) {
+			return `unexpected href ${JSON.stringify(href)}`;
 		}
 		const start = el.getAttribute('start');
 		if (start !== null && !/^\d+$/.test(start)) {
@@ -243,7 +270,12 @@ describe('renderMarkdown safety', () => {
 		'any link': (md) => (md.validateLink = () => true),
 		'built-in link check only': (md) => (md.validateLink = stock.validateLink),
 		'default images': (md) => (md.renderer.rules.image = stock.renderer.rules.image),
-		'user attributes kept': (md) => md.core.ruler.disable('drop_user_attrs')
+		'user attributes kept': (md) => md.core.ruler.disable('drop_user_attrs'),
+		// A scheme with a digit, which DOMPurify's own URL check lets through.
+		'extra scheme': (md) => {
+			const normal = md.validateLink;
+			md.validateLink = (url) => url.startsWith('h323:') || normal(url);
+		}
 	};
 
 	it.each(Object.entries(broken))(

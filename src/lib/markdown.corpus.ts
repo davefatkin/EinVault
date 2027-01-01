@@ -717,6 +717,7 @@ const RENDERER_EDGES = [
 // Places markdown-it copies user text near markup: fence info, titles, encoded
 // schemes, table alignment, autolinks.
 const EXTRA = [
+	'[x](h323:y)',
 	'```"><img src=x onerror=alert(1)>\nx\n```',
 	'```js" onmouseover="alert(1)\nx\n```',
 	'~~~<script>\nx\n~~~',

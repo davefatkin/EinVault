@@ -97,12 +97,17 @@ describe('renderMarkdown', () => {
 		const blocked = ['javascript', 'data', 'vbscript', 'file', 'blob', 'about', 'intent'].map(
 			(scheme) => `[x](${scheme}:y)`
 		);
-		for (const input of [...blocked, '[x](java&#9;script:alert(1))']) {
+		for (const input of blocked) {
 			const hrefs = [...renderMarkdown(input).matchAll(/href="([^"]*)"/g)].map((m) => m[1]);
 			for (const href of hrefs) {
 				const scheme = /^([a-z][a-z0-9+.-]*):/i.exec(href)?.[1];
 				if (scheme) expect(allowed, input).toContain(scheme.toLowerCase());
 			}
 		}
+
+		// The encoded tab makes this a relative URL, not a script one.
+		expect(renderMarkdown('[x](java&#9;script:alert(1))')).toBe(
+			'<p><a href="java%09script:alert(1)">x</a></p>\n'
+		);
 	});
 });
