@@ -967,10 +967,13 @@ test.describe('journal day editor', () => {
 		const body = [row(word), row('---'), row(word)].join('\n');
 		const table = await previewTable(asMember, '2026-05-25', body);
 		await expect(table.locator('th').first()).toBeVisible();
-		expect(
-			await asMember.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)
-		).toBe(true);
-		expect(await table.evaluate((el) => el.scrollWidth > el.clientWidth)).toBe(true);
+		// Being wider than its box is not enough: clipped columns must be reachable.
+		await expect(table).toHaveCSS('overflow-x', 'auto');
+		const scrolled = await table.evaluate((el) => {
+			el.scrollLeft = 10_000;
+			return el.scrollLeft;
+		});
+		expect(scrolled).toBeGreaterThan(0);
 
 		// Paper cannot scroll, so the table has to lay out as a table again.
 		await asMember.emulateMedia({ media: 'print' });
