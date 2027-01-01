@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { eq } from 'drizzle-orm';
 import { db, schema } from '#lib/server/db/index.js';
+import { MAX_NOTE_LEN } from '#lib/textLimits.js';
 import { actions } from './+page.server';
 
 const PET = 'archive-pet';
@@ -53,5 +54,41 @@ describe('archive action', () => {
 	it('refuses a date that is not one', async () => {
 		expect(await archive('soon')).toMatchObject({ status: 400 });
 		expect(await stored()).toBeNull();
+	});
+});
+
+describe('save action', () => {
+	afterEach(async () => {
+		await db.delete(schema.companions);
+	});
+
+	async function save(fields: Record<string, string>) {
+		const body = new FormData();
+		for (const [k, v] of Object.entries({ name: PET, ...fields })) body.set(k, v);
+		return actions.save({
+			request: new Request('http://localhost/', { method: 'POST', body }),
+			params: { id: PET },
+			locals: { user: { id: 'save-member', role: 'member' }, locale: 'en' }
+		} as never);
+	}
+
+	it.each([
+		['bio', 'Bio / notes'],
+		['feedingSchedule', 'Feeding schedule'],
+		['walkSchedule', 'Walk schedule']
+	] as const)('refuses a %s over the limit and names the field', async (field, label) => {
+		await db
+			.insert(schema.companions)
+			.values({ id: PET, name: PET } as typeof schema.companions.$inferInsert);
+		const max = 'x'.repeat(MAX_NOTE_LEN);
+
+		expect(await save({ [field]: max })).toEqual({ success: true });
+		expect(await save({ [field]: `${max}x` })).toMatchObject({
+			status: 400,
+			data: { error: `${label}: Too long (max ${MAX_NOTE_LEN} characters).` }
+		});
+
+		const [row] = await db.select().from(schema.companions).where(eq(schema.companions.id, PET));
+		expect(row[field]).toBe(max);
 	});
 });

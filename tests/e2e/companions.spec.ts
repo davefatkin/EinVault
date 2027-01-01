@@ -57,6 +57,24 @@ test.describe('companion crud', () => {
 		await expect(asMember.getByText('Medication schedule', { exact: true })).toHaveCount(0);
 	});
 
+	test('a schedule over the limit is refused and stays in the form', async ({ asMember }) => {
+		const id = await createCompanion(asMember, 'e2e-comp-long');
+		await asMember.goto(`/companions/${id}/edit`);
+		await waitForHydration(asMember);
+		await asMember.getByRole('button', { name: 'Caretaker info' }).click();
+		const field = asMember.locator('#feedingSchedule');
+		await field.fill('x'.repeat(5001));
+		await asMember.getByRole('button', { name: 'Save Changes' }).click();
+
+		const error = asMember.getByText('Feeding schedule: Too long (max 5000 characters).');
+		await expect(error).toBeInViewport();
+		await expect(field).toHaveValue('x'.repeat(5001));
+
+		await field.fill('x'.repeat(5000));
+		await asMember.getByRole('button', { name: 'Save Changes' }).click();
+		await expect(asMember.getByText('Changes saved.')).toBeVisible();
+	});
+
 	test('empty name is rejected', async ({ asMember }) => {
 		await asMember.goto('/companions/new');
 

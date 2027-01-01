@@ -125,6 +125,12 @@
 
 	let editingId = $state<string | null>(null);
 
+	// The forms can be far below the message.
+	let errorAlertEl = $state<HTMLElement | null>(null);
+	$effect(() => {
+		if (form?.error) errorAlertEl?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+	});
+
 	// Open the edit form once per `?edit=` deep link. The guard is load-bearing:
 	// without it, saving re-runs the load (new `data.reminders`), the effect
 	// re-fires while `edit` is still in the URL, and the form pops back open.
@@ -451,9 +457,11 @@
 	</PageHeader>
 
 	{#if form?.error}
-		<Alert variant="coral">
-			<AlertDescription>{form.error}</AlertDescription>
-		</Alert>
+		<div bind:this={errorAlertEl}>
+			<Alert variant="coral">
+				<AlertDescription>{form.error}</AlertDescription>
+			</Alert>
+		</div>
 	{/if}
 
 	{#if showForm}
@@ -468,9 +476,11 @@
 					use:localDatetimes
 					use:enhance={() => {
 						submitting = true;
-						return async ({ update }) => {
+						return async ({ result, update }) => {
 							await update();
 							submitting = false;
+							// A refused save keeps the form, and what was typed in it.
+							if (result.type === 'failure') return;
 							showForm = false;
 							resetPrefill();
 						};
@@ -585,9 +595,9 @@
 							action="?/update"
 							use:localDatetimes
 							use:enhance={() =>
-								({ update }) => {
+								({ result, update }) => {
 									update();
-									editingId = null;
+									if (result.type !== 'failure') editingId = null;
 								}}
 							class="space-y-4"
 						>
@@ -895,9 +905,9 @@
 									action="?/update"
 									use:localDatetimes
 									use:enhance={() =>
-										({ update }) => {
+										({ result, update }) => {
 											update();
-											editingId = null;
+											if (result.type !== 'failure') editingId = null;
 										}}
 									class="space-y-4"
 								>

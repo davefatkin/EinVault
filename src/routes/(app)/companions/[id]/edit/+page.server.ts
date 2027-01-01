@@ -5,7 +5,11 @@ import { db, schema } from '#lib/server/db/index.js';
 import { eq } from 'drizzle-orm';
 import { parseSex } from '#lib/server/validation.js';
 import { localDateISO } from '#lib/date.js';
-import { parseCompanionDates, parseCompanionSpeciesAndUnit } from '#lib/server/companion-form.js';
+import {
+	companionTextError,
+	parseCompanionDates,
+	parseCompanionSpeciesAndUnit
+} from '#lib/server/companion-form.js';
 import { toSpecies } from '#lib/species.js';
 
 export const load: PageServerLoad = async ({ params, locals }) => {
@@ -40,6 +44,9 @@ export const actions: Actions = {
 			weightUnit: companion.weightUnit
 		});
 		if (!parsed.ok) return fail(400, { error: t(locals.locale, 'error.speciesRequired') });
+
+		const textError = companionTextError(data, locals.locale, parsed.species);
+		if (textError) return fail(400, { error: textError });
 
 		const dates = parseCompanionDates(data, localDateISO());
 		if (!dates.ok)

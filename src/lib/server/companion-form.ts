@@ -1,5 +1,8 @@
-import { isValidDate, parseSpecies, parseWeightUnit } from '#lib/server/validation.js';
+import { exceedsLen, isValidDate, parseSpecies, parseWeightUnit } from '#lib/server/validation.js';
 import { defaultWeightUnit } from '#lib/species.js';
+import { MAX_NOTE_LEN } from '#lib/textLimits.js';
+import { t, type Locale } from '#lib/i18n/index.js';
+import { speciesLabels } from '#lib/i18n/labels.js';
 import type { Species, WeightUnit } from '#lib/activityTypes.js';
 
 // Species + weight unit from the companion form. Create (no `current`) requires
@@ -40,4 +43,23 @@ export function parseCompanionDates(
 		dobApproximate: dob !== null && data.has('dobApproximate'),
 		homecomingDate
 	};
+}
+
+// The markdown fields of the companion form. Returns the message for the first
+// one over the limit, naming the field because the form has several.
+export function companionTextError(
+	data: FormData,
+	locale: Locale,
+	species: Species
+): string | null {
+	const labels = {
+		bio: t(locale, 'page.companion.labelBio'),
+		feedingSchedule: t(locale, 'page.companion.edit.labelFeedingSchedule'),
+		walkSchedule: speciesLabels(locale, species).scheduleLabel
+	};
+	for (const [field, label] of Object.entries(labels)) {
+		if (exceedsLen(String(data.get(field) ?? '').trim(), MAX_NOTE_LEN))
+			return `${label}: ${t(locale, 'error.fieldTooLong', { max: MAX_NOTE_LEN })}`;
+	}
+	return null;
 }

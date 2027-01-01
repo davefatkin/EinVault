@@ -5,7 +5,11 @@ import { db, schema } from '#lib/server/db/index.js';
 import { generateId } from '#lib/server/utils.js';
 import { parseSex, parseSpecies, parseWeightUnitStrict } from '#lib/server/validation.js';
 import { localDateISO } from '#lib/date.js';
-import { parseCompanionDates, parseCompanionSpeciesAndUnit } from '#lib/server/companion-form.js';
+import {
+	companionTextError,
+	parseCompanionDates,
+	parseCompanionSpeciesAndUnit
+} from '#lib/server/companion-form.js';
 
 export const load: PageServerLoad = async ({ locals }) => {
 	if (!locals.user) redirect(302, '/auth/login');
@@ -50,6 +54,22 @@ export const actions: Actions = {
 		if (!parsed.ok)
 			return fail(400, {
 				error: t(locals.locale, 'error.speciesRequired'),
+				name,
+				breed,
+				sex,
+				dob,
+				dobApproximate,
+				homecomingDate,
+				microchip,
+				bio,
+				species,
+				weightUnit
+			});
+
+		const textError = companionTextError(data, locals.locale, parsed.species);
+		if (textError)
+			return fail(400, {
+				error: textError,
 				name,
 				breed,
 				sex,

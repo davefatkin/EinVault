@@ -35,11 +35,11 @@
 	let labels = $derived(speciesLabels(locale, species));
 
 	let showArchivePanel = $state(false);
-	let savedAlertEl = $state<HTMLElement | null>(null);
+	let resultAlertEl = $state<HTMLElement | null>(null);
 
 	$effect(() => {
-		if (form?.success && savedAlertEl) {
-			savedAlertEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
+		if ((form?.success || form?.error) && resultAlertEl) {
+			resultAlertEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
 		}
 	});
 
@@ -102,13 +102,13 @@
 	</PageHeader>
 
 	{#if form?.error}
-		<Alert variant="coral">
-			<AlertDescription>{form.error}</AlertDescription>
-		</Alert>
-	{/if}
-
-	{#if form?.success}
-		<div bind:this={savedAlertEl}>
+		<div bind:this={resultAlertEl}>
+			<Alert variant="coral">
+				<AlertDescription>{form.error}</AlertDescription>
+			</Alert>
+		</div>
+	{:else if form?.success}
+		<div bind:this={resultAlertEl}>
 			<Alert variant="success">
 				<AlertDescription>{t(locale, 'page.companion.edit.changesSaved')}</AlertDescription>
 			</Alert>
