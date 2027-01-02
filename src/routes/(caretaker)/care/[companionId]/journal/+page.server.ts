@@ -3,7 +3,8 @@ import type { PageServerLoad, Actions } from './$types';
 import { t } from '#lib/i18n/index.js';
 import { db, schema } from '#lib/server/db/index.js';
 import { eq, and } from 'drizzle-orm';
-import { parseMood } from '#lib/server/validation.js';
+import { exceedsLen, parseMood } from '#lib/server/validation.js';
+import { MAX_JOURNAL_BODY_LEN } from '#lib/textLimits.js';
 import { getShiftStatus } from '#lib/server/shifts.js';
 import { localDateISO } from '#lib/date.js';
 import { upsertJournalEntry } from '#lib/server/journal.js';
@@ -86,6 +87,10 @@ export const actions: Actions = {
 		const today = localDateISO();
 		const data = await request.formData();
 		const body = String(data.get('body') ?? '');
+		if (exceedsLen(body, MAX_JOURNAL_BODY_LEN))
+			return fail(400, {
+				error: t(locals.locale, 'error.journalTooLong', { max: MAX_JOURNAL_BODY_LEN })
+			});
 		const moodValue = parseMood(data.get('mood') as string | null);
 
 		await upsertJournalEntry(params.companionId, today, body, moodValue, locals.user.id);

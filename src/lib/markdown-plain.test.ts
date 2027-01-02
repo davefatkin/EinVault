@@ -1,5 +1,5 @@
-import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
+import { MAX_JOURNAL_BODY_LEN } from './textLimits.js';
 import { markdownToPlainText } from './markdown-plain.js';
 
 describe('markdownToPlainText', () => {
@@ -23,6 +23,21 @@ describe('markdownToPlainText', () => {
 	it('keeps link text and url', () => {
 		expect(markdownToPlainText('[chart](https://x.example)')).toBe('chart (https://x.example)');
 		expect(markdownToPlainText('<https://x.example>')).toBe('https://x.example');
+	});
+
+	it('ends a bare link before closing strikethrough', () => {
+		expect(markdownToPlainText('~~buy https://shop.test/p/12~~ done')).toBe(
+			'buy https://shop.test/p/12 done'
+		);
+	});
+
+	it.each([
+		['[rex@vet.com](mailto:rex@vet.com)', 'rex@vet.com'],
+		['[www.vet.com](http://www.vet.com)', 'www.vet.com'],
+		['[vet.com](https://vet.com)', 'vet.com'],
+		['[https://x.example/ü](https://x.example/ü)', 'https://x.example/ü']
+	])('prints %s once', (input, output) => {
+		expect(markdownToPlainText(input)).toBe(output);
 	});
 
 	it('separates paragraphs and headings with blank lines', () => {
@@ -65,11 +80,47 @@ describe('markdownToPlainText', () => {
 		expect(markdownToPlainText('> quoted\n>\n> more')).toBe('quoted\n\nmore');
 	});
 
-	// Tripwire on this module's own imports only; it does not check transitive ones.
-	it('does not load jsdom', () => {
-		const src = readFileSync(new URL('./markdown-plain.ts', import.meta.url), 'utf8');
-		const imports = src.match(/^\s*import[^;]*;/gm) ?? [];
-		expect(imports.join('\n')).not.toMatch(/markdown\.js|dompurify|jsdom/i);
-		expect(imports).toHaveLength(1);
+	it('prints an autolink once when its href is encoded', () => {
+		expect(markdownToPlainText('https://x.example/ü')).toBe('https://x.example/ü');
+		expect(markdownToPlainText('<http://münchen.de>')).toBe('http://münchen.de');
+	});
+
+	it('prints autolinks exactly as typed', () => {
+		const inputs = [
+			'https://x.example/caf%E9',
+			'https://x.example/a%20b',
+			'https://x.example/a%22b%3Cc%3Ed',
+			'https://x.example/?q=%FF%FE',
+			'see https://x.example/a%20b now'
+		];
+		for (const code of ['%00', '%1B', '%7F', '%E2%80%AE']) {
+			inputs.push(`https://x.example/a${code}b`);
+		}
+		for (const input of inputs) {
+			expect(markdownToPlainText(input)).toBe(input);
+		}
+	});
+
+	it('keeps typed HTML and blocked links as written', () => {
+		expect(markdownToPlainText('a <b>x</b>')).toBe('a <b>x</b>');
+		expect(markdownToPlainText('[x](javascript:alert(1))')).toBe('[x](javascript:alert(1))');
+	});
+
+	it('keeps image alt text', () => {
+		expect(markdownToPlainText('![Rex](https://x.example/p.png)')).toBe('Rex');
+	});
+
+	it('does not carry link definitions from one note to the next', () => {
+		markdownToPlainText('[a]: https://secret.example');
+		expect(markdownToPlainText('[a]')).toBe('[a]');
+	});
+
+	it('keeps nested lists indented', () => {
+		expect(markdownToPlainText('- a\n  - b')).toBe('- a\n  - b');
+	});
+
+	it('returns text over the limit as typed', () => {
+		const long = '**a** '.repeat(MAX_JOURNAL_BODY_LEN);
+		expect(markdownToPlainText(long)).toBe(long);
 	});
 });

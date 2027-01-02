@@ -1,6 +1,8 @@
 import { error } from '@sveltejs/kit';
 import type { RequestHandler } from './$types';
 import { t } from '#lib/i18n/index.js';
+import { exceedsLen } from '#lib/server/validation.js';
+import { MAX_NOTE_LEN } from '#lib/textLimits.js';
 import { noteMediaUrl } from '#lib/media.js';
 import { generateId } from '#lib/server/utils.js';
 import { MAX_NOTE_MEDIA } from '#lib/server/env.js';
@@ -76,6 +78,8 @@ export const PATCH: RequestHandler = async ({ url, request, params, locals }) =>
 	if (contentLength > 10_000) error(400, t(locals.locale, 'error.requestBodyTooLarge'));
 	const body = (await request.json().catch(() => null)) as { caption?: unknown } | null;
 	const caption = typeof body?.caption === 'string' ? body.caption : '';
+	if (exceedsLen(caption, MAX_NOTE_LEN))
+		error(400, t(locals.locale, 'error.noteTooLong', { max: MAX_NOTE_LEN }));
 
 	await setNoteMediaCaption(params.noteId, item.id, caption);
 	return new Response(null, { status: 204 });

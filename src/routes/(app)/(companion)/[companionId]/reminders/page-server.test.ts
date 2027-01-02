@@ -2,6 +2,7 @@ import { describe, it, expect, beforeAll } from 'vitest';
 import { eq } from 'drizzle-orm';
 import { db, schema } from '#lib/server/db/index.js';
 import { completeReminder } from '#lib/server/reminders.js';
+import { MAX_NOTE_LEN } from '#lib/textLimits.js';
 import { actions, load } from './+page.server';
 
 const companionId = 'rl-comp';
@@ -57,6 +58,25 @@ describe('reminders add/update lead times', () => {
 		await db
 			.insert(schema.companions)
 			.values({ id: companionId, name: 'RL' } as typeof schema.companions.$inferInsert);
+	});
+
+	it('add and update refuse notes over the limit', async () => {
+		const description = 'x'.repeat(MAX_NOTE_LEN + 1);
+		const error = `Note is too long (max ${MAX_NOTE_LEN} characters).`;
+		expect(await call('add', base({ title: 'add-wordy', description }))).toMatchObject({
+			status: 400,
+			data: { error }
+		});
+		expect(await lastTitled('add-wordy')).toBeUndefined();
+
+		const max = description.slice(1);
+		await call('add', base({ title: 'add-max', description: max }));
+		const { id } = (await lastTitled('add-max'))!;
+		expect(await call('update', base({ id, title: 'add-max', description }))).toMatchObject({
+			status: 400,
+			data: { error }
+		});
+		expect((await row(id)).description).toBe(max);
 	});
 
 	it('add stores canonical leads and arms them now', async () => {

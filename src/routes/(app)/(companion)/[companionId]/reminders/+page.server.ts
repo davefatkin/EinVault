@@ -4,7 +4,8 @@ import { t, type Locale } from '#lib/i18n/index.js';
 import { db, schema } from '#lib/server/db/index.js';
 import { eq, and, gt, isNull, desc } from 'drizzle-orm';
 import { generateId } from '#lib/server/utils.js';
-import { parseReminderType, parseRecurrence } from '#lib/server/validation.js';
+import { exceedsLen, parseReminderType, parseRecurrence } from '#lib/server/validation.js';
+import { MAX_NOTE_LEN } from '#lib/textLimits.js';
 import {
 	completeReminder,
 	pruneCompletedOneOffs,
@@ -106,6 +107,8 @@ export const actions: Actions = {
 		const isRecurring = data.get('isRecurring') === 'on';
 
 		if (!title) return fail(400, { error: t(locals.locale, 'error.titleRequired') });
+		if (exceedsLen(description, MAX_NOTE_LEN))
+			return fail(400, { error: t(locals.locale, 'error.noteTooLong', { max: MAX_NOTE_LEN }) });
 		if (isNaN(dueAt.getTime()))
 			return fail(400, { error: t(locals.locale, 'error.validDueDateRequired') });
 
@@ -164,6 +167,8 @@ export const actions: Actions = {
 
 		if (!id) return fail(400, { error: t(locals.locale, 'error.missingId') });
 		if (!title) return fail(400, { error: t(locals.locale, 'error.titleRequired') });
+		if (exceedsLen(description, MAX_NOTE_LEN))
+			return fail(400, { error: t(locals.locale, 'error.noteTooLong', { max: MAX_NOTE_LEN }) });
 		if (isNaN(dueAt.getTime()))
 			return fail(400, { error: t(locals.locale, 'error.validDueDateRequired') });
 

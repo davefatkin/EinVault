@@ -55,7 +55,7 @@ function plainText(markdown: string | null): string | undefined {
 	try {
 		return trimmed(markdownToPlainText(markdown));
 	} catch {
-		// A pathological note (deeply nested markup) must not take the feed down.
+		// A safety net so that one bad note cannot take the feed down.
 		return trimmed(markdown);
 	}
 }

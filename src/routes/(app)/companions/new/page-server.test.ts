@@ -1,4 +1,5 @@
 import { describe, it, expect } from 'vitest';
+import { MAX_NOTE_LEN } from '#lib/textLimits.js';
 import { actions } from './+page.server';
 
 describe('new companion (route action)', () => {
@@ -32,6 +33,25 @@ describe('new companion (route action)', () => {
 		expect(result).toMatchObject({
 			status: 400,
 			data: { name: 'Nameless', species: null, weightUnit: 'oz' }
+		});
+	});
+
+	it('refuses a bio over the limit and keeps what was typed', async () => {
+		const bio = 'x'.repeat(MAX_NOTE_LEN + 1);
+		const result = await actions.default(
+			event([
+				['name', 'Wordy'],
+				['species', 'dog'],
+				['bio', bio]
+			])
+		);
+		expect(result).toMatchObject({
+			status: 400,
+			data: {
+				error: `Bio / notes: Too long (max ${MAX_NOTE_LEN} characters).`,
+				name: 'Wordy',
+				bio
+			}
 		});
 	});
 

@@ -287,6 +287,35 @@ test.describe('reminders', () => {
 		await expect(asMember.getByRole('button', { name: 'Save Reminder' })).toBeVisible();
 	});
 
+	test('notes over the limit are refused and stay in the form', async ({ asMember }) => {
+		const title = `e2e-rem-long-${Date.now()}`;
+		const long = 'x'.repeat(5001);
+		const error = asMember.getByText('Note is too long (max 5000 characters).');
+		await asMember.goto(BASE);
+		await waitForHydration(asMember);
+		await asMember.getByRole('button', { name: 'Add Reminder' }).click();
+		await asMember.locator('#title').fill(title);
+		await asMember.locator('#dueAt').fill(tomorrow());
+		await asMember.locator('#description').fill(long);
+		await asMember.getByRole('button', { name: 'Save Reminder' }).click();
+		await expect(error).toBeInViewport();
+		await expect(asMember.locator('#title')).toHaveValue(title);
+		await expect(asMember.locator('#description')).toHaveValue(long);
+
+		await asMember.locator('#description').fill('short');
+		await asMember.getByRole('button', { name: 'Save Reminder' }).click();
+		await expect(asMember.getByRole('button', { name: 'Save Reminder' })).toHaveCount(0);
+
+		// The edit form behaves the same way.
+		await asMember.goto(`${BASE}?edit=seed-reminder-1`);
+		await waitForHydration(asMember);
+		const notes = asMember.locator('#edit-description-seed-reminder-1');
+		await notes.fill(long);
+		await asMember.getByRole('button', { name: 'Save', exact: true }).click();
+		await expect(error).toBeInViewport();
+		await expect(notes).toHaveValue(long);
+	});
+
 	test('overdue and upcoming reminders sort into their urgency groups', async ({ asMember }) => {
 		await asMember.goto(BASE);
 		await addReminder(asMember, { title: 'e2e-overdue-grp', type: 'other', dueAt: justPast() });

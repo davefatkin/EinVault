@@ -394,6 +394,11 @@
 	.prose hr {
 		border-color: hsl(var(--border));
 	}
+	/* A wide table scrolls by itself instead of widening the page. */
+	.prose table {
+		display: block;
+		overflow-x: auto;
+	}
 
 	/* Auth brand hero gradient (login + setup panels, forgot/reset backdrop) */
 	.bg-auth-brand {
@@ -402,6 +407,14 @@
 			radial-gradient(130% 130% at 100% 100%, hsl(13 100% 67% / 0.5), transparent 55%),
 			hsl(237 28% 11%);
 	}
+}
+
+/* A block table keeps its cells left, so shrink it to center it in a caption.
+   Unlayered: typography's utilities beat @layer components on width and margin. */
+.prose.text-center table {
+	width: fit-content;
+	max-width: 100%;
+	margin-inline: auto;
 }
 
 /* ============================================================
@@ -452,6 +465,21 @@
 	*::after {
 		box-shadow: none !important;
 		text-shadow: none !important;
+	}
+
+	/* Paper cannot scroll: lay the table out in full. */
+	.prose table {
+		display: table;
+		overflow: visible;
+	}
+
+	/* Doses and times must not split across lines; only long links need to break. */
+	.prose :is(th, td) {
+		overflow-wrap: break-word;
+	}
+
+	.prose :is(th, td) a {
+		overflow-wrap: anywhere;
 	}
 }
 

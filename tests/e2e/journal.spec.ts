@@ -1,3 +1,4 @@
+import type { Page } from '@playwright/test';
 import { test, expect } from '../lib/fixtures';
 import { pngUpload, pdfUpload } from '../lib/files';
 import { todayUTC } from '../lib/dates';
@@ -6,6 +7,16 @@ import { insertMedication, insertDose, deleteMedications } from '../lib/medicati
 import { deleteIncidentViaUi, incidentUrl, waitForCreatedIncidentId } from '../lib/incidents';
 
 const COMP = 'seed-comp-ein';
+
+// The day page preview, not the timeline: the timeline is paginated, so other
+// tests' entries can push this one off the first page.
+async function previewTable(page: Page, date: string, body: string) {
+	await page.goto(`/${COMP}/journal/${date}`);
+	await waitForHydration(page);
+	await page.locator('textarea').first().fill(body);
+	await page.getByRole('button', { name: 'Preview', exact: true }).click();
+	return page.locator('.prose table');
+}
 
 test.describe('journal day editor', () => {
 	test('write entry with autosave', async ({ asMember }) => {
@@ -946,5 +957,63 @@ test.describe('journal day editor', () => {
 		} finally {
 			if (id) await deleteIncidentViaUi(asMember, COMP, id);
 		}
+	});
+
+	test('a wide markdown table scrolls on screen and prints in full @mobile', async ({
+		asMember
+	}) => {
+		const word = 'Supercalifragilisticexpialidoc';
+		const row = (cell: string) => `| ${Array(6).fill(cell).join(' | ')} |`;
+		const body = [row(word), row('---'), row(word)].join('\n');
+		const table = await previewTable(asMember, '2026-05-25', body);
+		await expect(table.locator('th').first()).toBeVisible();
+		// Being wider than its box is not enough: clipped columns must be reachable.
+		await expect(table).toHaveCSS('overflow-x', 'auto');
+		const scrolled = await table.evaluate((el) => {
+			el.scrollLeft = 10_000;
+			return el.scrollLeft;
+		});
+		expect(scrolled).toBeGreaterThan(0);
+
+		// Paper cannot scroll, so the table has to lay out as a table again.
+		await asMember.emulateMedia({ media: 'print' });
+		await expect(table).toHaveCSS('display', 'table');
+		await expect(table).toHaveCSS('overflow-x', 'visible');
+	});
+
+	test('a printed table keeps times and doses whole and wraps long links @mobile', async ({
+		asMember
+	}) => {
+		// No hyphens and longer than the column, so only the link rule can wrap it.
+		const url = `https://example.com/${'medicationleaflet'.repeat(9)}`;
+		const instructions = `Give with a full meal and plenty of water. Do not crush the tablet. Watch for drowsiness or an upset stomach for an hour, and call the vet if either lasts into the evening. Full leaflet: ${url}`;
+		const body = `| Time | Dose | Instructions |\n| --- | --- | --- |\n| 07:00 | 12.5 mg | ${instructions} |`;
+		const table = await previewTable(asMember, '2026-05-26', body);
+		await expect(table.locator('td').first()).toBeVisible();
+		// Paper width: a desktop window is wide enough to hide any squeezing.
+		await asMember.setViewportSize({ width: 794, height: 1123 });
+		await asMember.emulateMedia({ media: 'print' });
+		await expect(table).toHaveCSS('display', 'table');
+
+		const lines = (word: string) =>
+			table.evaluate((el, word) => {
+				const cell = [...el.querySelectorAll('td')].find((td) => td.textContent?.includes(word))!;
+				const text = cell.firstChild!;
+				const start = text.textContent!.indexOf(word);
+				const range = document.createRange();
+				range.setStart(text, start);
+				range.setEnd(text, start + word.length);
+				return new Set([...range.getClientRects()].map((r) => Math.round(r.top))).size;
+			}, word);
+		expect(await lines('07:00')).toBe(1);
+		expect(await lines('12.5')).toBe(1);
+		const overflow = await table.evaluate((el) => {
+			const box = el.parentElement!;
+			const { paddingLeft, paddingRight } = getComputedStyle(box);
+			return (
+				el.scrollWidth - (box.clientWidth - parseFloat(paddingLeft) - parseFloat(paddingRight))
+			);
+		});
+		expect(overflow).toBeLessThanOrEqual(0);
 	});
 });
